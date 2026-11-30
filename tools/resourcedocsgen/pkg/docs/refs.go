@@ -94,9 +94,12 @@ func (dctx *Context) resolveRefsForLanguage(selfRef schema.DocRef, description s
 	})
 }
 
-// transformRefs walks description with schema.InterpretPulumiRefs and hands
-// each parsed ref to substitute. The guards short-circuit the parse/render
-// round-trip for descriptions with no refs and for uninitialised contexts.
+// transformRefs walks description with
+// schema.InterpretPulumiRefsWithDiagnostics and hands each bound ref to
+// substitute. If any ref fails to bind, the description is returned
+// unchanged so its shortcodes survive. The guards short-circuit the
+// parse/render round-trip for descriptions with no refs and for
+// uninitialised contexts.
 func (dctx *Context) transformRefs(description string, substitute func(schema.DocRef) string) string {
 	if description == "" || dctx.pkg == nil {
 		return description
@@ -105,12 +108,15 @@ func (dctx *Context) transformRefs(description string, substitute func(schema.Do
 		return description
 	}
 	pkgRef := dctx.pkg.Reference()
-	rendered, err := pkgRef.InterpretPulumiRefs(description, func(ref schema.DocRef) (string, bool) {
+	rendered, diags := pkgRef.InterpretPulumiRefsWithDiagnostics(description, func(ref schema.DocRef) (string, bool) {
+		if ref.Type == nil && ref.Function == nil {
+			return "", false
+		}
 		return substitute(ref), true
 	})
-	if err != nil {
+	if len(diags) > 0 {
 		slog.Warn("interpreting pulumi refs; leaving description unchanged",
-			"pkg", dctx.pkg.Name, "err", err)
+			"pkg", dctx.pkg.Name, "err", diags)
 		return description
 	}
 	return rendered

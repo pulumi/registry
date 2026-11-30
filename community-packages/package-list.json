@@ -405,6 +405,14 @@
       "schemaFile": "provider/cmd/pulumi-resource-openai/schema.json"
     },
     {
+      "repoSlug": "BetterStackHQ/pulumi-betterstack",
+      "schemaFile": "provider/cmd/pulumi-resource-betterstack/schema.json"
+    },
+    {
+      "repoSlug": "sgomezsal/nixos-vps",
+      "schemaFile": "packages/nixos-vps-provider/schema.json"
+    },
+    {
       "repoSlug": "noderings/pulumi-noderings",
       "schemaFile": "provider/cmd/pulumi-resource-noderings/schema.json"
     }

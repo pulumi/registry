@@ -83,4 +83,9 @@
 .main-nav .docs-search {
     margin: 0.5rem 0 1.5rem 0;
     padding: 1.25rem 0 0 0;
+
+    // Space for the search button, which the script adds.
+    #search {
+        min-height: 42px;
+    }
 }

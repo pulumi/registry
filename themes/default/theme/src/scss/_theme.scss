@@ -137,7 +137,7 @@
 
   --font-display: Inter, ui-sans-serif, system-ui, sans-serif;
   --font-body: Inter, ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Monaspace Neon Var", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "Monaspace Neon Var", "Monaspace Neon Fallback", "Monaspace Neon Fallback Windows", ui-monospace, SFMono-Regular, monospace;
   --default-font-feature-settings: "liga" 1, "calt" 1, "cv11" 1;
   --breakpoint-sm: 640px;
   --breakpoint-md: 768px;

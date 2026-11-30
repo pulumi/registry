@@ -103,6 +103,23 @@
         })();
     </script>
 
+    {{- /* Sets <html data-language> before first paint, so that CSS can show the
+           selected language before the Stencil components load. Keep the order the
+           same as root.tsx: stored preference, then ?language=, then the anchor.
+           Paired with theme/src/scss/components/_choosable-prerender.scss. */ -}}
+    <script>
+        (function () {
+            var language = "typescript";
+            try {
+                var state = JSON.parse(localStorage.getItem("pulumi_state"));
+                language = (state && state.preferences && state.preferences.language) || language;
+            } catch (e) {}
+            language = new URLSearchParams(location.search).get("language") || language;
+            var anchor = location.hash.match(/_(typescript|javascript|csharp|go|python)$/);
+            document.documentElement.dataset.language = anchor ? anchor[1] : language;
+        })();
+    </script>
+
     <!-- Our CSS and JS bundles. -->
     {{ partial "assets" . }}
 

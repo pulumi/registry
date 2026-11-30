@@ -16,6 +16,13 @@ body.section-registry {
         margin: 16px 0;
         h1 {
             margin: 0;
+            // Space for the anchor icon (0.95em) that AnchorJS adds on load, so that the
+            // menu next to the title does not wrap then.
+            padding-right: 0.95em;
+
+            .anchorjs-link {
+                position: absolute;
+            }
         }
         display: flex;
         align-items: center;
@@ -163,7 +170,7 @@ body.section-registry {
         div.highlight pre,
         code,
         .font-mono {
-            font-family: "Monaspace Neon Var";
+            font-family: var(--font-mono);
             font-weight: 400;
         }
     }
@@ -339,6 +346,12 @@ body.section-registry {
         &.docs-nav-show {
             display: flex;
 
+            // docs-main.ts hides the right rail while the drawer is open, so do not
+            // reserve space for it.
+            + .docs-main-content-wrapper .docs-main-content:not(.registry-package-list) {
+                margin-right: 24px;
+            }
+
             .docs-main-nav-wrapper {
                 border-right: 1px solid map-get($gray, 150);
             }
@@ -367,6 +380,14 @@ body.section-registry {
             }
 
             &.docs-nav-hide .docs-main-nav-wrapper {
+                display: none;
+            }
+        }
+
+        // The drawer starts closed. docs-main.ts adds .docs-nav-hide at this width, but
+        // only after first paint.
+        @media (max-width: 1280px) {
+            &:not(.docs-nav-show) .docs-main-nav-wrapper {
                 display: none;
             }
         }
@@ -436,6 +457,27 @@ body.section-registry {
             &.registry-package-list {
                 max-width: 1064px;
                 width: 1064px;
+            }
+
+            // The right rail comes last in the HTML, so a large page paints before the
+            // rail is parsed. Reserve its space (gap, width and margin) here. The rail
+            // moves into that space with a negative margin of the same size.
+            &:not(.registry-package-list) {
+                @media (min-width: 1024px) {
+                    margin-right: calc(24px + 24px + 240px + 10px);
+
+                    + .docs-toc-desktop {
+                        margin-left: calc(-1 * (24px + 240px + 10px));
+                    }
+                }
+
+                @media (min-width: 1280px) {
+                    margin-right: calc(24px + 24px + 340px + 10px);
+
+                    + .docs-toc-desktop {
+                        margin-left: calc(-1 * (24px + 340px + 10px));
+                    }
+                }
             }
         }
 

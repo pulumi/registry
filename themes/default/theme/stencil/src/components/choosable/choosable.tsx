@@ -63,6 +63,14 @@ export class Choosable {
         }
     }
 
+    componentWillLoad() {
+        // Start with the language that head.html set, so that the first render shows the
+        // same content as the prerender styles. The store can be unavailable here.
+        if (!this.selection && this.type === "language") {
+            this.selection = document.documentElement.dataset.language as ChooserKey;
+        }
+    }
+
     @Listen("rendered", { target: "document" })
     onRendered(_event: CustomEvent) {
         // By default, mode is global, until told otherwise by some parental chooser.

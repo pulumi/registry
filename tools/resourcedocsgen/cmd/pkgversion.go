@@ -99,13 +99,19 @@ func getLatestVersion(client HTTPDoer, repoSlug string) (string, error) {
 		return "", fmt.Errorf("getting latest version for %s: %s", repoSlug, string(respBody))
 	}
 
-	var tag pkg.GitHubTag
-	err = json.NewDecoder(resp.Body).Decode(&tag)
+	// https://docs.github.com/en/rest/releases/releases#get-the-latest-release
+	var release struct {
+		TagName string `json:"tag_name"`
+	}
+	err = json.NewDecoder(resp.Body).Decode(&release)
 	if err != nil {
-		return "", errors.Wrap(err, "failure reading contents of latest tag")
+		return "", errors.Wrap(err, "failure reading contents of latest release")
+	}
+	if release.TagName == "" {
+		return "", fmt.Errorf("latest release for %s has no tag_name", repoSlug)
 	}
 
-	return tag.Name, nil
+	return release.TagName, nil
 }
 
 func getRegistryVersion(client HTTPDoer, url string) (string, error) {

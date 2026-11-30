@@ -407,6 +407,10 @@
     {
       "repoSlug": "BetterStackHQ/pulumi-betterstack",
       "schemaFile": "provider/cmd/pulumi-resource-betterstack/schema.json"
+    },
+    {
+      "repoSlug": "sgomezsal/nixos-vps",
+      "schemaFile": "packages/nixos-vps-provider/schema.json"
     }
   ]
 }

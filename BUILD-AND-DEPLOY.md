@@ -89,7 +89,7 @@ The canonical tool versions are tracked in `mise.toml`:
 | Go | 1.26.10 |
 | Node.js | 24.22.1 |
 | Yarn | 1.22.22 |
-| Hugo | 0.157 (extended) |
+| Hugo | 0.169 (extended) |
 | golangci-lint | 2.10.1 |
 | yq | latest |
 
@@ -157,7 +157,7 @@ mise trust && mise install
 
 | Component | Role |
 |---|---|
-| Hugo 0.157 (extended) | Static site generation from templates and content |
+| Hugo 0.169 (extended) | Static site generation from templates and content |
 | resourcedocsgen | Generates provider API reference docs from Pulumi schemas |
 | Pulumi IaC | Manages AWS resources; reads metadata file to update CloudFront origin |
 | Algolia | Search index; production deploys build `search-index.json` with `scripts/search/main.js` and upload it to the origin bucket (`scripts/generate-search-index.sh`) for the search index update job to load |
@@ -525,11 +525,8 @@ All workflow files live in `.github/workflows/`.
 | `community-package-policy.yml` | Community package pipeline policy | PR touching the pipeline sources |
 | `publish-provider-update.yml` | provider docs build | `repository_dispatch` |
 | `bucket-cleanup.yml` | Scheduled jobs: Bucket cleanup | Daily 3:00 PM UTC |
-| `priority-digest.yml` | Scheduled jobs: Priority digest | Daily 3:00 PM UTC |
 | `repo-url-audit.yml` | Scheduled jobs: Repo URL audit | Every Monday 2:00 PM UTC |
 | `export-repo-secrets.yml` | Export secrets to ESC | `workflow_dispatch` |
-| `add-triage-label.yml` | Add triage label to new issues | Issue opened / reopened |
-| `add-to-project.yml` | Add issues to project | Issue opened / reopened |
 
 ### 5.1 `pull-request.yml` — PR Validation + Preview Deploy
 
@@ -569,7 +566,7 @@ PR opened / committed
         │
         ├── preview  (skipped for fork PRs; skipped for automation/tfgen-provider-docs label)
         │       ├── Fetch ESC secrets
-        │       ├── Install Node 24, Go 1.26, Hugo 0.157
+        │       ├── Install Node 24, Go 1.26, Hugo 0.169
         │       ├── Validate community-packages/package-list.json
         │       ├── Configure AWS credentials → assume testing account role
         │       ├── Install s5cmd v2.3.0
@@ -621,7 +618,7 @@ Push to master
         │
         └── build job
                 ├── Fetch ESC secrets (OIDC)
-                ├── Install Node 24, Go 1.26, Hugo 0.157
+                ├── Install Node 24, Go 1.26, Hugo 0.169
                 ├── Checkout (using PULUMI_BOT_TOKEN for private module access)
                 ├── Configure AWS credentials
                 │       └── Assume arn:aws:iam::388588623842:role/ContinuousDelivery
@@ -672,7 +669,7 @@ Push to master
 
 Identical to `push.yml` but triggered manually via `workflow_dispatch` and deploys to the testing environment (account `571684982431`, role `arn:aws:iam::571684982431:role/ContinuousDelivery`). Reads its Go version from `tools/resourcedocsgen/go.mod`, like production.
 
-Both this deploy and production build with `hugo -e production`, but the output differs in one way: when `DEPLOYMENT_ENVIRONMENT=testing`, `scripts/ci/build.sh` sets `HUGO_PARAMS_CONSENTPROVIDER=onetrust` and `HUGO_PARAMS_ONETRUSTDOMAINSCRIPT` (the OneTrust test domain script id), so www.pulumi-test.io loads OneTrust instead of the Segment consent manager. Production keeps `consentProvider: segment` from `config/production/config.yaml`. `layouts/partials/head.html` fails the build if `onetrust` is selected without a domain script id.
+Both this deploy and production build with `hugo -e production`, and both load OneTrust, but the output differs in one way: production uses the pulumi.com domain script id from `config/production/config.yaml`, while for `DEPLOYMENT_ENVIRONMENT=testing` `scripts/ci/build.sh` exports `HUGO_PARAMS_ONETRUSTDOMAINSCRIPT` (the OneTrust test domain script id, ending in `-test`), so www.pulumi-test.io loads the test script. PR previews (`-e preview`) and local builds use the test id from `config/_default/config.yml`. `layouts/partials/head.html` fails the build if no domain script id is set.
 
 #### `pull-request-closed.yml` — PR Preview Cleanup
 
@@ -706,7 +703,7 @@ If that file lists anything, the workflow hands it to `anthropics/claude-code-ac
 
 The ESC step runs before checkout and the checkout and Claude steps use `PULUMI_BOT_TOKEN`, so the PR is opened by `pulumi-bot` and triggers `pull-request.yml` like a human-authored PR would.
 
-Node version: 24.x; Hugo 0.157.0 installed (required by `scripts/ensure.sh`, which `make check_links` depends on).
+Node version: 24.x; Hugo 0.169.0 installed (required by `scripts/ensure.sh`, which `make check_links` depends on).
 
 #### `run-browser-tests.yml` — Scheduled Browser Tests
 
@@ -714,7 +711,7 @@ Node version: 24.x; Hugo 0.157.0 installed (required by `scripts/ensure.sh`, whi
 
 Runs `make run-browser-tests` on a `pulumi-ubuntu-8core` runner. Assumes the production AWS role (`388588623842:role/ContinuousDelivery`) to be able to reach the live site.
 
-Node version: 24.x; Hugo 0.157.0 installed.
+Node version: 24.x; Hugo 0.169.0 installed.
 
 #### `generate-package-metadata.yml` — Scheduled Community Package Check
 
@@ -733,7 +730,7 @@ The check pipeline gives a contributor who adds one entry to `community-packages
 - **`community-package-check.yml`** (`workflow_dispatch`, two jobs): its `check` job is the secret-free plane. It fetches the PR's file list with a read-only token, refuses the PR outright if it touches anything outside the allowlist, then reads the package's schema and docs at its latest GitHub release and probes without executing the package's code — installs the plugin (blocking), resolves the npm/PyPI/Go SDKs and lints the docs (advisory). It writes a fact-sheet artifact and a one-word verdict. The plugin install is the only blocking check, alongside successful docs generation and a present `docs/_index.md`.
 - Its `report` job (write token, no secrets, no contributor code) downloads that artifact and does two things: it edits the pinned fact-sheet comment in place, stamping it with the head it checked, and it posts the verdict as a new comment. Editing notifies nobody, so without that second comment a contributor has to keep refreshing the page to learn the result.
 - **`community-package-check-command.yml`** (`issue_comment`): dispatches a fresh check run when the author or a maintainer comments `/check` on its own line, authorized and rate-limited. It dispatches rather than re-runs, so the check also reaches a pull request whose own run GitHub parked.
-- **`community-package-sweep.yml`** (schedule, every 5 minutes): the check has no `pull_request` trigger, because a fork PR from a first-time contributor parks such a run in `action_required` until a maintainer approves it, leaving the contributor with no fact-sheet and nothing for `/check` to re-run. The sweep is the automatic trigger instead: it dispatches a check for every open fork PR that changes the package list, once per head commit. It skips a PR whose branch lives in this repo: those are maintainer changes, such as a rename or a delist, that hand-edit package YAML the check would reject as generated, and a maintainer who wants the check on one can still run `/check`. It claims a head the moment it dispatches, by stamping the fact-sheet comment with it and leaving `⏳ Checking <head>` there until the check reports, and it skips a head that is already stamped. The claim lives on the pull request, which answers consistently. The Actions run list does not: while the sweep used that list as its record, matched by run title, it dropped a dispatched run often enough to re-check the same head hours later and post a second and third verdict comment. A dispatched run starts in the base repo, so GitHub does not gate it. The sweep only dispatches: it never runs a contributor's code. If the sweep itself fails, it opens a `p1` issue that the daily priority digest surfaces, and leaves the existing one alone if there already is one.
+- **`community-package-sweep.yml`** (schedule, every 5 minutes): the check has no `pull_request` trigger, because a fork PR from a first-time contributor parks such a run in `action_required` until a maintainer approves it, leaving the contributor with no fact-sheet and nothing for `/check` to re-run. The sweep is the automatic trigger instead: it dispatches a check for every open fork PR that changes the package list, once per head commit. It skips a PR whose branch lives in this repo: those are maintainer changes, such as a rename or a delist, that hand-edit package YAML the check would reject as generated, and a maintainer who wants the check on one can still run `/check`. It claims a head the moment it dispatches, by stamping the fact-sheet comment with it and leaving `⏳ Checking <head>` there until the check reports, and it skips a head that is already stamped. The claim lives on the pull request, which answers consistently. The Actions run list does not: while the sweep used that list as its record, matched by run title, it dropped a dispatched run often enough to re-check the same head hours later and post a second and third verdict comment. A dispatched run starts in the base repo, so GitHub does not gate it. The sweep only dispatches: it never runs a contributor's code. If the sweep itself fails, no community package pull request is checked and contributors get no fact-sheet until it recovers; the failed run is filed in Linear as a workflow failure like any other.
 - **`community-package-preview-command.yml`** (`issue_comment`): builds an on-demand site preview when a maintainer comments `/preview`. A fork's own `pull_request` build gets no secrets, so this maintainer-triggered run stands in for it: it materializes the fork's entry as data and reuses the `build-and-deploy-preview` action, never running the fork's code.
 - **`community-package-policy.yml`**: runs the toolchain's unit tests and `mypy --strict`, including the plane-separation test, on any PR touching the pipeline sources. It is not among `Sentinel Tower`'s `needs`, so it does not gate a merge today.
 
@@ -767,19 +764,11 @@ For each deletable bucket (associated with a closed PR):
 
 Runs in the production environment (`388588623842:role/ContinuousDelivery`). Node 18.x / Go 1.20.x (older versions pinned in this workflow).
 
-#### `priority-digest.yml` — Post Open P0 and P1 Issues to Slack
-
-**Trigger**: Daily at 3:00 PM UTC; also `workflow_dispatch` with a `dry-run` input
-
-Runs `scripts/ci/priority_digest.py`, which searches GitHub for open issues labelled `p0` or `p1` across `pulumi/registry` and `pulumi/terraform-to-pulumi-registry-pipeline`, then posts them to Slack, oldest first, with each issue's age and assignee.
-
-Replaces a Metabase subscription that posted the same query as a screenshot. Uses `PULUMI_BOT_TOKEN` and `SLACK_ACCESS_TOKEN` from ESC and posts via `chat.postMessage` to the channel ID in the `SLACK_TEAM_CHANNEL` repository variable; the bot must be a member of that channel. `--dry-run` prints the message to the job log instead of posting.
-
 #### `repo-url-audit.yml` — Track Package Repo URL Drift
 
 **Trigger**: Every Monday at 2:00 PM UTC; also `workflow_dispatch` with a `dry-run` input
 
-Runs `scripts/ci/repo_url_audit.py`, which asks the GitHub API about every listed (non-`DEPRECATED`) package's `repo_url`. The API follows renames and transfers, and a package is reported when its repo has moved to a new owner or name, been archived, or returns 404. Case-only differences are ignored, since GitHub slugs are case-insensitive. The report is kept in a single open `kind/chore` issue, found by a `<!-- repo-url-audit -->` marker in its body: the job rewrites the issue on each run, and closes it once nothing is left to fix. Each row says where the fix goes: the package YAML, the YAML plus `repoSlug` in `community-packages/package-list.json` (which `metadata from-github` rebuilds `repo_url` from), or `pulumi/terraform-to-pulumi-registry-pipeline` for dynamically bridged providers.
+Runs `scripts/ci/repo_url_audit.py`, which asks the GitHub API about every listed (non-`DEPRECATED`) package's `repo_url`. The API follows renames and transfers, and a package is reported when its repo has moved to a new owner or name, been archived, or returns 404. Case-only differences are ignored, since GitHub slugs are case-insensitive. The report is kept in a single open issue of type `Task`, found by the `<!-- repo-url-audit -->` marker in its body (not by label or type, which triage may change): the job rewrites the issue on each run, and closes it once nothing is left to fix. Each row says where the fix goes: the package YAML, the YAML plus `repoSlug` in `community-packages/package-list.json` (which `metadata from-github` rebuilds `repo_url` from), or `pulumi/terraform-to-pulumi-registry-pipeline` for dynamically bridged providers.
 
 Uses the workflow's own `GITHUB_TOKEN` with `issues: write`. `--dry-run` prints the report to the job log instead of filing it.
 
@@ -788,18 +777,6 @@ Uses the workflow's own `GITHUB_TOKEN` with `issues: write`. `--dry-run` prints 
 **Trigger**: `workflow_dispatch` only
 
 Exports all GitHub repository secrets (except `EXPORT_SECRETS_PRIVATE_KEY`) to the `github-secrets/pulumi-registry` ESC environment using the `pulumi/esc-export-secrets-action`.
-
-#### `add-triage-label.yml` — Auto-label New Issues
-
-**Trigger**: Issue opened or reopened
-
-Adds the `needs-triage` label to all new issues automatically.
-
-#### `add-to-project.yml` — Add Issues to GitHub Project
-
-**Trigger**: Issue opened or reopened
-
-Adds new issues to the Pulumi Docs GitHub project (project #79) using `PULUMI_BOT_GHA_MARKETING` token from ESC.
 
 ---
 
@@ -1102,19 +1079,35 @@ Runs every Monday at 3:00 PM UTC in CI.
 
 ### 9.1 Pulumi ESC
 
-**Organization**: `pulumi` **Environment**: `github-secrets/pulumi-registry`
+**Environment**: `pulumi/github-secrets/pulumi-registry`
 
 All workflows use OIDC token exchange to authenticate with Pulumi ESC — no long-lived secrets are stored in GitHub Actions secrets directly (except for `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` used in the testing environment for PR preview deploys).
 
-The ESC action is configured via workflow-level environment variables:
+Each job that reads secrets runs `pulumi/auth-actions` to exchange its OIDC token for a Pulumi organization token, then passes that token to `pulumi/esc-action`. The job needs `id-token: write`. The auth step sets `export-environment-variables: false` so the token is available only to the ESC step, not to later steps in the job:
 
 ```yaml
-ESC_ACTION_OIDC_AUTH: true
-ESC_ACTION_OIDC_ORGANIZATION: pulumi
-ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization
-ESC_ACTION_ENVIRONMENT: github-secrets/pulumi-registry
+- name: Authenticate to Pulumi Cloud
+  id: pulumi-auth
+  uses: pulumi/auth-actions@<sha> # v2.x.y
+  with:
+    organization: pulumi
+    requested-token-type: urn:pulumi:token-type:access_token:organization
+    export-environment-variables: false
+- name: Fetch secrets from ESC
+  id: esc-secrets
+  uses: pulumi/esc-action@<sha> # v4.x.y
+  with:
+    pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
+```
+
+The environment and the variables to export come from workflow-level environment variables. `pulumi/esc-action` v4 requires the full `<org>/<project>/<environment>` name:
+
+```yaml
+ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
 ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 ```
+
+`pulumi/esc-action` v4 doesn't install the Pulumi CLI. Jobs that run `pulumi` (`push.yml`, `testing-deploy.yml`, `publish.yml`) install it with `pulumi/actions`.
 
 The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync GitHub repository secrets into ESC.
 
@@ -1135,9 +1128,8 @@ The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync Gi
 | `PULUMI_DOCS_STACK_NAME` | GitHub var | build | Pulumi docs stack reference |
 | `DEPLOYMENT_ENVIRONMENT` | GitHub var | build, cleanup | e.g., `testing` or `production` |
 | `NODE_OPTIONS` | Hardcoded | build, browser tests | `--max_old_space_size=8192` |
-| `SLACK_ACCESS_TOKEN` | ESC | link check, cleanup, priority digest | Slack Web API token for posting messages |
+| `SLACK_ACCESS_TOKEN` | ESC | link check, cleanup | Slack Web API token for posting messages |
 | `SLACK_WEBHOOK_URL` | ESC | notify jobs | Slack incoming webhook for failure alerts |
-| `SLACK_TEAM_CHANNEL` | GitHub var | priority digest | Slack channel ID the digest posts to |
 | `ASSET_BUNDLE_ID` | `build.sh` (computed) | Hugo templates | Unique suffix for CSS/JS cache-busting |
 | `CSS_BUNDLE` / `JS_BUNDLE` | `build.sh` (computed) | Hugo templates | Paths to versioned asset bundles |
 
@@ -1147,7 +1139,7 @@ The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync Gi
 |---|---|---|---|---|
 | Node.js | 24.22.1 | 24.22.1 | 24.22.1 | 24.22.1 |
 | Go | 1.26.10 | `tools/resourcedocsgen/go.mod` | `tools/resourcedocsgen/go.mod` | `tools/resourcedocsgen/go.mod` |
-| Hugo | 0.157 | 0.157.0 | 0.157.0 | 0.157.0 |
+| Hugo | 0.169 | 0.169.0 | 0.169.0 | 0.169.0 |
 | golangci-lint | 2.10.1 | v2.10.1 (check-go.yml) | — | — |
 | s5cmd | — | v2.3.0 | v2.3.0 | v2.3.0 |
 
@@ -1163,7 +1155,6 @@ Note: `mise.toml` and the CI workflows use Node 24, including `bucket-cleanup.ym
 | Link check | 3:00 PM every Monday | `check-links.yml` | `make check_links` |
 | Browser tests (scheduled) | 2:00 PM daily | `run-browser-tests.yml` | `make run-browser-tests` |
 | Stale bucket cleanup | 3:00 PM daily | `bucket-cleanup.yml` | `make ci_bucket_cleanup` |
-| Open P0 and P1 issue digest | 3:00 PM daily | `priority-digest.yml` | `scripts/ci/priority_digest.py` |
 | Package repo URL drift | 2:00 PM every Monday | `repo-url-audit.yml` | `scripts/ci/repo_url_audit.py` |
 
 ---
@@ -1174,7 +1165,7 @@ Note: `mise.toml` and the CI workflows use Node 24, including `bucket-cleanup.ym
 
 **Symptom**: Build fails with template errors or unexpected output.
 
-**Fix**: Ensure you are using Hugo 0.157 extended. Check with `hugo version`. If using mise: `mise install` will install the correct version. Ensure you have the **extended** variant (required for SCSS processing).
+**Fix**: Ensure you are using Hugo 0.169 extended. Check with `hugo version`. If using mise: `mise install` will install the correct version. Ensure you have the **extended** variant (required for SCSS processing).
 
 ### Node out-of-memory error
 

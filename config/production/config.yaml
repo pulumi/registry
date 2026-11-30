@@ -2,7 +2,5 @@ baseURL: https://www.pulumi.com/
 
 refLinksErrorLevel: WARNING
 
-# Production keeps the existing Segment consent manager. The OneTrust production
-# cutover is a separate, separately-approved change.
 params:
-    consentProvider: segment
+    oneTrustDomainScript: 01a090cf-8fe9-7448-94a1-4b90a7c501d4

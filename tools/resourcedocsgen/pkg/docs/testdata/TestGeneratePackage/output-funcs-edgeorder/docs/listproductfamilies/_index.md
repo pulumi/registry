@@ -6026,6 +6026,104 @@ The following output properties are available:
 
 
 
+<div>
+<pulumi-choosable type="language" values="csharp">
+<div class="enum-values">
+<table>
+<thead><tr><th>Name</th><th>Value</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Ship<wbr>To<wbr>Countries</td><td class="enum-value"><code>ShipToCountries</code></td><td>Ship to country</td></tr>
+<tr><td>Double<wbr>Encryption<wbr>Status</td><td class="enum-value"><code>DoubleEncryptionStatus</code></td><td>Double encryption status</td></tr>
+</tbody>
+</table>
+</div>
+</pulumi-choosable>
+</div>
+
+<div>
+<pulumi-choosable type="language" values="go">
+<div class="enum-values">
+<table>
+<thead><tr><th>Name</th><th>Value</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Supported<wbr>Filter<wbr>Types<wbr>Ship<wbr>To<wbr>Countries</td><td class="enum-value"><code>ShipToCountries</code></td><td>Ship to country</td></tr>
+<tr><td>Supported<wbr>Filter<wbr>Types<wbr>Double<wbr>Encryption<wbr>Status</td><td class="enum-value"><code>DoubleEncryptionStatus</code></td><td>Double encryption status</td></tr>
+</tbody>
+</table>
+</div>
+</pulumi-choosable>
+</div>
+
+<div>
+<pulumi-choosable type="language" values="hcl">
+<div class="enum-values">
+<table>
+<thead><tr><th>Value</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td class="enum-value"><code>ShipToCountries</code></td><td>Ship to country</td></tr>
+<tr><td class="enum-value"><code>DoubleEncryptionStatus</code></td><td>Double encryption status</td></tr>
+</tbody>
+</table>
+</div>
+</pulumi-choosable>
+</div>
+
+<div>
+<pulumi-choosable type="language" values="java">
+<div class="enum-values">
+<table>
+<thead><tr><th>Name</th><th>Value</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Ship<wbr>To<wbr>Countries</td><td class="enum-value"><code>ShipToCountries</code></td><td>Ship to country</td></tr>
+<tr><td>Double<wbr>Encryption<wbr>Status</td><td class="enum-value"><code>DoubleEncryptionStatus</code></td><td>Double encryption status</td></tr>
+</tbody>
+</table>
+</div>
+</pulumi-choosable>
+</div>
+
+<div>
+<pulumi-choosable type="language" values="javascript,typescript">
+<div class="enum-values">
+<table>
+<thead><tr><th>Name</th><th>Value</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Ship<wbr>To<wbr>Countries</td><td class="enum-value"><code>ShipToCountries</code></td><td>Ship to country</td></tr>
+<tr><td>Double<wbr>Encryption<wbr>Status</td><td class="enum-value"><code>DoubleEncryptionStatus</code></td><td>Double encryption status</td></tr>
+</tbody>
+</table>
+</div>
+</pulumi-choosable>
+</div>
+
+<div>
+<pulumi-choosable type="language" values="python">
+<div class="enum-values">
+<table>
+<thead><tr><th>Name</th><th>Value</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>SHIP_TO_COUNTRIES</td><td class="enum-value"><code>ShipToCountries</code></td><td>Ship to country</td></tr>
+<tr><td>DOUBLE_ENCRYPTION_STATUS</td><td class="enum-value"><code>DoubleEncryptionStatus</code></td><td>Double encryption status</td></tr>
+</tbody>
+</table>
+</div>
+</pulumi-choosable>
+</div>
+
+<div>
+<pulumi-choosable type="language" values="yaml">
+<div class="enum-values">
+<table>
+<thead><tr><th>Value</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td class="enum-value"><code>ShipToCountries</code></td><td>Ship to country</td></tr>
+<tr><td class="enum-value"><code>DoubleEncryptionStatus</code></td><td>Double encryption status</td></tr>
+</tbody>
+</table>
+</div>
+</pulumi-choosable>
+</div>
+
 
 
 

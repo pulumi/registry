@@ -20,8 +20,11 @@ import (
 	stderrors "errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -120,6 +123,10 @@ func packageMetadataFromURLsCmd(client HTTPDoer, metadataDir, packageDocsDir *st
 		mainSpec, err := readRemoteSchemaFile(client, schemaFileURL, "")
 		if err != nil {
 			return errors.WithMessage(err, "unable to read remote schema file")
+		}
+
+		if skip, err := skipDelistedPackage(cmd, metadataDir, mainSpec.Name, mainSpec.Version); err != nil || skip {
+			return err
 		}
 
 		err = writePackageMetadata(mainSpec, providerName, schemaFileURL, metadataDir, time.Now(), nil)
@@ -227,6 +234,10 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 		contract.Assertf(version != "", "version is a required field")
 		mainSpec.Version = version
 
+		if skip, err := skipDelistedPackage(cmd, metadataDir, mainSpec.Name, version); err != nil || skip {
+			return err
+		}
+
 		mainSpec.Repository = "https://github.com/" + repoSlug.String()
 
 		// If the schema for this package does not have the displayName, and it
@@ -255,6 +266,13 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 			packageDocsDir = "themes/default/content/registry/packages/" + mainSpec.Name
 		}
 
+		// _index.md is the only page a package is required to have;
+		// installation-configuration.md is an optional split of its
+		// installation and configuration content. Both are fetched
+		// unconditionally; readRemoteFile skips an optional page the provider
+		// does not publish, while a missing _index.md is fatal for a non-pulumi
+		// repo. The _index.md requirement is also enforced against the
+		// committed content by scripts/ci/validate-packages.sh.
 		remoteFiles := []struct {
 			name     string
 			required bool
@@ -265,7 +283,7 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 
 		for _, remoteFile := range remoteFiles {
 			url := "https://raw.githubusercontent.com/" + repoSlug.String() + "/" + mainSpec.Version + "/docs/" + remoteFile.name
-			content, err := readRemoteFile(client, url, repoSlug.owner)
+			content, err := readRemoteFile(client, url, repoSlug.owner, remoteFile.required)
 			if err != nil {
 				return err
 			}
@@ -354,7 +372,6 @@ func writePackageMetadata(
 	}
 
 	component := isComponent(spec.Keywords)
-	native := !component && (spec.Attribution == "" || isNative(spec.Keywords))
 	return emitPackageMetadata(pkg.PackageMeta{
 		Name:        spec.Name,
 		Description: spec.Description,
@@ -371,8 +388,23 @@ func writePackageMetadata(
 		Category:  category,
 		Component: component,
 		Featured:  isFeaturedPackage(spec.Name),
-		Native:    native,
+		Keywords:  searchKeywords(spec.Keywords),
 	}, metadataDir)
+}
+
+// searchKeywords returns the schema keywords that are search terms. The "pulumi"
+// keyword and tags such as "category/network" or "kind/native" are not.
+func searchKeywords(keywords []string) []string {
+	var result []string
+	for _, k := range keywords {
+		if strings.EqualFold(k, "pulumi") ||
+			strings.HasPrefix(k, "category/") ||
+			strings.HasPrefix(k, "kind/") {
+			continue
+		}
+		result = append(result, k)
+	}
+	return result
 }
 
 // legacyNameRuleException prevents the registry from rejecting previously acceptable
@@ -418,7 +450,11 @@ func getLegacyPublisher(repoSlug repoSlug) string {
 	return cases.Title(language.Und, cases.NoLower).String(repoSlug.owner)
 }
 
-func readRemoteFile(client HTTPDoer, url, repoOwner string) ([]byte, error) {
+// readRemoteFile fetches url. A 404 on a file that is not required returns
+// (nil, nil) so the caller can skip it; see the repoOwner note on the status
+// check below for the separate, pulumi-only tolerance of a missing required
+// file.
+func readRemoteFile(client HTTPDoer, url, repoOwner string, required bool) ([]byte, error) {
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return nil, errors.Wrapf(err, "creating request for %q", url)
@@ -438,10 +474,17 @@ func readRemoteFile(client HTTPDoer, url, repoOwner string) ([]byte, error) {
 
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		// For pulumi repos, we have hard coded top-level config files in the registry.
-		// To avoid overwriting them prematurely while we migrate, we default to returning nil, which will allow the
-		// registry to fall back on top-level config files already in existence since we won't write empty content.
-		if repoOwner == "pulumi" && resp.StatusCode == 404 {
+		// An optional page the provider simply doesn't publish is not an error,
+		// whoever owns the repo. installation-configuration.md is the case that
+		// matters: a package may keep its installation and configuration content
+		// in _index.md instead, and most do.
+		//
+		// Some pulumi repos intentionally have no docs/ pages: their landing pages
+		// live only in the registry and are edited there. Returning nil writes
+		// nothing, so the committed pages stay in place. The list of these
+		// packages, and why, is in docs/architecture.md ("Overview pages kept in
+		// this repository").
+		if (!required || repoOwner == "pulumi") && resp.StatusCode == 404 {
 			return nil, nil
 		}
 		// For third-level providers, send an error if files could not be found.
@@ -504,10 +547,6 @@ func isComponent(keywords []string) bool {
 
 func isFeaturedPackage(pkgName string) bool {
 	return slices.Contains(featuredPackages, pkgName)
-}
-
-func isNative(keywords []string) bool {
-	return getTagFromKeywords(keywords, "kind/native") != nil
 }
 
 func getTagWithPrefixFromKeywords(keywords []string, tagPrefix string) *string {
@@ -595,7 +634,7 @@ func (s *repoSlug) Set(input string) error {
 func (s repoSlug) Type() string { return "repo slug" }
 
 func readRemoteSchemaFile(client HTTPDoer, schemaFileURL, repoOwner string) (*schema.PackageSpec, error) {
-	schemaBytes, err := readRemoteFile(client, schemaFileURL, repoOwner)
+	schemaBytes, err := readRemoteFile(client, schemaFileURL, repoOwner, true)
 	if err != nil {
 		return nil, err
 	}
@@ -672,7 +711,7 @@ func computeEditURLFromGitHubUserContentURL(url string) string {
 //
 // Docs files are expected to be markdown and have a YAML frontmatter.
 func readDocsFile(client HTTPDoer, url string) ([]byte, error) {
-	content, err := readRemoteFile(client, url, "")
+	content, err := readRemoteFile(client, url, "", true)
 	if err != nil {
 		return nil, err
 	}
@@ -697,6 +736,39 @@ func readDocsFile(client HTTPDoer, url string) ([]byte, error) {
 # WARNING: this file was fetched from `+url+`
 # Do not edit by hand unless you're certain you know what you are doing!
 `), rest...), nil
+}
+
+// skipDelistedPackage reports whether the package's existing metadata file marks
+// it `deprecated: true`, and warns if so. A delisted package should never receive
+// updates, so a new release of one is unexpected. It isn't worth failing the
+// workflow over, but regenerating the metadata would drop the deprecation fields
+// and relist the package, so the metadata and docs are left as they are.
+func skipDelistedPackage(cmd *cobra.Command, metadataDir, name, version string) (bool, error) {
+	path := filepath.Join(metadataDir, name+".yaml")
+	b, err := os.ReadFile(path)
+	if stderrors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	} else if err != nil {
+		return false, errors.Wrapf(err, "reading existing metadata file %s", path)
+	}
+
+	var existing struct {
+		Deprecated bool `json:"deprecated"`
+	}
+	if err := yaml.Unmarshal(b, &existing); err != nil {
+		return false, errors.Wrapf(err, "parsing existing metadata file %s", path)
+	}
+	if !existing.Deprecated {
+		return false, nil
+	}
+
+	msg := fmt.Sprintf("%s is delisted (deprecated: true in %s), so %s was not published. "+
+		"Delisted packages should not receive updates.", name, path, version)
+	slog.Warn(msg)
+	if os.Getenv("GITHUB_ACTIONS") == "true" {
+		fmt.Fprintf(cmd.OutOrStdout(), "::warning title=Delisted package::%s\n", msg)
+	}
+	return true, nil
 }
 
 func emitPackageMetadata(pm pkg.PackageMeta, metadataDir string) error {

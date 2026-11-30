@@ -1,7 +1,3 @@
-# On-demand site preview for a community-package PR, including fork PRs. A fork's own
-# pull_request build gets no secrets, so a maintainer triggers this instead (a /preview comment
-# or a manual run). It reuses the registry's preview build (the build-and-deploy-preview
-# action), materializing the fork's entry as data first, and never runs the fork's code.
 name: Community package /preview command
 
 on:
@@ -19,10 +15,7 @@ permissions:
   id-token: write
 
 env:
-  ESC_ACTION_OIDC_AUTH: true
-  ESC_ACTION_OIDC_ORGANIZATION: pulumi
-  ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization
-  ESC_ACTION_ENVIRONMENT: github-secrets/pulumi-registry
+  ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
 
 concurrency:
   group: community-package-preview-${{ github.event.issue.number || inputs.pr }}

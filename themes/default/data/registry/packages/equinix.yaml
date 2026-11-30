@@ -4,13 +4,14 @@ category: Cloud
 component: false
 description: A Pulumi package for creating and managing equinix cloud resources.
 featured: false
+keywords:
+- equinix
 logo_url: https://raw.githubusercontent.com/equinix/pulumi-equinix/main/assets/logo.png
 name: equinix
-native: false
 package_status: public_preview
 publisher: Equinix
 repo_url: https://github.com/equinix/pulumi-equinix
-schema_file_url: https://raw.githubusercontent.com/equinix/pulumi-equinix/v0.31.0/provider/cmd/pulumi-resource-equinix/schema.json
+schema_file_url: https://raw.githubusercontent.com/equinix/pulumi-equinix/v0.34.0/provider/cmd/pulumi-resource-equinix/schema.json
 title: Equinix
-updated_on: 1783356773
-version: v0.31.0
+updated_on: 1793743800
+version: v0.34.0

@@ -5,13 +5,15 @@ component: false
 description: A Pulumi package for creating and managing Oracle Cloud Infrastructure
   resources.
 featured: false
+keywords:
+- oci
+- oracle
 logo_url: ""
 name: oci
-native: false
 package_status: ga
 publisher: Pulumi
 repo_url: https://github.com/pulumi/pulumi-oci
-schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-oci/v4.22.0/provider/cmd/pulumi-resource-oci/schema.json
+schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-oci/v5.9.0/provider/cmd/pulumi-resource-oci/schema.json
 title: Oracle Cloud Infrastructure
-updated_on: 1787717746
-version: v4.22.0
+updated_on: 1795665662
+version: v5.9.0

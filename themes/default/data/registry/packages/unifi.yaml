@@ -4,13 +4,14 @@ category: Network
 component: false
 description: A Pulumi package for creating and managing Unifi network resources.
 featured: false
+keywords:
+- unifi
 logo_url: ""
 name: unifi
-native: false
 package_status: public_preview
 publisher: Pulumiverse
 repo_url: https://github.com/pulumiverse/pulumi-unifi
-schema_file_url: https://raw.githubusercontent.com/pulumiverse/pulumi-unifi/v0.3.0/provider/cmd/pulumi-resource-unifi/schema.json
+schema_file_url: https://raw.githubusercontent.com/pulumiverse/pulumi-unifi/v0.3.1/provider/cmd/pulumi-resource-unifi/schema.json
 title: Unifi
-updated_on: 1783516521
-version: v0.3.0
+updated_on: 1793907098
+version: v0.3.1

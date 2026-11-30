@@ -1,5 +1,5 @@
 ---
-# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/ciscodevnet/mso/2.0.0/index.md
+# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/ciscodevnet/mso/3.1.0/index.md
 # Do not edit by hand unless you're certain you know what you are doing!
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Mso Provider
@@ -18,8 +18,24 @@ pulumi package add terraform-provider ciscodevnet/mso
 
 Cisco ACI Multi-Site Orchestrator (MSO) / Nexus Dashboard Orchestrator (NDO) is responsible for provisioning, health monitoring, and managing the full lifecycle of Cisco ACI networking policies and tenant policies across Cisco ACI sites around the world. Pulumi provider MSO is a Pulumi plugin which will be used to manage the MSO Fabric Constructs on the Cisco MSO platform with leveraging advantages of Pulumi. The provider needs to be configured with the proper credentials before it can be used.
 
-> [!NOTE]
-> Cisco NDO 4.2(2) introduces a change in behavior to Schema IDs, which impacts existing Pulumi state files. When upgrading, all managed resources must be re-imported. Please refer to the [4.2(2) release notes](https://www.cisco.com/c/en/us/td/docs/dcn/ndo/4x/release-notes/cisco-nexus-dashboard-orchestrator-release-notes-422.html#ChangesinBehavior) for behavioral changes.
+The provider requires Pulumi CLI v1.1.7 or later and uses Pulumi plugin protocol version 6. Upgrade Pulumi before upgrading this provider if you currently use an earlier Pulumi version.
+
+!> Cisco NDO 4.2(2) introduces a change in behavior to Schema IDs, which impacts existing Pulumi state files. When upgrading, all managed resources must be re-imported. Please refer to the [4.2(2) release notes](https://www.cisco.com/c/en/us/td/docs/dcn/ndo/4x/release-notes/cisco-nexus-dashboard-orchestrator-release-notes-422.html#ChangesinBehavior) for behavioral changes.
+## Limitations
+
+When creating, updating, or destroying multiple instances of the same resource type within the same template, use `-parallelism=1` to avoid index conflicts in the MSO API:
+
+```sh
+pulumi up -parallelism=1
+```
+
+or
+
+```sh
+pulumi destroy -parallelism=1
+```
+
+To avoid setting this flag on every command, you can configure it persistently using the `TF_CLI_ARGS` or `TF_CLI_ARGS_name` environment variables.
 ## Authentication
 
 Authentication with user-id and password.
@@ -158,7 +174,7 @@ config:
 package main
 
 import (
-	"github.com/pulumi/pulumi-pulumi-provider/sdks/go/mso/v2/mso"
+	"github.com/pulumi/pulumi-pulumi-provider/sdks/go/mso/v3/mso"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
@@ -273,5 +289,8 @@ Following arguments are supported with Cisco MSO pulumi provider.
 * `url` - (Required) URL for CISCO MSO.
 * `insecure` - (Optional) This determines whether to use insecure HTTP connection or not. Default value is `true`.
 * `domain`- (Optional) Name of domain. Use this parameter to provide domain name in case of using remote user with the Pulumi provider. Defaults to `Local`.
-* `platform`- (Optional) Parameter is used to check the platform from which MSO is accessed. Defaults to `mso`.
+* `platform`- (Optional) **Deprecated** Platform from which MSO is accessed. Accepts `mso` or `nd`. When omitted, uses `MSO_PLATFORM`, falling back to `mso`.
+
+  !> **Deprecated Warning:** Both `platform` and `MSO_PLATFORM` will be removed in a future major release, when the provider will always use Nexus Dashboard (`nd`). Until then, keep your existing `platform = "nd"` or `MSO_PLATFORM=nd` setting for Nexus Dashboard deployments. An explicit `platform` value takes precedence; the environment variable deprecation warning appears only when `MSO_PLATFORM` supplies the platform.
+
 * `retries` - (Optional) Number of retries for REST API calls. Defaults to `2`.

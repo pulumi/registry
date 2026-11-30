@@ -6,11 +6,10 @@ description: Instantiate a Terraform/OpenTofu module as a Pulumi component.
 featured: false
 logo_url: https://raw.githubusercontent.com/pulumi/pulumi-hcl/master/assets/logo.svg
 name: hcl
-native: true
 package_status: public_preview
 publisher: Pulumi
 repo_url: https://github.com/pulumi/pulumi-hcl
-schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-hcl/463cc7387c74ce96ea80eed1efd1746dfe23ee26/registry/schema.json
+schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-hcl/2a590c83e8b34c12135fa6074b8347bd52f6e62d/registry/schema.json
 title: Any HCL Module
-updated_on: 1787644268
-version: 0.16.1
+updated_on: 1795618927
+version: 0.20.4

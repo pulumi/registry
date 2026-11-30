@@ -87,17 +87,10 @@ def analyze_page(path):
     }
 
 
-# Packages whose how-to-guides are copied from pulumi/examples on every CI run
-# (scripts/ci/mktutorial.sh). That script also prunes stale guides from the
-# versioned slugs aws-v6 and azure-native-v2, but never copies new ones there,
-# and neither slug exists in the tree today. Guides in any other package are
-# hand-committed and are not refreshed from pulumi/examples.
-MKTUTORIAL_PACKAGES = {"aws", "aws-apigateway", "azure", "azure-native", "gcp", "kubernetes"}
-
-
-def analyze_extras(content_dir, slug):
-    extras = {"howto_guides": 0, "howto_ci_refreshed": slug in MKTUTORIAL_PACKAGES,
-              "migration_dirs": [], "other_files": []}
+def analyze_extras(content_dir):
+    # Guides are hand-committed under a few packages' guides/ dirs, mostly
+    # major-version migration guides.
+    extras = {"guides": 0, "migration_dirs": [], "other_files": []}
     if content_dir.is_dir():
         for child in sorted(content_dir.iterdir()):
             if child.name in ("_index.md", "installation-configuration.md"):
@@ -108,8 +101,8 @@ def analyze_extras(content_dir, slug):
                 if child.name == "api-docs":
                     continue
                 count = len(list(child.rglob("*.md")))
-                if child.name == "how-to-guides":
-                    extras["howto_guides"] = count
+                if child.name == "guides":
+                    extras["guides"] = count
                 else:
                     extras["migration_dirs"].append(f"{child.name} ({count})")
             else:
@@ -186,6 +179,7 @@ def main():
             "category": data.get("category", ""),
             "publisher": data.get("publisher", ""),
             "component": bool(data.get("component", False)),
+            "deprecated": bool(data.get("deprecated", False)),
             "native": bool(data.get("native", False)),
             "package_status": data.get("package_status", ""),
             "featured": bool(data.get("featured", False)),
@@ -202,7 +196,7 @@ def main():
             "has_install_config_page": (content / "installation-configuration.md").exists(),
             "overview_page": analyze_page(content / "_index.md"),
             "install_page": analyze_page(content / "installation-configuration.md"),
-            "extras": analyze_extras(content, path.stem),
+            "extras": analyze_extras(content),
             "registry_url": f"https://www.pulumi.com/registry/packages/{path.stem}/",
         })
 

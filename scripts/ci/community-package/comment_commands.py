@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import github_api
+import package_list
 
 
 def _authorized(mode: str, commenter: str, author: str, association: str) -> bool:
@@ -13,7 +14,8 @@ def _authorized(mode: str, commenter: str, author: str, association: str) -> boo
 
 
 CHECK_WORKFLOW = "community-package-check.yml"
-PACKAGE_LIST = "community-packages/package-list.json"
+PACKAGE_LIST = str(package_list.PATH)
+VERDICT_FILE = "verdict.txt"
 
 
 def _invokes(body: str, command: str) -> bool:
@@ -28,21 +30,14 @@ def _invokes(body: str, command: str) -> bool:
     return False
 
 
-def _minutes_since_last_check(pr: int, sha: str) -> int | None:
-    elapsed = [minutes for minutes in (github_api.minutes_since_check_run(sha, r"^check$"),
-                                       github_api.minutes_since_dispatch(CHECK_WORKFLOW, pr))
-               if minutes is not None]
-    return min(elapsed) if elapsed else None
-
-
-def _within_cooldown(pr: int, comment_id: str, sha: str, cooldown: int) -> bool:
-    elapsed = _minutes_since_last_check(pr, sha)
-    if elapsed is not None and elapsed < cooldown:
-        github_api.add_reaction(comment_id, "eyes")
-        github_api.post_comment(pr, f"⏳ Rate limited. Last ran {elapsed} min ago; "
-                                    f"try again in {cooldown - elapsed} min.")
-        return True
-    return False
+def _within_cooldown(pr: int, comment_id: str, cooldown: int) -> bool:
+    elapsed = github_api.minutes_since_dispatch(CHECK_WORKFLOW, pr)
+    if elapsed is None or elapsed >= cooldown:
+        return False
+    github_api.add_reaction(comment_id, "eyes")
+    github_api.post_comment(pr, f"⏳ Rate limited. Last ran {elapsed} min ago; "
+                                f"try again in {cooldown - elapsed} min.")
+    return True
 
 
 def check_command() -> int:
@@ -56,40 +51,27 @@ def check_command() -> int:
     if not _authorized("author-or-maintainer", commenter, author, association):
         github_api.add_reaction(comment_id, "-1")
         return 0
-    if _within_cooldown(pr, comment_id, sha, cooldown):
+    if _within_cooldown(pr, comment_id, cooldown):
         return 0
 
     github_api.dispatch_check(CHECK_WORKFLOW, pr, sha)
     github_api.add_reaction(comment_id, "+1")
-    sticky = github_api.fact_sheet_comment(pr)
-    if sticky:
-        github_api.post_comment(pr, f"🔁 Re-checking `{sha[:12]}` against current upstream. "
-                                    f"The [fact-sheet]({sticky['html_url']}) updates in place when it finishes.")
-    else:
-        github_api.post_comment(pr, f"🔁 Checking `{sha[:12]}`. A fact-sheet comment appears when it finishes.")
+    github_api.post_comment(pr, f"🔁 Checking `{sha[:12]}` against current upstream. "
+                                "The result posts here when it finishes.")
     return 0
 
 
-def _github_started_the_check(status: str | None) -> bool:
-    return status is not None and status != "action_required"
-
-
 def sweep() -> int:
-    """Dispatch a check for every community package PR whose own check GitHub would not start.
-
-    A fork PR from a first-time contributor leaves its `pull_request` run in `action_required`
-    until a maintainer approves it. A `workflow_dispatch` run is not gated, holds no more
-    privilege than the gated one, and produces the same fact-sheet.
-    """
     for pull in github_api.open_pull_requests():
+        if github_api.is_first_party(pull):
+            continue
         pr, sha = int(pull["number"]), str(pull["head"]["sha"])
         if PACKAGE_LIST not in github_api.pull_request_files(pr):
             continue
-        if _github_started_the_check(github_api.pull_request_run_status(CHECK_WORKFLOW, sha)):
-            continue
-        if github_api.dispatch_exists(CHECK_WORKFLOW, github_api.dispatch_run_label(pr, sha)):
+        if github_api.fact_sheet_reports(pr, sha):
             continue
         github_api.dispatch_check(CHECK_WORKFLOW, pr, sha)
+        _upsert_fact_sheet(pr, fact_sheet_body([_pending_sheet(sha[:12])], sha))
         print(f"dispatched a check for PR #{pr} at {sha[:12]}")
     return 0
 
@@ -136,33 +118,60 @@ def preview_failed() -> int:
     return 0
 
 
-def _target_pr() -> int | None:
-    recorded = Path("pr-number.txt")
-    if recorded.exists() and recorded.read_text().strip():
-        return int(recorded.read_text().strip())
-    # Fork branch names collide (many first-time PRs share "master"/"patch-1"), so match the
-    # head repo owner too, not the ref alone.
-    head_ref = os.environ.get("PR_HEAD", "")
-    head_owner = os.environ.get("PR_HEAD_OWNER", "")
-    for pull in github_api.open_pull_requests():
-        head = pull["head"]
-        owner = (head.get("repo") or {}).get("owner", {}).get("login", "")
-        if head["ref"] == head_ref and (not head_owner or owner == head_owner):
-            return int(pull["number"])
-    return None
+def _unfinished_sheet() -> str:
+    return ("## ❌ The check did not finish\n\n"
+            "It wrote no fact-sheet, so this package is still unverified. The fault is in the "
+            f"check, not in the package. A maintainer has to read the [run log]({_run_url()}).")
 
 
-def report() -> int:
-    pr = _target_pr()
-    if pr is None:
-        print("no target PR for this run")
-        return 0
-    sheets = [f.read_text() for f in sorted(Path(".").glob("*.factsheet.md"))]
-    body = github_api.FACT_SHEET_MARKER + "\n\n" + "\n\n".join(sheets) + "\n"
+def _pending_sheet(head: str) -> str:
+    return (f"## ⏳ Checking `{head}`\n\nThe fact-sheet replaces this when the check finishes. "
+            "If it does not, comment `/check` to run it again.")
+
+
+def _upsert_fact_sheet(pr: int, body: str) -> str:
     existing = github_api.fact_sheet_comment(pr)
     if existing:
         github_api.edit_comment(int(existing["id"]), body)
-    else:
-        github_api.post_comment(pr, body)
+        return str(existing.get("html_url", ""))
+    return str(github_api.post_comment(pr, body).get("html_url", ""))
+
+
+def fact_sheet_body(sheets: list[str], head: str) -> str:
+    header = github_api.FACT_SHEET_MARKER + "\n" + github_api.checked_marker(head)
+    return header + "\n\n" + "\n\n".join(sheets or [_unfinished_sheet()]) + "\n"
+
+
+_VERDICT_NOTICE = {
+    "pass": ("✅ The check passed on `{head}`. {sheet} Merging still needs a maintainer's review, "
+             "so nothing more is required of you."),
+    "warn": ("🟡 The check passed on `{head}`, with warnings. {sheet} The required checks are "
+             "green, but some advisory ones are not."),
+    "fail": ("❌ The check did not pass on `{head}`. {sheet} Fix what it reports, then comment "
+             "`/check` here to re-run it."),
+    "nothing": "ℹ️ There was nothing to check on `{head}`. {sheet}",
+    "broken": ("❌ The check crashed on `{head}`, so this package is unverified. {sheet} The fault is in "
+               "the check, not in your package; a maintainer has to read the "
+               "[run log]({run})."),
+}
+
+_NO_VERDICT_NOTICE = ("❌ The check did not finish on `{head}` and reported no verdict, so this "
+                      "package is unverified. The fault is in the check, not in your package; a "
+                      "maintainer has to read the [run log]({run}).")
+
+
+def _verdict_notice(verdict: str, head: str, sheet_url: str) -> str:
+    sheet = f"Read the [fact-sheet]({sheet_url})." if sheet_url else ""
+    template = _VERDICT_NOTICE.get(verdict, _NO_VERDICT_NOTICE)
+    return " ".join(template.format(head=head, sheet=sheet, run=_run_url()).split())
+
+
+def report() -> int:
+    pr, head = int(os.environ["PR"]), os.environ.get("HEAD_SHA", "")
+    sheets = [f.read_text() for f in sorted(Path(".").glob("*.factsheet.md"))]
+    sheet_url = _upsert_fact_sheet(pr, fact_sheet_body(sheets, head))
     print(f"posted fact-sheet to PR #{pr}")
+
+    verdict = Path(VERDICT_FILE).read_text().strip() if Path(VERDICT_FILE).exists() else ""
+    github_api.post_comment(pr, _verdict_notice(verdict, head[:12], sheet_url))
     return 0

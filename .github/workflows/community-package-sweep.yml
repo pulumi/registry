@@ -1,16 +1,13 @@
-# Dispatches the check workflow for community package PRs whose own check GitHub refused to
-# start. This job only dispatches: it never runs a contributor's code, and it holds no secrets.
-# community-package-policy.yml fails CI if a secret is added here.
 name: Community package check sweep
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
   actions: write
-  pull-requests: read
+  pull-requests: write
   contents: read
 
 concurrency:

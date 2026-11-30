@@ -13,9 +13,9 @@ This document describes the build, test, and deployment system for the `pulumi/r
    - [4.1 Makefile Targets](#41-makefile-targets)
    - [4.2 Hugo Build](#42-hugo-build)
    - [4.3 resourcedocsgen Tool](#43-resourcedocsgen-tool)
-   - [4.4 mktutorial Tool](#44-mktutorial-tool)
-   - [4.5 CI Build Script](#45-ci-build-script-scriptscibuilds)
-   - [4.6 Versioned Documentation](#46-versioned-documentation)
+   - [4.4 CI Build Script](#44-ci-build-script-scriptscibuildsh)
+   - [4.5 Versioned Documentation](#45-versioned-documentation)
+   - [4.7 Build Caching](#47-build-caching)
 5. [GitHub Actions Workflows](#github-actions-workflows)
    - [5.1 pull-request.yml — PR Validation + Preview Deploy](#51-pull-requestyml--pr-validation--preview-deploy)
    - [5.2 push.yml — Production Build + Deploy](#52-pushyml--production-build--deploy)
@@ -26,7 +26,7 @@ This document describes the build, test, and deployment system for the `pulumi/r
    - [6.3 S3 Preview Bucket Lifecycle](#63-s3-preview-bucket-lifecycle)
    - [6.4 The Pinned Preview Comment](#64-the-pinned-preview-comment)
    - [6.5 Custom Redirects](#65-custom-redirects)
-7. [Registry Publication (push-registry.py)](#registry-publication-push-registrypy)
+7. [Registry Publication](#registry-publication)
 8. [Testing Strategy](#testing-strategy)
    - [8.1 Go Unit Tests](#81-go-unit-tests)
    - [8.2 Go Linting](#82-go-linting)
@@ -35,6 +35,7 @@ This document describes the build, test, and deployment system for the `pulumi/r
    - [8.5 Dark Logo Variants](#85-dark-logo-variants)
    - [8.6 Provider API Docs Tests](#86-provider-api-docs-tests)
    - [8.7 Browser Tests (Cypress)](#87-browser-tests-cypress)
+     - [8.7.1 API Docs Crawl (mocha)](#871-api-docs-crawl-mocha)
    - [8.8 Link Checking](#88-link-checking)
 9. [Environment & Secret Management](#environment--secret-management)
    - [9.1 Pulumi ESC](#91-pulumi-esc)
@@ -44,7 +45,7 @@ This document describes the build, test, and deployment system for the `pulumi/r
 11. [Troubleshooting](#troubleshooting)
 12. [Pulumi Cloud Service Integration](#pulumi-cloud-service-integration)
    - [12.1 Two Parallel Systems](#121-two-parallel-systems)
-   - [12.2 How push-registry.py Bridges Them](#122-how-push-registrypy-bridges-them)
+   - [12.2 How the Publishers Bridge Them](#122-how-the-publishers-bridge-them)
    - [12.3 Pulumi Cloud Roles Summary](#123-pulumi-cloud-roles-summary)
 
 ---
@@ -60,7 +61,7 @@ This document describes the build, test, and deployment system for the `pulumi/r
 | Local development server | `make serve` |
 | Full local dev (Hugo + asset watch) | `make serve-all` |
 | Generate API docs for one provider | `make api-docs/<package>` |
-| Run Go tests | `make test` |
+| Run Go, infrastructure, preview-comment, and theme unit tests (needs `make ensure` first) | `make test` |
 | Run all linters | `make lint` |
 | Run Markdown linter | `make lint-markdown` |
 | Run Go linter | `make lint-go` |
@@ -78,7 +79,6 @@ This document describes the build, test, and deployment system for the `pulumi/r
 - **Pulumi ESC (Environments, Secrets, and Configuration)**: Used for OIDC-based secret exchange; no long-lived secrets are stored directly in GitHub.
 - **resourcedocsgen**: A Go tool (in `tools/resourcedocsgen/`) that generates provider API documentation from Pulumi provider schemas.
 - **S3 origin bucket model**: Each build produces its own uniquely-named S3 bucket. A Pulumi IaC program reads a metadata file to determine which bucket to point CloudFront at. This means each PR commit gets its own preview URL, and production deploys atomically swap the CloudFront origin.
-- **mktutorial**: A Go tool (in `tools/mktutorial/`) that generates how-to guide content from the `pulumi/examples` repository.
 
 ### Prerequisites
 
@@ -86,12 +86,14 @@ The canonical tool versions are tracked in `mise.toml`:
 
 | Tool | Version |
 |---|---|
-| Go | 1.26 |
-| Node.js | 20 |
+| Go | 1.26.10 |
+| Node.js | 24.22.1 |
 | Yarn | 1.22.22 |
-| Hugo | 0.157 (extended) |
-| golangci-lint | 2.1.6 |
+| Hugo | 0.169 (extended) |
+| golangci-lint | 2.10.1 |
 | yq | latest |
+
+Go and Node.js are pinned to exact patch releases, in `mise.toml` and in every `setup-go` / `setup-node` step, since the eMudhra CA incident (#13055). Dependabot does not bump these, so when either upstream ships a security release, bump the pin by hand; `setup-go` reads the `toolchain` line in `tools/resourcedocsgen/go.mod`, and the `registry-mirror-*` binary caches are keyed on the resolved Go version so they rebuild with it.
 
 Install and manage all tools via [mise](https://mise.jdx.dev/):
 
@@ -155,19 +157,23 @@ mise trust && mise install
 
 | Component | Role |
 |---|---|
-| Hugo 0.157 (extended) | Static site generation from templates and content |
+| Hugo 0.169 (extended) | Static site generation from templates and content |
 | resourcedocsgen | Generates provider API reference docs from Pulumi schemas |
-| mktutorial | Generates how-to guides from `pulumi/examples` |
 | Pulumi IaC | Manages AWS resources; reads metadata file to update CloudFront origin |
-| Algolia | Search index; updated as part of production deploys via `scripts/search/main.js` |
+| Algolia | Search index; production deploys build `search-index.json` with `scripts/search/main.js` and upload it to the origin bucket (`scripts/generate-search-index.sh`) for the search index update job to load |
 | AWS S3 | Hosts built site content as a static website origin |
 | AWS CloudFront | CDN serving the site; origin pointed at S3 bucket by Pulumi IaC |
 | AWS SSM Parameter Store | Maps commit SHAs to their corresponding S3 origin buckets |
 
 ### Multi-Repo Touchpoints
 
-- **`pulumi/pulumi-*` provider repos**: Trigger `publish-provider-update.yml` via `repository_dispatch` when a new provider version is released.
-- **`pulumi/examples`**: Source of how-to guide content; pulled nightly by `update-tutorials.yml`.
+- **`pulumi/pulumi-*` provider repos**: Trigger `publish-provider-update.yml` via a `resource-provider` `repository_dispatch` when a new provider version is released. Most get that step from `pulumi/ci-mgmt` templates.
+- **`pulumi/terraform-to-pulumi-registry-pipeline`** (internal): Watches dynamically bridged Terraform providers, stores their generated schemas in S3, and triggers `publish-provider-update.yml` via a `push-provider-update` `repository_dispatch`.
+- **Partner and community package repos**: Listed in `community-packages/package-list.json`. `generate-package-metadata.yml` reads their latest GitHub release, schema, and `docs/`.
+- **`pulumi/ci-mgmt`**: Provider CI templates that send the `resource-provider` dispatch, and the source of `provider-ci/providers.json`, which `scripts/generate-versioned-docs.sh` reads.
+- **`pulumi/registry-mirror-tools`**: Tools used by `scripts/generate-versioned-docs.sh` and `scripts/ci/publish_to_registry.py`.
+
+See [docs/architecture.md](./docs/architecture.md) for how these fit together.
 
 ---
 
@@ -278,11 +284,9 @@ All targets are defined in the repository root `Makefile`.
 | `serve-all` | Concurrent Hugo serve + asset watch |
 | `api-docs/<pkg>` | Build API docs for a single package via `resourcedocsgen` |
 | `bin/resourcedocsgen` | Compile resourcedocsgen from `tools/resourcedocsgen/` |
-| `bin/mktutorial` | Compile mktutorial from `tools/mktutorial/` |
 | `lint` | `lint-go` + `lint-markdown` + `yarn run lint` |
-| `lint-go` | `lint-resourcedocsgen` + `lint-mktutorial` |
+| `lint-go` | `lint-resourcedocsgen` |
 | `lint-resourcedocsgen` | `golangci-lint run` in `tools/resourcedocsgen/` |
-| `lint-mktutorial` | `golangci-lint run` in `tools/mktutorial/` |
 | `lint-markdown` | `scripts/lint/lint-markdown.js` |
 | `test` | `go test ./...` in `tools/resourcedocsgen/` |
 | `test_provider_api_docs` | `ensure` + `build-assets` + `bin/resourcedocsgen` → `scripts/ci/run-provider-tests.sh` |
@@ -373,25 +377,7 @@ When `<package-name>` is omitted, all packages listed in `themes/default/data/re
 
 The format of `llm-docs.json` is specified in `docs/llm-markdown-spec.md`.
 
-### 4.4 mktutorial Tool
-
-**Location**: `tools/mktutorial/`
-
-**Building**:
-
-```bash
-make bin/mktutorial
-```
-
-**Purpose**: Generates how-to guide (tutorial) content from the `pulumi/examples` repository for the following clouds: `aws-apigateway`, `aws`, `classic-azure` (mapped to `azure`), `azure` (mapped to `azure-native`), `gcp`, and `kubernetes`.
-
-**Output**: Content written to `themes/default/content/registry/packages/<cloud>/how-to-guides/`.
-
-Versioned packages (`aws-v6`, `azure-native-v2`) are also cleaned of stale tutorials.
-
-**Used only in CI** via `scripts/ci/mktutorial.sh`. Not used in local builds.
-
-### 4.5 CI Build Script (`scripts/ci/build.sh`)
+### 4.4 CI Build Script (`scripts/ci/build.sh`)
 
 This is the master build script for CI runs. It accepts one argument: `preview` or `update`.
 
@@ -411,7 +397,7 @@ This is the master build script for CI runs. It accepts one argument: `preview` 
     - `update` mode: uses `-e production`
 9. Runs `yarn run minify-css` to purge and minify CSS.
 
-### 4.6 Versioned documentation
+### 4.5 Versioned documentation
 
 **Location**: `scripts/generate-versioned-docs.sh`
 
@@ -467,14 +453,13 @@ CI builds use multiple cache layers to avoid redundant work. All caches are stor
 |---|---|---|---|
 | Node/Yarn | `node-cache-Linux-x64-yarn-<yarn.lock hash>` | `~/.cache/yarn/v6` | Yarn package cache |
 | Go (resourcedocsgen) | `setup-go-...-<tools/resourcedocsgen/go.sum hash>` | `GOMODCACHE`, `GOCACHE` | Go module and build cache |
-| Go (mktutorial) | `setup-go-...-<tools/mktutorial/go.sum hash>` | `GOMODCACHE`, `GOCACHE` | Go module and build cache |
 | registry-mirror-tools binaries | `registry-mirror-tools-bins-<os>-<commit hash>` | `bin/registry-mirror-discover`, `bin/registry-mirror-publish` | Pre-built binaries for `test-ci-scripts.yml` |
 | Docs + schemas | `docs-cache-<run_id>` (restore key: `docs-cache-`) | `.cache/schemas`, `.cache/versioned-docs`, `.cache/api-docs` | API docs output, versioned docs, provider schemas, LLM docs JSON |
 | registry-mirror-discover | `registry-mirror-discover-<commit hash>` | `bin/registry-mirror-discover` | Pre-built binary for versioned docs discovery |
 
 The docs cache uses `restore-keys: docs-cache-` so it falls back to the most recent previous run's cache when an exact match isn't found (the key includes `run_id`, so it's always unique).
 
-Each Go job keys on the `go.sum` of the module it compiles, via `cache-dependency-path`. Keep it that way: one key per module, never one key listing both. `setup-go` restores on an exact primary-key match and exposes no `restore-keys`, so a single shared key means the first job to finish decides what every later job restores — and if that is a `mktutorial` check, the jobs building `resourcedocsgen` stay cold. Jobs that compile neither module set `cache: false` rather than falling back to the repo-root `go.mod`, which describes the Hugo theme module and never changes.
+The `resourcedocsgen` Go job keys on the `go.sum` of the module it compiles, via `cache-dependency-path`. `setup-go` restores on an exact primary-key match and exposes no `restore-keys`. Jobs that compile no Go module set `cache: false` rather than falling back to the repo-root `go.mod`, which describes the Hugo theme module and never changes.
 
 #### Incremental API docs generation
 
@@ -483,6 +468,7 @@ The `resourcedocsgen` tool skips unchanged packages using sentinel files. Each g
 - **SHA-256 of the package YAML metadata** — changes when the package version or config is updated.
 - **Go toolchain version** — changes on Go upgrades.
 - **Source hash** — a SHA-256 of all `.go`, `.tmpl`, and `go.sum` files in `tools/resourcedocsgen/`, injected at build time via `-ldflags`. Changes when the doc generation logic or templates change.
+- **SHA-256 of the schema**, only when the schema URL isn't pinned. A URL is pinned when one of its path segments is the package version (with or without a leading `v`) or a full commit SHA, which is true of every package in the registry. Pinned packages are checked before any download. An unpinned URL, such as a branch used to preview unreleased docs, can serve a new schema while the YAML stays the same, so `resourcedocsgen` downloads it first and adds its hash to the key.
 
 On each run, `resourcedocsgen` compares the computed cache key against the sentinel. If they match and the expected output files (api-docs, nav JSON, schema JSON) all exist, the package is skipped. Otherwise it regenerates.
 
@@ -525,25 +511,22 @@ All workflow files live in `.github/workflows/`.
 |---|---|---|
 | `pull-request.yml` | Pull request | PR to `master` |
 | `push.yml` | Build and deploy | Push to `master` |
+| `publish.yml` | Publish to registry | Push to `master` |
 | `testing-deploy.yml` | Build and deploy - test environment | `workflow_dispatch` |
 | `pull-request-closed.yml` | Close pull request | PR closed |
 | `check-go.yml` | Check Go | `workflow_call` (reusable) |
 | `check-links.yml` | Scheduled jobs: Check links | Every Monday 3:00 PM UTC |
 | `run-browser-tests.yml` | Scheduled jobs: Run browser tests | Daily 2:00 PM UTC |
 | `generate-package-metadata.yml` | Check for Community Package Updates | Daily 5:30 AM + 5:30 PM UTC + push to `master` touching `package-list.json` |
-| `community-package-check.yml` | Community package check | PR touching `community-packages/package-list.json`, or a `workflow_dispatch` naming a PR |
-| `community-package-sweep.yml` | Community package check sweep | Every 15 minutes |
-| `community-package-report.yml` | Community package report | `workflow_run` after the check completes |
+| `community-package-check.yml` | Community package check | `workflow_dispatch` naming a PR and its head commit |
+| `community-package-sweep.yml` | Community package check sweep | Every 5 minutes |
 | `community-package-check-command.yml` | Community package /check command | `/check` comment on a package PR |
 | `community-package-preview-command.yml` | Community package /preview command | `/preview` comment on a package PR |
 | `community-package-policy.yml` | Community package pipeline policy | PR touching the pipeline sources |
 | `publish-provider-update.yml` | provider docs build | `repository_dispatch` |
 | `bucket-cleanup.yml` | Scheduled jobs: Bucket cleanup | Daily 3:00 PM UTC |
-| `update-tutorials.yml` | Scheduled jobs: Update How To Guides | Daily 3:00 PM UTC |
-| `priority-digest.yml` | Scheduled jobs: Priority digest | Daily 3:00 PM UTC |
+| `repo-url-audit.yml` | Scheduled jobs: Repo URL audit | Every Monday 2:00 PM UTC |
 | `export-repo-secrets.yml` | Export secrets to ESC | `workflow_dispatch` |
-| `add-triage-label.yml` | Add triage label to new issues | Issue opened / reopened |
-| `add-to-project.yml` | Add issues to project | Issue opened / reopened |
 
 ### 5.1 `pull-request.yml` — PR Validation + Preview Deploy
 
@@ -560,28 +543,30 @@ PR opened / committed
         │       ├── lint (golangci-lint)
         │       └── test (go test ./...)
         │
-        ├── mktutorial (calls check-go.yml)
-        │       ├── lint
-        │       └── test
-        │
         ├── lint-markdown
         │       └── yarn install → make lint-markdown
         │
         ├── lint-scripts
-        │       └── yarn install → yarn run lint
+        │       └── yarn install → yarn run lint → make test-preview-comment → theme yarn install → make test-theme
         │
         ├── lint-dark-logos
         │       └── make lint-dark-logos
         │
         ├── test-live-publish
-        │       └── uv run push-registry.py --dry-run
+        │       └── uv run publish_to_registry.py --validate-all
         │
         ├── test-provider-api-docs
         │       └── make ensure build-assets → make test_provider_api_docs
         │
+        ├── test-infra
+        │       └── make test-infra
+        │
+        ├── check-publish
+        │       └── python3 scripts/ci/community-package/cli.py check-publish → post fact-sheet
+        │
         ├── preview  (skipped for fork PRs; skipped for automation/tfgen-provider-docs label)
         │       ├── Fetch ESC secrets
-        │       ├── Install Node 22, Go 1.26, Hugo 0.157
+        │       ├── Install Node 24, Go 1.26, Hugo 0.169
         │       ├── Validate community-packages/package-list.json
         │       ├── Configure AWS credentials → assume testing account role
         │       ├── Install s5cmd v2.3.0
@@ -603,7 +588,7 @@ PR opened / committed
 
 **Skipping preview for fork PRs**: Fork PRs are excluded at the workflow level. The `preview` job has an `if:` condition that only allows it to run when `github.event.pull_request.head.repo.full_name == github.repository`, so the job is never scheduled for PRs from forks. `pull-request.sh` also contains a defensive credential check (for `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `PULUMI_ACCESS_TOKEN`) as a fallback, but this code path is not expected to be reached in practice.
 
-**The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs for non-fork PRs and for `repository_dispatch` events (condition: `github.event_name == 'repository_dispatch' || github.event.pull_request.head.repo.full_name == github.repository`).
+**The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs only for PRs from branches in this repository (condition: `github.event.pull_request.head.repo.full_name == github.repository`).
 
 **Key environment variables in `preview` job**:
 
@@ -622,6 +607,8 @@ PR opened / committed
 
 **Trigger**: Push to `master`
 
+**Concurrency**: `registry-production-deploy`, `cancel-in-progress: false`. One deploy runs at a time; while it runs, GitHub keeps only the newest pending run and cancels older pending ones. Each deploy builds the whole site from `master`, so the newest commit covers the skipped ones. Package publishing is in `publish.yml`, which is not in this group.
+
 **ESC environment**: `github-secrets/pulumi-registry` (OIDC via `id-token: write`)
 
 **Flow**:
@@ -631,7 +618,7 @@ Push to master
         │
         └── build job
                 ├── Fetch ESC secrets (OIDC)
-                ├── Install Node 22, Go 1.26, Hugo 0.157
+                ├── Install Node 24, Go 1.26, Hugo 0.169
                 ├── Checkout (using PULUMI_BOT_TOKEN for private module access)
                 ├── Configure AWS credentials
                 │       └── Assume arn:aws:iam::388588623842:role/ContinuousDelivery
@@ -650,15 +637,14 @@ Push to master
                 │       │       └── Write origin-bucket-metadata.json
                 │       ├── scripts/generate-search-index.sh
                 │       │       └── Upload search-index.json to S3
-                │       ├── node scripts/await-in-progress.js
                 │       ├── scripts/ci/run-pulumi.sh update
                 │       │       └── pulumi -C infrastructure update --yes
                 │       │           (reads origin-bucket-metadata.json, updates CloudFront)
+                │       ├── scripts/ci/invalidate-docs-cdn.sh
+                │       │       └── Invalidate /registry/* on the www.pulumi.com CloudFront distribution
                 │       └── scripts/ci/make-s3-redirects.sh
                 │               └── Apply 301 redirects from scripts/redirects/
-                ├── Archive origin-bucket-metadata.json as artifact
-                └── uv run push-registry.py
-                        └── Publish new provider versions to registry service
+                └── Archive origin-bucket-metadata.json as artifact
 ```
 
 **Runner**: `pulumi-service-ubuntu-24.04-16core`
@@ -681,7 +667,9 @@ Push to master
 
 #### `testing-deploy.yml` — Manual Test Environment Deploy
 
-Identical to `push.yml` but triggered manually via `workflow_dispatch` and deploys to the testing environment (account `571684982431`, role `arn:aws:iam::571684982431:role/ContinuousDelivery`). Uses Go 1.21.x (note: older than production).
+Identical to `push.yml` but triggered manually via `workflow_dispatch` and deploys to the testing environment (account `571684982431`, role `arn:aws:iam::571684982431:role/ContinuousDelivery`). Reads its Go version from `tools/resourcedocsgen/go.mod`, like production.
+
+Both this deploy and production build with `hugo -e production`, and both load OneTrust, but the output differs in one way: production uses the pulumi.com domain script id from `config/production/config.yaml`, while for `DEPLOYMENT_ENVIRONMENT=testing` `scripts/ci/build.sh` exports `HUGO_PARAMS_ONETRUSTDOMAINSCRIPT` (the OneTrust test domain script id, ending in `-test`), so www.pulumi-test.io loads the test script. PR previews (`-e preview`) and local builds use the test id from `config/_default/config.yml`. `layouts/partials/head.html` fails the build if no domain script id is set.
 
 #### `pull-request-closed.yml` — PR Preview Cleanup
 
@@ -698,20 +686,24 @@ Requires: ESC secrets + AWS credentials (testing account role via `AWS_CI_ROLE_A
 
 #### `check-go.yml` — Reusable Go Lint + Test
 
-A reusable `workflow_call` workflow. Called by `pull-request.yml` for both `tools/resourcedocsgen/` and `tools/mktutorial/`.
+A reusable `workflow_call` workflow. Called by `pull-request.yml` for `tools/resourcedocsgen/`.
 
 Jobs:
 
-- **lint**: Sparse checkout → golangci-lint v2.1.6 with `--config .golangci.yml`
+- **lint**: Sparse checkout → golangci-lint v2.10.1 with `--config .golangci.yml`
 - **test**: Sparse checkout → `go test ./... -v`
 
 #### `check-links.yml` — Link Validation
 
 **Trigger**: Every Monday at 3:00 PM UTC (cron: `0 15 * * MON`); also `workflow_dispatch`
 
-Runs `make check_links` which calls `yarn run check-links`, which runs `node scripts/link-checker/check-links.js "https://www.pulumi.com/registry" 2` (2 retries on failure). Broken links are reported to the `#registry-ops` Slack channel.
+Runs `make check_links` which calls `yarn run check-links`, which runs `node scripts/link-checker/check-links.js "https://www.pulumi.com/registry" 2` (2 retries on failure). The checker writes its filtered results to `.broken-links.json` (git-ignored; `internal` and `external` lists) and no longer posts to Slack itself.
 
-Node version: 22.x; Hugo 0.157.0 installed but not explicitly used.
+If that file lists anything, the workflow hands it to `anthropics/claude-code-action`, which follows `.claude/commands/fix-broken-links/SKILL.md`: re-verify each link (the crawler has false positives), skip anything already covered by an open PR, then triage the rest -- source edit (for pages maintained in this repo), S3 redirect, or exclusion-list entry -- and open a ready PR on `fix/broken-links-<date>` whose description audits every decision. Breakage on pages fetched from a provider repo is listed in the PR, grouped by first-party and third-party packages, but never filed as an issue: those links can't be fixed from here, and a weekly issue per provider would only pile up. The action writes the PR link to `.broken-links-pr.txt`, and the last step posts that to `#registry-ops`. If the fix step fails, the Slack step still posts the broken-link count and a link to the run, and a checker that fails outright gets its own warning, so a failed week is never silent. On a clean run both steps are skipped, so nothing is posted.
+
+The ESC step runs before checkout and the checkout and Claude steps use `PULUMI_BOT_TOKEN`, so the PR is opened by `pulumi-bot` and triggers `pull-request.yml` like a human-authored PR would.
+
+Node version: 24.x; Hugo 0.169.0 installed (required by `scripts/ensure.sh`, which `make check_links` depends on).
 
 #### `run-browser-tests.yml` — Scheduled Browser Tests
 
@@ -719,28 +711,28 @@ Node version: 22.x; Hugo 0.157.0 installed but not explicitly used.
 
 Runs `make run-browser-tests` on a `pulumi-ubuntu-8core` runner. Assumes the production AWS role (`388588623842:role/ContinuousDelivery`) to be able to reach the live site.
 
-Node version: 22.x; Hugo 0.157.0 installed.
+Node version: 24.x; Hugo 0.169.0 installed.
 
-#### `generate-package-metadata.yml` — Nightly Community Package Check
+#### `generate-package-metadata.yml` — Scheduled Community Package Check
 
-**Trigger**: Daily at 5:30 AM UTC and 5:30 PM UTC; also `workflow_dispatch`
+**Trigger**: Daily at 5:30 AM UTC and 5:30 PM UTC; also `workflow_dispatch`, and a push to `master` that changes `community-packages/package-list.json`
 
 **Flow**:
 
 1. `generate-packages-list` job: Runs `python generate_package_list.py` in `community-packages/` to build a matrix of community provider repos to check.
-2. `check-for-package-update` job (matrix, max-parallel: 1): For each provider, runs `resourcedocsgen pkgversion` to check if a new version is available. If so, runs `resourcedocsgen metadata from-github` to generate updated metadata and opens a PR via `.github/actions/new-provider-version-pr`.
-3. PRs are skipped if an open PR already exists for that provider (deduplication check via `list_pull_requests` in `scripts/common.sh`).
+2. `check-for-package-update` job (matrix, max-parallel: 8): For each provider, runs `resourcedocsgen pkgversion` to check if a new version is available. If so, runs `resourcedocsgen metadata from-github` to generate updated metadata and opens a PR via `.github/actions/new-provider-version-pr`.
+3. Each provider publishes from a stable `<name>/publish-metadata` branch, so a provider with an open update PR gets that PR updated in place rather than a second one opened.
 
 #### `community-package-*.yml` — Community Package Verified Check
 
 The check pipeline gives a contributor who adds one entry to `community-packages/package-list.json` an automated, security-reviewed fact-sheet before a maintainer approves. It runs in two planes that never share a job: a secret-free plane that touches contributor input, and a privileged plane that never runs contributor code. `community-package-policy.yml` fails CI if any workflow mixes the two (`SecretCodeSeparationTests`).
 
-- **`community-package-check.yml`** (secret-free, runs on forks): for each added entry, reads the package's schema and docs at its latest GitHub release, then probes without executing the package's code — installs the plugin (blocking), resolves the npm/PyPI/Go SDKs and lints the docs (advisory). Writes a fact-sheet artifact. The plugin install is the only blocking check, alongside successful docs generation and a present `docs/_index.md`.
-- **`community-package-report.yml`** (`workflow_run`, write token, no secrets, no contributor code): downloads the fact-sheet artifact and posts it as a sticky PR comment, keyed to the PR number recorded by the check.
-- **`community-package-check-command.yml`** (`issue_comment`): dispatches a fresh check run when the author or a maintainer comments `/check` on its own line, authorized and rate-limited. It dispatches rather than re-runs, so the check also reaches a PR whose own run GitHub parked.
-- **`community-package-sweep.yml`** (schedule, every 15 minutes): a fork PR from a first-time contributor parks its `pull_request` run in `action_required` until a maintainer approves it, which leaves the contributor with no fact-sheet and nothing for `/check` to re-run. The sweep dispatches a check for any open package-list PR whose run GitHub refused to start, once per head commit. A dispatched run starts in the base repo, so GitHub does not gate it, and it carries the same permissions and produces the same fact-sheet as the gated one. The sweep only dispatches: it never runs a contributor's code.
+- **`community-package-check.yml`** (`workflow_dispatch`, two jobs): its `check` job is the secret-free plane. It fetches the PR's file list with a read-only token, refuses the PR outright if it touches anything outside the allowlist, then reads the package's schema and docs at its latest GitHub release and probes without executing the package's code — installs the plugin (blocking), resolves the npm/PyPI/Go SDKs and lints the docs (advisory). It writes a fact-sheet artifact and a one-word verdict. The plugin install is the only blocking check, alongside successful docs generation and a present `docs/_index.md`.
+- Its `report` job (write token, no secrets, no contributor code) downloads that artifact and does two things: it edits the pinned fact-sheet comment in place, stamping it with the head it checked, and it posts the verdict as a new comment. Editing notifies nobody, so without that second comment a contributor has to keep refreshing the page to learn the result.
+- **`community-package-check-command.yml`** (`issue_comment`): dispatches a fresh check run when the author or a maintainer comments `/check` on its own line, authorized and rate-limited. It dispatches rather than re-runs, so the check also reaches a pull request whose own run GitHub parked.
+- **`community-package-sweep.yml`** (schedule, every 5 minutes): the check has no `pull_request` trigger, because a fork PR from a first-time contributor parks such a run in `action_required` until a maintainer approves it, leaving the contributor with no fact-sheet and nothing for `/check` to re-run. The sweep is the automatic trigger instead: it dispatches a check for every open fork PR that changes the package list, once per head commit. It skips a PR whose branch lives in this repo: those are maintainer changes, such as a rename or a delist, that hand-edit package YAML the check would reject as generated, and a maintainer who wants the check on one can still run `/check`. It claims a head the moment it dispatches, by stamping the fact-sheet comment with it and leaving `⏳ Checking <head>` there until the check reports, and it skips a head that is already stamped. The claim lives on the pull request, which answers consistently. The Actions run list does not: while the sweep used that list as its record, matched by run title, it dropped a dispatched run often enough to re-check the same head hours later and post a second and third verdict comment. A dispatched run starts in the base repo, so GitHub does not gate it. The sweep only dispatches: it never runs a contributor's code. If the sweep itself fails, no community package pull request is checked and contributors get no fact-sheet until it recovers; the failed run is filed in Linear as a workflow failure like any other.
 - **`community-package-preview-command.yml`** (`issue_comment`): builds an on-demand site preview when a maintainer comments `/preview`. A fork's own `pull_request` build gets no secrets, so this maintainer-triggered run stands in for it: it materializes the fork's entry as data and reuses the `build-and-deploy-preview` action, never running the fork's code.
-- **`community-package-policy.yml`**: runs the toolchain's unit tests and `mypy --strict`, including the plane-separation test, as a required check.
+- **`community-package-policy.yml`**: runs the toolchain's unit tests and `mypy --strict`, including the plane-separation test, on any PR touching the pipeline sources. It is not among `Sentinel Tower`'s `needs`, so it does not gate a merge today.
 
 After merge, `generate-package-metadata.yml` (above) generates and publishes the package's docs metadata.
 
@@ -748,15 +740,14 @@ After merge, `generate-package-metadata.yml` (above) generates and publishes the
 
 **Trigger**: `repository_dispatch` with event types `resource-provider` or `push-provider-update`
 
-Used by first-party Pulumi provider repos to trigger documentation regeneration when a new provider version is released.
+Used by first-party Pulumi provider repos, and by `pulumi/terraform-to-pulumi-registry-pipeline` for dynamically bridged Terraform providers, to trigger documentation regeneration when a new provider version is released.
 
-| Event type | Use case | Required inputs |
-|---|---|---|
-| `resource-provider` | GitHub-hosted provider (Pulumi repo) | `project-shortname`, `ref` (version tag) |
-| `push-provider-update` | Opaque provider (no assumed GitHub structure) | `project-shortname`, `schema-url`, `index-url` |
+| Event type | Use case | Required inputs | Optional inputs |
+|---|---|---|---|
+| `resource-provider` | GitHub-hosted provider (Pulumi repo) | `project-shortname`, `ref` (version tag) | `schema-path` |
+| `push-provider-update` | Opaque provider (no assumed GitHub structure) | `project-shortname`, `schema-url`, `index-url` | — |
 
-For `resource-provider`: Calls `resourcedocsgen metadata from-github` → creates a PR.
-For `push-provider-update`: Downloads schema from `schema-url`, extracts version from schema, calls `resourcedocsgen metadata from-urls` → creates a PR.
+For `resource-provider`: Calls `resourcedocsgen metadata from-github` → creates a PR. For `push-provider-update`: Downloads schema from `schema-url`, extracts version from schema, checks the schema's publisher is in `publisher-names.json`, calls `resourcedocsgen metadata from-urls` → creates a PR.
 
 #### `bucket-cleanup.yml` — Remove Stale S3 Preview Buckets
 
@@ -773,41 +764,19 @@ For each deletable bucket (associated with a closed PR):
 
 Runs in the production environment (`388588623842:role/ContinuousDelivery`). Node 18.x / Go 1.20.x (older versions pinned in this workflow).
 
-#### `update-tutorials.yml` — Regenerate Tutorials from Examples
+#### `repo-url-audit.yml` — Track Package Repo URL Drift
 
-**Trigger**: Daily at 3:00 PM UTC; also `workflow_dispatch`
+**Trigger**: Every Monday at 2:00 PM UTC; also `workflow_dispatch` with a `dry-run` input
 
-1. Checks out both `pulumi/registry` and `pulumi/examples` (into `examples/`).
-2. Runs `scripts/ci/mktutorial.sh $GITHUB_WORKSPACE/examples`.
-3. Opens or updates a PR on branch `tutorials/refresh` via `peter-evans/create-pull-request@v7`.
+Runs `scripts/ci/repo_url_audit.py`, which asks the GitHub API about every listed (non-`DEPRECATED`) package's `repo_url`. The API follows renames and transfers, and a package is reported when its repo has moved to a new owner or name, been archived, or returns 404. Case-only differences are ignored, since GitHub slugs are case-insensitive. The report is kept in a single open issue of type `Task`, found by the `<!-- repo-url-audit -->` marker in its body (not by label or type, which triage may change): the job rewrites the issue on each run, and closes it once nothing is left to fix. Each row says where the fix goes: the package YAML, the YAML plus `repoSlug` in `community-packages/package-list.json` (which `metadata from-github` rebuilds `repo_url` from), or `pulumi/terraform-to-pulumi-registry-pipeline` for dynamically bridged providers.
 
-Auto-merge is currently disabled (commented out in the workflow).
-
-#### `priority-digest.yml` — Post Open P0 and P1 Issues to Slack
-
-**Trigger**: Daily at 3:00 PM UTC; also `workflow_dispatch` with a `dry-run` input
-
-Runs `scripts/ci/priority_digest.py`, which searches GitHub for open issues labelled `p0` or `p1` across `pulumi/registry` and `pulumi/terraform-to-pulumi-registry-pipeline`, then posts them to Slack, oldest first, with each issue's age and assignee.
-
-Replaces a Metabase subscription that posted the same query as a screenshot. Uses `PULUMI_BOT_TOKEN` and `SLACK_ACCESS_TOKEN` from ESC and posts via `chat.postMessage` to the channel ID in the `SLACK_TEAM_CHANNEL` repository variable; the bot must be a member of that channel. `--dry-run` prints the message to the job log instead of posting.
+Uses the workflow's own `GITHUB_TOKEN` with `issues: write`. `--dry-run` prints the report to the job log instead of filing it.
 
 #### `export-repo-secrets.yml` — Sync GitHub Secrets → ESC
 
 **Trigger**: `workflow_dispatch` only
 
 Exports all GitHub repository secrets (except `EXPORT_SECRETS_PRIVATE_KEY`) to the `github-secrets/pulumi-registry` ESC environment using the `pulumi/esc-export-secrets-action`.
-
-#### `add-triage-label.yml` — Auto-label New Issues
-
-**Trigger**: Issue opened or reopened
-
-Adds the `needs-triage` label to all new issues automatically.
-
-#### `add-to-project.yml` — Add Issues to GitHub Project
-
-**Trigger**: Issue opened or reopened
-
-Adds new issues to the Pulumi Docs GitHub project (project #79) using `PULUMI_BOT_GHA_MARKETING` token from ESC.
 
 ---
 
@@ -894,45 +863,25 @@ Daily bucket-cleanup.yml (3:00 PM UTC)
 
 ### 6.4 The Pinned Preview Comment
 
-Each preview build maintains a **single** comment on the PR rather than adding one per commit.
-The comment is written by `post_preview_comment` in `scripts/ci/sync.sh`, and carries:
+Each preview build maintains a **single** comment on the PR rather than adding one per commit. The comment is written by `post_preview_comment` in `scripts/ci/sync.sh`, and carries:
 
 1. The preview URL for the current commit (`<bucket-website>/registry/`).
-2. A **Changed pages** list — direct links to the pages the PR changed, so a reviewer lands on
-   them instead of navigating the preview by hand.
+2. A **Changed pages** list — direct links to the pages the PR changed, so a reviewer lands on them instead of navigating the preview by hand.
 
-**How it stays pinned**: the body opens with the HTML marker `<!-- registry-preview-link -->`.
-`upsert_github_pr_comment` (`scripts/ci/common.sh`) pages through the PR's comments looking for
-that marker on a comment authored by `github-actions[bot]` or `pulumi-bot`, then `PATCH`es that
-comment; it only `POST`s a new one when no match exists. Matching on the author as well as the
-marker means a contributor can't redirect the pinned comment by quoting the marker. The
-comment list is paginated deliberately — GitHub returns 30 comments per page by default, and an
-unpaginated search would miss the marker on a long PR and post a duplicate on every build.
+**How it stays pinned**: the body opens with the HTML marker `<!-- registry-preview-link -->`. `upsert_github_pr_comment` (`scripts/ci/common.sh`) pages through the PR's comments looking for that marker on a comment authored by `github-actions[bot]` or `pulumi-bot`, then `PATCH`es that comment; it only `POST`s a new one when no match exists. Matching on the author as well as the marker means a contributor can't redirect the pinned comment by quoting the marker. The comment list is paginated deliberately — GitHub returns 30 comments per page by default, and an unpaginated search would miss the marker on a long PR and post a duplicate on every build.
 
-**How changed pages are resolved**: `changed_pages_section` (`scripts/ci/common.sh`) reads the
-changed-file list from the GitHub API (`/pulls/<n>/files`), not a local `git diff`, so it works
-identically for the `pull_request` build and the maintainer-triggered `/preview` command. It
-collects every API page before mapping — `changed_paths_to_urls` de-duplicates only within a
-single invocation, so mapping page by page would double-list a package whose YAML and landing
-page straddle the 100-file page boundary. Each path is mapped under two rules:
+**How changed pages are resolved**: `changed_pages_section` (`scripts/ci/common.sh`) reads the changed-file list from the GitHub API (`/pulls/<n>/files`), not a local `git diff`, so it works identically for the `pull_request` build and the maintainer-triggered `/preview` command. It collects every API page before mapping — `changed_paths_to_urls` de-duplicates only within a single invocation, so mapping page by page would double-list a package whose YAML and landing page straddle the 100-file page boundary. Each path is mapped under two rules:
 
 | Changed path | URL |
 |---|---|
 | `themes/default/content/**/*.md` | Hugo's own rules (`content_path_to_url`) |
 | `themes/default/data/registry/packages/<pkg>.yaml` | `/registry/packages/<pkg>/` |
 
-The YAML rule is the one that matters most here: the generated `api-docs/` content is
-gitignored and never appears in a PR diff, so without it the list would be empty on most
-registry PRs. Results are de-duplicated, then filtered to URLs that actually rendered
-(`public/<url>index.html` exists), which drops removed files and `url:`/alias overrides rather
-than linking them as dead URLs. The list is capped at 50 entries with an "…and N more" line.
+The YAML rule is the one that matters most here: the generated `api-docs/` content is gitignored and never appears in a PR diff, so without it the list would be empty on most registry PRs. Results are de-duplicated, then filtered to URLs that actually rendered (`public/<url>index.html` exists), which drops removed files and `url:`/alias overrides rather than linking them as dead URLs. The list is capped at 50 entries with an "…and N more" line.
 
-The whole block is reporting, not deployment: it is invoked as `post_preview_comment || log …`
-so a GitHub API hiccup can never fail an otherwise-good build. Conversely, because `sync.sh`
-runs under `set -o errexit` after the Cypress smoke test, a **failed** build posts nothing.
+The whole block is reporting, not deployment: it is invoked as `post_preview_comment || log …` so a GitHub API hiccup can never fail an otherwise-good build. Conversely, because `sync.sh` runs under `set -o errexit` after the Cypress smoke test, a **failed** build posts nothing.
 
-`make test-preview-comment` (`scripts/ci/test-preview-comment.sh`) covers the mapping, the
-de-duplication, and the existence gate offline; it runs in the `Lint Scripts` PR job.
+`make test-preview-comment` (`scripts/ci/test-preview-comment.sh`) covers the mapping, the de-duplication, and the existence gate offline; it runs in the `Lint Scripts` PR job.
 
 ### 6.5 Custom Redirects
 
@@ -944,28 +893,51 @@ de-duplication, and the existence gate offline; it runs in the `Lint Scripts` PR
 
 ---
 
-## Registry Publication (`push-registry.py`)
+## Registry Publication
+
+Publication is separate from the site deploy above. The deploy syncs the rendered Hugo pages to S3; publication writes each package's schema and docs into the **Pulumi Cloud registry service** at `https://api.pulumi.com/api/registry/packages/{source}/{publisher}/{name}/versions/{version}`, which is what `pulumi package add` resolves against and what the Pulumi Cloud console's registry UI reads. The two stores are updated by different steps and can disagree; a package can render on the site without having a registry entry, and vice versa.
+
+There are two publishers, a primary and a fallback.
+
+### Primary: `publish_to_registry.py`
+
+**Location**: `scripts/ci/publish_to_registry.py`
+
+**Runtime**: Python 3 (via `uv run --with pyyaml`)
+
+**Invoked**:
+
+- On every push to `master` (in `publish.yml`, `Publish to registry (primary)`). That workflow runs separately from `push.yml` and has no concurrency group, so every commit publishes its own package even when deploys are queued. `continue-on-error: true`, so its failure hands off to the fallback rather than failing the job.
+- On demand, by running `publish.yml` from the Actions tab with a space-separated `specs` input (e.g. `pulumi/pulumi/meraki@0.5.3 pulumi/pulumi/sdwan@0.9.5`) and optionally `dry-run`. Use this to backfill versions a failed run never published. The legacy fallback does not run for a manual dispatch, because it would republish every package rather than the requested specs.
+- In `--validate-all` mode on every PR (in `pull-request.yml`, `test-live-publish` job). That mode only turns every package YAML into a publish spec and reports the ones it cannot; it publishes nothing.
+
+**What it does**:
+
+1. Reads the package YAMLs changed by the push (`git diff --name-only <before> HEAD` against `themes/default/data/registry/packages/*.yaml`, where `<before>` is `github.event.before`). This covers every commit in a multi-commit push. A manual dispatch has no `before` and diffs against `HEAD~1`. If the `before` commit is missing from the clone (e.g. after a force push), the publisher fails rather than diff a narrower range and silently skip packages; publish the missed packages with a manual dispatch that names them in `specs`. Master's ruleset blocks force pushes, so this only happens through a ruleset bypass.
+2. Turns each into a `{source}/{publisher}/{name}@{version}` spec, skipping packages with `deprecated: true` and the `azure-native-v*` / `aws-v<N>` legacy aliases.
+3. Pipes those specs through `registry-mirror-discover | registry-mirror-publish`, both installed with `go install` from `github.com/pulumi/registry-mirror-tools` at the commit pinned in `REGISTRY_MIRROR_TOOLS_COMMIT`. Retries up to 3 times with exponential backoff (10s to 30s).
+
+### Fallback: `push-registry.py`
 
 **Location**: `scripts/ci/push-registry.py`
 
 **Runtime**: Python 3 (via `uv run --with requests,pyyaml`)
 
-**Invoked**:
-
-- On every push to `master` (in `push.yml`, after the build+deploy completes)
-- In dry-run mode on every PR (in `pull-request.yml`, `test-live-publish` job)
+**Invoked**: only when the primary publisher fails on a `push` — `publish.yml`'s `Push to the Live Registry (legacy fallback)` step never runs for a manual dispatch. It is also `continue-on-error: true`; when the primary fails and the fallback doesn't succeed, a Slack notification goes to `#registry-ops` (except on a dry run), and the job-level `notify` alerts if the publish job fails, is cancelled or times out. Nothing runs it on a PR.
 
 **What it does**:
 
 1. Reads all YAML files from `themes/default/data/registry/packages/*.yaml`.
 2. For each package:
-   - Skips packages where `publisher == "DEPRECATED"`.
+   - Skips packages with `deprecated: true`.
    - Skips packages whose name matches `azure-native-v*` (except `azure-native` itself) — these are aliases.
    - Skips packages whose name matches `aws-v<N>` — these are legacy versioned packages.
-   - Calls the Pulumi registry API (`https://api.pulumi.com/api/registry/packages/{source}/{publisher}/{name}/versions/{version}`) to check if this version already exists.
+   - Calls the registry API above to check if this version already exists.
    - If it does not exist (404): downloads the schema from the provider repo or `schema_file_url`, corrects the version field if needed, and calls `pulumi package publish`.
-   - If `--installation-configuration` exists (`_installation-configuration.md`), passes it to `pulumi package publish`.
+   - If the package has an `installation-configuration.md` page (it is optional — only `_index.md` is required), passes it to `pulumi package publish` as `--installation-configuration`.
 3. In `--dry-run` mode: prints the `pulumi package publish` command instead of running it.
+
+`pulumi package publish --help` describes itself as publishing to the "Private Registry"; the hidden `--source` flag this script passes is what targets the public namespace instead of an organization's. The flag does not appear in `--help`, but it is accepted.
 
 **Required environment variable**: `PULUMI_ACCESS_TOKEN`
 
@@ -986,18 +958,19 @@ de-duplication, and the existence gate offline; it runs in the `Lint Scripts` PR
 
 ```bash
 make test
-# Runs: cd tools/resourcedocsgen && go test ./...
+# Runs: make test-infra test-preview-comment test-theme, then cd tools/resourcedocsgen && go test ./...
 ```
 
-Also run in CI via `check-go.yml` for both `tools/resourcedocsgen/` and `tools/mktutorial/`.
+`test-theme` runs the theme's TypeScript unit tests (the OneTrust consent bridge, consent-gated YouTube embeds, and the Algolia insights gate). It needs both the root `yarn install` (for `jsdom`) and the theme `yarn install` (for `tsc`), so run `make ensure` before `make test`.
+
+The Go tests also run in CI via `check-go.yml` for `tools/resourcedocsgen/`; `test-preview-comment` and `test-theme` run in the `lint-scripts` PR job.
 
 ### 8.2 Go Linting
 
 ```bash
 make lint-go
-# Runs golangci-lint in both:
+# Runs golangci-lint in:
 #   tools/resourcedocsgen/
-#   tools/mktutorial/
 ```
 
 Config: `.golangci.yml` (repo root).
@@ -1038,22 +1011,13 @@ make lint-dark-logos
 # Runs: python3 scripts/generate-dark-logos.py --check
 ```
 
-The dark-mode package marks under `themes/default/assets/fingerprinted/logos/pkg/`
-(`<name>-on-dark.svg`) are generated from their light siblings, so adding or
-replacing a local logo leaves them stale. The check is deterministic, offline and
-stdlib-only, and runs in PR CI as the `lint-dark-logos` job. Regenerate with:
+The dark-mode package marks under `themes/default/assets/fingerprinted/logos/pkg/` (`<name>-on-dark.svg`) are generated from their light siblings, so adding or replacing a local logo leaves them stale. The check is deterministic, offline and stdlib-only, and runs in PR CI as the `lint-dark-logos` job. Regenerate with:
 
 ```bash
 python3 scripts/generate-dark-logos.py
 ```
 
-Its sibling, `scripts/classify-external-logos.py`, decides which packages with a
-third-party `logo_url` need a light chip in dark mode and writes
-`themes/default/data/registry/external_logo_treatment.yaml`. It downloads every
-external logo (and shells out to macOS `sips` for non-PNG rasters), so it is **not**
-wired into CI — run it by hand after adding a package with a `logo_url`, or when a
-vendor changes their logo. Its `--check` mode exits 2, rather than claiming the file
-is stale, if any logo could not be measured.
+Its sibling, `scripts/classify-external-logos.py`, decides which packages with a third-party `logo_url` need a light chip in dark mode and writes `themes/default/data/registry/external_logo_treatment.yaml`. It downloads every external logo (and shells out to macOS `sips` for non-PNG rasters), so it is **not** wired into CI — run it by hand after adding a package with a `logo_url`, or when a vendor changes their logo. Its `--check` mode exits 2, rather than claiming the file is stale, if any logo could not be measured.
 
 ### 8.6 Provider API Docs Tests
 
@@ -1068,21 +1032,28 @@ Node version in CI: 23.x. Go version: stable (latest).
 
 ### 8.7 Browser Tests (Cypress)
 
+**Config**: `cypress.config.js` — default base URL is `http://localhost:1313`. Specs live in `cypress/e2e/`.
+
+**Reporters**: `cypress-multi-reporters` (config in `reporter-config.json`).
+
+`scripts/run-browser-tests.sh <base-url> <specs> [retries]` runs one spec, or a comma-separated list, relative to `cypress/e2e/`. Every spec runs somewhere in CI:
+
+| Spec | Runs in | Against |
+|---|---|---|
+| `site.cy.js`, `structured-data.cy.js` | The smoke test in `scripts/ci/sync.sh`, after each preview and production S3 deploy | The deployed S3 website URL |
+| `test-provider-api-docs.cy.js` | The `test-provider-api-docs` PR job (`make test_provider_api_docs`, see 8.6) | A local Hugo server |
+| `opentofu-contract.cy.js` | `run-browser-tests.yml`, daily at 2:00 PM UTC | The live OpenTofu search API (the specs in `site.cy.js` stub it) |
+
+Don't point a large spec at `https://www.pulumi.com`. The CloudFront WAF blocks an IP after 500 requests in 5 minutes, and the distribution serves that block as the site's 404 page, so it looks like missing pages rather than rate limiting.
+
+#### 8.7.1 API Docs Crawl (mocha)
+
 ```bash
 make run-browser-tests
 # Runs: scripts/run-api-docs-tests.sh
 ```
 
-**Config**: `cypress.config.js` — default base URL is `http://localhost:1313`.
-
-**Test location**: `cypress/` directory.
-
-**Reporters**: `cypress-multi-reporters` (config in `reporter-config.json`).
-
-Browser tests are run:
-
-1. **As a smoke test inside `scripts/ci/sync.sh`** after each S3 deploy (both preview and production), using the deployed S3 website URL.
-2. **Daily at 2:00 PM UTC** via `run-browser-tests.yml` against the live production site.
+Despite the target name, this is not Cypress. It downloads the current production registry bucket to `public/` and runs the mocha suite in `scripts/tests/` over every package's API docs. It runs daily in `run-browser-tests.yml`, after the Cypress step, and takes roughly 40–60 minutes.
 
 ### 8.8 Link Checking
 
@@ -1096,7 +1067,8 @@ make check_links
 - Excludes API docs pages, SDK reference pages, and install/versions pages.
 - Uses `broken-link-checker` with `filterLevel: 1` and GET requests.
 - Up to 2 retries if broken links are found.
-- Reports broken links to the `#registry-ops` Slack channel via `SLACK_ACCESS_TOKEN`.
+- Filters transient and bot-protection failures (`excludeAcceptable()`): all `429`s, `502`/`503`, and `401`/`403` on external hosts, among others. Known-noisy hosts (Maven Central, npm, Docker Hub, status pages, GitHub's own chrome on `github.com/pulumi/pulumi`) are in `getDefaultExcludedKeywords()`.
+- Writes `.broken-links.json` (`{ generated, internal, external }`) at the repo root. In CI, `check-links.yml` feeds that file to the `fix-broken-links` skill, which opens a fix PR; see the workflow section above.
 - Many known-flaky domains are excluded (LinkedIn, YouTube, Twitter, etc.).
 
 Runs every Monday at 3:00 PM UTC in CI.
@@ -1107,20 +1079,35 @@ Runs every Monday at 3:00 PM UTC in CI.
 
 ### 9.1 Pulumi ESC
 
-**Organization**: `pulumi`
-**Environment**: `github-secrets/pulumi-registry`
+**Environment**: `pulumi/github-secrets/pulumi-registry`
 
 All workflows use OIDC token exchange to authenticate with Pulumi ESC — no long-lived secrets are stored in GitHub Actions secrets directly (except for `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` used in the testing environment for PR preview deploys).
 
-The ESC action is configured via workflow-level environment variables:
+Each job that reads secrets runs `pulumi/auth-actions` to exchange its OIDC token for a Pulumi organization token, then passes that token to `pulumi/esc-action`. The job needs `id-token: write`. The auth step sets `export-environment-variables: false` so the token is available only to the ESC step, not to later steps in the job:
 
 ```yaml
-ESC_ACTION_OIDC_AUTH: true
-ESC_ACTION_OIDC_ORGANIZATION: pulumi
-ESC_ACTION_OIDC_REQUESTED_TOKEN_TYPE: urn:pulumi:token-type:access_token:organization
-ESC_ACTION_ENVIRONMENT: github-secrets/pulumi-registry
+- name: Authenticate to Pulumi Cloud
+  id: pulumi-auth
+  uses: pulumi/auth-actions@<sha> # v2.x.y
+  with:
+    organization: pulumi
+    requested-token-type: urn:pulumi:token-type:access_token:organization
+    export-environment-variables: false
+- name: Fetch secrets from ESC
+  id: esc-secrets
+  uses: pulumi/esc-action@<sha> # v4.x.y
+  with:
+    pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
+```
+
+The environment and the variables to export come from workflow-level environment variables. `pulumi/esc-action` v4 requires the full `<org>/<project>/<environment>` name:
+
+```yaml
+ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
 ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 ```
+
+`pulumi/esc-action` v4 doesn't install the Pulumi CLI. Jobs that run `pulumi` (`push.yml`, `testing-deploy.yml`, `publish.yml`) install it with `pulumi/actions`.
 
 The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync GitHub repository secrets into ESC.
 
@@ -1133,7 +1120,7 @@ The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync Gi
 | `AWS_SECRET_ACCESS_KEY` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_CI_ROLE_ARN` | ESC | preview, cleanup | IAM role to assume in testing account |
 | `GITHUB_TOKEN` | GitHub Actions | build, preview, cleanup, metadata | GitHub API access |
-| `PULUMI_BOT_TOKEN` | ESC | push checkout, tutorials, metadata PRs | Bot token for PR creation |
+| `PULUMI_BOT_TOKEN` | ESC | push checkout, metadata PRs | Bot token for PR creation |
 | `ALGOLIA_APP_ID` | GitHub var | build, preview | Algolia application ID |
 | `ALGOLIA_APP_SEARCH_KEY` | GitHub var | build, preview | Algolia public search key |
 | `ALGOLIA_APP_ADMIN_KEY` | ESC | production build | Algolia admin key (index writes) |
@@ -1141,9 +1128,8 @@ The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync Gi
 | `PULUMI_DOCS_STACK_NAME` | GitHub var | build | Pulumi docs stack reference |
 | `DEPLOYMENT_ENVIRONMENT` | GitHub var | build, cleanup | e.g., `testing` or `production` |
 | `NODE_OPTIONS` | Hardcoded | build, browser tests | `--max_old_space_size=8192` |
-| `SLACK_ACCESS_TOKEN` | ESC | link check, cleanup, priority digest | Slack Web API token for posting messages |
+| `SLACK_ACCESS_TOKEN` | ESC | link check, cleanup | Slack Web API token for posting messages |
 | `SLACK_WEBHOOK_URL` | ESC | notify jobs | Slack incoming webhook for failure alerts |
-| `SLACK_TEAM_CHANNEL` | GitHub var | priority digest | Slack channel ID the digest posts to |
 | `ASSET_BUNDLE_ID` | `build.sh` (computed) | Hugo templates | Unique suffix for CSS/JS cache-busting |
 | `CSS_BUNDLE` / `JS_BUNDLE` | `build.sh` (computed) | Hugo templates | Paths to versioned asset bundles |
 
@@ -1151,13 +1137,13 @@ The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync Gi
 
 | Tool | `mise.toml` | `pull-request.yml` (preview) | `push.yml` (production) | `testing-deploy.yml` |
 |---|---|---|---|---|
-| Node.js | 20 | 22.x | 22.x | 22.x |
-| Go | 1.26 | `tools/resourcedocsgen/go.mod` | `tools/resourcedocsgen/go.mod` | `tools/resourcedocsgen/go.mod` |
-| Hugo | 0.157 | 0.157.0 | 0.157.0 | 0.157.0 |
-| golangci-lint | 2.1.6 | v2.1.6 (check-go.yml) | — | — |
+| Node.js | 24.22.1 | 24.22.1 | 24.22.1 | 24.22.1 |
+| Go | 1.26.10 | `tools/resourcedocsgen/go.mod` | `tools/resourcedocsgen/go.mod` | `tools/resourcedocsgen/go.mod` |
+| Hugo | 0.169 | 0.169.0 | 0.169.0 | 0.169.0 |
+| golangci-lint | 2.10.1 | v2.10.1 (check-go.yml) | — | — |
 | s5cmd | — | v2.3.0 | v2.3.0 | v2.3.0 |
 
-Note: `mise.toml` specifies Node 20 for local development, while CI workflows use Node 22. The `lint-markdown` and `lint-scripts` jobs in `pull-request.yml` use Node 23.x. The `bucket-cleanup.yml` workflow uses Node 18.x.
+Note: `mise.toml` and the CI workflows use Node 24, including `bucket-cleanup.yml` and every job in `pull-request.yml`. The exception is `community-package-check.yml`, which pins Node 20.
 
 ---
 
@@ -1166,11 +1152,10 @@ Note: `mise.toml` specifies Node 20 for local development, while CI workflows us
 | Task | Schedule (UTC) | Workflow | Key Command |
 |---|---|---|---|
 | Community package metadata check | 5:30 AM + 5:30 PM daily | `generate-package-metadata.yml` | `python generate_package_list.py` → `resourcedocsgen pkgversion` / `metadata from-github` |
-| Tutorial refresh from examples | 3:00 PM daily | `update-tutorials.yml` | `scripts/ci/mktutorial.sh` → PR on branch `tutorials/refresh` |
 | Link check | 3:00 PM every Monday | `check-links.yml` | `make check_links` |
 | Browser tests (scheduled) | 2:00 PM daily | `run-browser-tests.yml` | `make run-browser-tests` |
 | Stale bucket cleanup | 3:00 PM daily | `bucket-cleanup.yml` | `make ci_bucket_cleanup` |
-| Open P0 and P1 issue digest | 3:00 PM daily | `priority-digest.yml` | `scripts/ci/priority_digest.py` |
+| Package repo URL drift | 2:00 PM every Monday | `repo-url-audit.yml` | `scripts/ci/repo_url_audit.py` |
 
 ---
 
@@ -1180,7 +1165,7 @@ Note: `mise.toml` specifies Node 20 for local development, while CI workflows us
 
 **Symptom**: Build fails with template errors or unexpected output.
 
-**Fix**: Ensure you are using Hugo 0.157 extended. Check with `hugo version`. If using mise: `mise install` will install the correct version. Ensure you have the **extended** variant (required for SCSS processing).
+**Fix**: Ensure you are using Hugo 0.169 extended. Check with `hugo version`. If using mise: `mise install` will install the correct version. Ensure you have the **extended** variant (required for SCSS processing).
 
 ### Node out-of-memory error
 
@@ -1250,28 +1235,31 @@ The Pulumi Registry is actually **two separate but tightly coupled systems** tha
 
 These two systems are **not the same thing and do not share a data store**. The static site is rebuilt from YAML files on every push to `master`; it does not query the Pulumi Cloud API at runtime. The Pulumi Cloud API is a live service that stores package metadata independently.
 
-The bridge between them is `scripts/ci/push-registry.py`, which runs after every production build and publishes any new package versions to the Pulumi Cloud API.
+The bridge between them is the publish workflow (`publish.yml`) that runs on every push to `master`: `scripts/ci/publish_to_registry.py` primarily, with `scripts/ci/push-registry.py` as a fallback if that fails. Either one publishes new package versions to the Pulumi Cloud API.
 
 ```
 YAML files in repo                            Pulumi Cloud Registry API
 (source of truth for                          (source of truth for CLI
  the static Hugo site)                         package resolution)
         │                                               │
-        │  scripts/ci/push-registry.py                  │
-        │  (runs on every production push)              │
+        │  publish_to_registry.py, or push-registry.py  │
+        │  if that fails (both on production push)      │
         └──────────────────────────────────────────────►│
+                  registry-mirror-publish, or           │
                   pulumi package publish                │
 ```
 
-**Consequence**: If `push-registry.py` fails silently on a particular package, the Hugo site will show the package correctly but the Pulumi CLI will not be able to resolve it. The two systems can drift.
+**Consequence**: If publication fails on a particular package, the Hugo site will show the package correctly but the Pulumi CLI will not be able to resolve it. The two systems can drift. Both publish steps are `continue-on-error: true`, so a failure of either leaves the workflow green — only the Slack notification to `#registry-ops`, which fires when *both* fail, surfaces it.
 
 **Consequence**: The static site does not support version browsing (no "select a version" dropdown) because Hugo generates a fixed set of pages from a fixed set of YAML files. Versioned snapshots (e.g., `aws-v6`) are implemented as entirely separate YAML files, separate Hugo pages, and separate API publication entries — not as a first-class versioned concept.
 
 ---
 
-### 12.2 How push-registry.py Bridges Them
+### 12.2 How the Publishers Bridge Them
 
-`scripts/ci/push-registry.py` is the synchronization mechanism. On every push to `master`, after the Hugo site is built and deployed, this script:
+On every push to `master`, `publish.yml` runs `scripts/ci/publish_to_registry.py`, which reads the package YAMLs changed by the push, turns each into a `{source}/{publisher}/{name}@{version}` spec, and pipes those through `registry-mirror-discover | registry-mirror-publish`.
+
+If that step fails, `scripts/ci/push-registry.py` runs as the legacy fallback. It sweeps every package rather than just the changed ones:
 
 1. Reads every YAML file from `themes/default/data/registry/packages/`.
 2. For each package, queries `GET /api/registry/packages/{source}/{publisher}/{name}/versions/{version}` to check whether this exact version already exists in the API.
@@ -1282,7 +1270,7 @@ YAML files in repo                            Pulumi Cloud Registry API
 4. If it **does** exist (200): no-op.
 5. Skips deprecated packages, `azure-native-v*` aliases, and `aws-v*` legacy versioned packages.
 
-**Important**: `push-registry.py` is also run in **dry-run mode** on every PR (`--dry-run` flag) as the `test-live-publish` CI job. This validates that all YAML files are parseable, all publishers are known, and the `pulumi package publish` invocation would be valid — without actually touching the production API.
+**On PRs**: the `test-live-publish` CI job runs `publish_to_registry.py --validate-all`, which turns every package YAML into a publish spec and reports the ones it cannot — catching an unparseable YAML, a missing version or publisher, or a publisher absent from `publisher-names.json`. It publishes nothing and never contacts the production API. `push-registry.py` does not run on PRs at all.
 
 **Required credential**: `PULUMI_ACCESS_TOKEN` must be set. This is sourced from Pulumi ESC in CI.
 

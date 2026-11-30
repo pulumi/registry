@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import os
-import re
+import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -11,9 +13,36 @@ from typing import Any
 
 FACT_SHEET_MARKER = "<!-- community-package-fact-sheet -->"
 
+TIMEOUT_SECONDS = 30
+ATTEMPTS = 4
+TRANSIENT_STATUSES = frozenset({500, 502, 503, 504})
+NOT_FOUND = 404
+
 
 def repo() -> str:
     return os.environ.get("REPO") or os.environ["GITHUB_REPOSITORY"]
+
+
+def _retryable(req: urllib.request.Request, error: OSError | http.client.HTTPException) -> bool:
+    if req.get_method() != "GET":
+        return False
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in TRANSIENT_STATUSES
+    return isinstance(error, (TimeoutError, ConnectionError, urllib.error.URLError,
+                              http.client.HTTPException))
+
+
+def _read(req: urllib.request.Request) -> bytes:
+    for attempt in range(ATTEMPTS):
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
+                return bytes(resp.read())
+        except (OSError, http.client.HTTPException) as e:
+            if attempt == ATTEMPTS - 1 or not _retryable(req, e):
+                raise
+            print(f"{req.full_url}: {e}; retrying", file=sys.stderr)
+            time.sleep(2 ** attempt)
+    raise AssertionError("the last attempt returns or raises")
 
 
 def request(path: str, method: str = "GET", body: dict[str, Any] | None = None) -> Any:
@@ -25,32 +54,35 @@ def request(path: str, method: str = "GET", body: dict[str, Any] | None = None) 
     req.add_header("Accept", "application/vnd.github+json")
     if encoded is not None:
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        payload = resp.read()
+    payload = _read(req)
     return json.loads(payload) if payload else None
 
 
 def raw_file(slug: str, ref: str, path: str) -> bytes | None:
     url = f"https://raw.githubusercontent.com/{slug}/{ref}/{path}"
     try:
-        with urllib.request.urlopen(urllib.request.Request(url), timeout=30) as resp:
-            return bytes(resp.read())
-    except urllib.error.HTTPError:
-        return None
+        return _read(urllib.request.Request(url))
+    except urllib.error.HTTPError as e:
+        if e.code == NOT_FOUND:
+            return None
+        raise
 
 
 def latest_release_tag(slug: str) -> str | None:
     try:
         return str(request(f"/repos/{slug}/releases/latest")["tag_name"])
     except urllib.error.HTTPError as e:
-        if e.code == 404:  # tags-only repo, or only prereleases: no "latest" release exists
+        if e.code == NOT_FOUND:
             return None
         raise
 
 
+ANNOTATED_TAG = "tag"
+
+
 def commit_sha_for_tag(slug: str, tag: str) -> str:
     ref = request(f"/repos/{slug}/git/refs/tags/{tag}")["object"]
-    if ref["type"] == "tag":  # annotated tag, one more hop to reach the commit
+    if ref["type"] == ANNOTATED_TAG:
         return str(request(f"/repos/{slug}/git/tags/{ref['sha']}")["object"]["sha"])
     return str(ref["sha"])
 
@@ -69,10 +101,13 @@ def pull_request_head(pr: int) -> tuple[str, str]:
     return str(pull["user"]["login"]), str(pull["head"]["sha"])
 
 
-def pull_request_is_first_party(pr: int) -> bool:
-    pull = pull_request(pr)
+def is_first_party(pull: dict[str, Any]) -> bool:
     head_repo = (pull["head"].get("repo") or {}).get("full_name")
     return bool(head_repo) and head_repo == pull["base"]["repo"]["full_name"]
+
+
+def pull_request_is_first_party(pr: int) -> bool:
+    return is_first_party(pull_request(pr))
 
 
 def open_pull_requests() -> list[dict[str, Any]]:
@@ -86,19 +121,41 @@ def add_reaction(comment_id: str, content: str) -> None:
         pass
 
 
-def post_comment(pr: int, body: str) -> None:
-    request(f"/repos/{repo()}/issues/{pr}/comments", "POST", {"body": body})
+def post_comment(pr: int, body: str) -> dict[str, Any]:
+    return dict(request(f"/repos/{repo()}/issues/{pr}/comments", "POST", {"body": body}) or {})
 
 
 def edit_comment(comment_id: int, body: str) -> None:
     request(f"/repos/{repo()}/issues/comments/{comment_id}", "PATCH", {"body": body})
 
 
+def issue_comments(pr: int) -> list[dict[str, Any]]:
+    comments: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        batch = request(f"/repos/{repo()}/issues/{pr}/comments?per_page=100&page={page}")
+        comments += [dict(c) for c in batch]
+        if len(batch) < 100:
+            return comments
+        page += 1
+
+
 def fact_sheet_comment(pr: int) -> dict[str, Any] | None:
-    for comment in request(f"/repos/{repo()}/issues/{pr}/comments"):
-        if FACT_SHEET_MARKER in comment["body"]:
-            return dict(comment)
+    for comment in issue_comments(pr):
+        if FACT_SHEET_MARKER in (comment.get("body") or ""):
+            return comment
     return None
+
+
+def checked_marker(sha: str) -> str:
+    return f"<!-- community-package-checked: {_short(sha)} -->"
+
+
+def fact_sheet_reports(pr: int, sha: str) -> bool:
+    comment = fact_sheet_comment(pr)
+    if comment is None:
+        return False
+    return checked_marker(sha) in str(comment.get("body") or "")
 
 
 def _minutes_since(timestamp: str) -> int:
@@ -106,17 +163,7 @@ def _minutes_since(timestamp: str) -> int:
     return int((datetime.now(timezone.utc) - moment).total_seconds() // 60)
 
 
-def minutes_since_check_run(sha: str, name_pattern: str) -> int | None:
-    runs = [r for r in request(f"/repos/{repo()}/commits/{sha}/check-runs")["check_runs"]
-            if re.search(name_pattern, r["name"])]
-    if not runs:
-        return None
-    return _minutes_since(str(max(runs, key=lambda r: str(r["started_at"]))["started_at"]))
-
-
 def pull_request_files(pr: int) -> list[str]:
-    # The allowlist gate reads this list, so a truncated first page would let unlisted files
-    # through unseen. Walk every page.
     names: list[str] = []
     page = 1
     while True:
@@ -136,12 +183,6 @@ def dispatch_run_label(pr: int, sha: str) -> str:
 
 
 def dispatch_check(workflow_file: str, pr: int, sha: str) -> None:
-    """Dispatch a check named exactly `dispatch_run_label`, which is the sweep's dedupe key.
-
-    The workflow interpolates the `head` input into its `run-name`, so the input has to carry
-    the same short sha the label does; otherwise no run ever matches and the sweep dispatches
-    the same check again on every pass.
-    """
     dispatch_workflow(workflow_file, {"pr": str(pr), "head": _short(sha)})
 
 
@@ -151,12 +192,7 @@ def _dispatched_runs(workflow_file: str) -> list[dict[str, Any]]:
 
 
 def _run_title(run: dict[str, Any]) -> str:
-    # `name` is the workflow's own name; an evaluated `run-name:` arrives as `display_title`.
     return str(run.get("display_title") or run.get("name") or "")
-
-
-def dispatch_exists(workflow_file: str, label: str) -> bool:
-    return any(_run_title(run) == label for run in _dispatched_runs(workflow_file))
 
 
 def minutes_since_dispatch(workflow_file: str, pr: int) -> int | None:
@@ -164,20 +200,6 @@ def minutes_since_dispatch(workflow_file: str, pr: int) -> int | None:
     if not mine:
         return None
     return _minutes_since(str(max(mine, key=lambda r: str(r["created_at"]))["created_at"]))
-
-
-def pull_request_run_status(workflow_file: str, sha: str) -> str | None:
-    """The run's live status, or its conclusion once it has one.
-
-    An approval-gated run surfaces either as `status: action_required` or, once GitHub closes
-    it out, as `status: completed` with `conclusion: action_required`. The sweep has to see
-    both, or it skips forever exactly the PRs it exists to unblock.
-    """
-    runs = request(f"/repos/{repo()}/actions/workflows/{workflow_file}/runs"
-                   f"?event=pull_request&head_sha={sha}")["workflow_runs"]
-    if not runs:
-        return None
-    return str(runs[0].get("conclusion") or runs[0]["status"])
 
 
 def dispatch_workflow(workflow_file: str, inputs: dict[str, str]) -> None:

@@ -7,13 +7,14 @@ description: A Pulumi package for creating and managing Microsoft Azure cloud re
   to provision Azure infrastructure. Azure Native provides complete coverage of Azure
   resources and same-day access to new resources and resource updates.
 featured: false
+keywords:
+- azure
 logo_url: ""
 name: azure
-native: false
 package_status: ga
 publisher: Pulumi
 repo_url: https://github.com/pulumi/pulumi-azure
-schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-azure/v6.39.0/provider/cmd/pulumi-resource-azure/schema.json
+schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-azure/v6.40.2/provider/cmd/pulumi-resource-azure/schema.json
 title: Azure
-updated_on: 1784044657
-version: v6.39.0
+updated_on: 1793129154
+version: v6.40.2

@@ -4,13 +4,18 @@ category: Cloud
 component: false
 description: A Pulumi package for creating and managing ElasticCloud resources.
 featured: false
+keywords:
+- ec
+- elasticsearch
+- es
+- elastic
+- elasticcloud
 logo_url: ""
 name: ec
-native: false
 package_status: public_preview
 publisher: Pulumi
 repo_url: https://github.com/pulumi/pulumi-ec
-schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-ec/v0.12.3/provider/cmd/pulumi-resource-ec/schema.json
+schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-ec/v0.14.0/provider/cmd/pulumi-resource-ec/schema.json
 title: ElasticCloud (EC)
-updated_on: 1787867441
-version: v0.12.3
+updated_on: 1795144908
+version: v0.14.0

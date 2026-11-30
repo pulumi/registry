@@ -9,7 +9,7 @@ name: hcl
 package_status: public_preview
 publisher: Pulumi
 repo_url: https://github.com/pulumi/pulumi-hcl
-schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-hcl/2a590c83e8b34c12135fa6074b8347bd52f6e62d/registry/schema.json
+schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-hcl/a499da9e1961d7486ea7746aedd1b8cb5151e344/registry/schema.json
 title: Any HCL Module
-updated_on: 1795618927
-version: 0.20.4
+updated_on: 1796031402
+version: 0.20.5

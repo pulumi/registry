@@ -12,7 +12,7 @@ require (
 	github.com/pkg/errors v0.9.1
 	github.com/pulumi/pulumi-dotnet/pulumi-language-dotnet/v3 v3.121.0
 	github.com/pulumi/pulumi-hcl v0.20.4
-	github.com/pulumi/pulumi-java v1.40.4
+	github.com/pulumi/pulumi-java v1.40.5
 	github.com/pulumi/pulumi-yaml v1.39.2
 	github.com/pulumi/pulumi/pkg/v3 v3.278.0
 	github.com/pulumi/pulumi/sdk/v3 v3.278.0

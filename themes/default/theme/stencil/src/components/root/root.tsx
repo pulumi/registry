@@ -36,6 +36,7 @@ export class Root {
         return <div></div>;
     }
 
+    // head.html repeats this order to set the language before first paint. Keep them in sync.
     private setSelectedLanguage() {
         // Check if language is specified in the query params and set language if present.
         const queryParamLanguage = getQueryVariable("language");

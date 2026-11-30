@@ -23,9 +23,9 @@
     <span class="pulumi-ai-menu__trigger-text">Explore with Neo</span>
     {{ partial "icon" (dict "name" "caret-down" "class" "pulumi-ai-menu__chevron") }}
   </button>
+  {{/* pulumi-ai-menu.ts sets each href when the menu opens. Without one, crawlers do not find app.pulumi.com/neo, which robots.txt disallows. */}}
   <div class="pulumi-ai-menu__dropdown" role="menu" data-role="dropdown" hidden>
-    <a class="pulumi-ai-menu__item"
-      href="https://app.pulumi.com/neo?prompt={{ $explainPrompt | urlquery }}&prefer_signup=true" target="_blank"
+    <a class="pulumi-ai-menu__item" data-neo-prompt="{{ $explainPrompt }}" target="_blank"
       rel="noopener" role="menuitem">
       <span class="pulumi-ai-menu__item-icon pulumi-ai-menu__item-icon--document" aria-hidden="true">
         {{ partial "icon" (dict "name" "file-text" "class" "pulumi-ai-menu__item-icon-symbol") }}
@@ -35,8 +35,7 @@
         <span class="pulumi-ai-menu__item-description">Get a detailed overview of this resource</span>
       </span>
     </a>
-    <a class="pulumi-ai-menu__item"
-      href="https://app.pulumi.com/neo?prompt={{ $scenariosPrompt | urlquery }}&prefer_signup=true" target="_blank"
+    <a class="pulumi-ai-menu__item" data-neo-prompt="{{ $scenariosPrompt }}" target="_blank"
       rel="noopener" role="menuitem">
       <span class="pulumi-ai-menu__item-icon pulumi-ai-menu__item-icon--list" aria-hidden="true">
         {{ partial "icon" (dict "name" "list-bullets" "class" "pulumi-ai-menu__item-icon-symbol") }}
@@ -46,8 +45,7 @@
         <span class="pulumi-ai-menu__item-description">List the top 5 use cases for this resource</span>
       </span>
     </a>
-    <a class="pulumi-ai-menu__item"
-      href="https://app.pulumi.com/neo?prompt={{ $provisionPrompt | urlquery }}&prefer_signup=true" target="_blank"
+    <a class="pulumi-ai-menu__item" data-neo-prompt="{{ $provisionPrompt }}" target="_blank"
       rel="noopener" role="menuitem">
       <span class="pulumi-ai-menu__item-icon pulumi-ai-menu__item-icon--sparkle" aria-hidden="true">
         {{ partial "icon" (dict "name" "code" "class" "pulumi-ai-menu__item-icon-symbol") }}

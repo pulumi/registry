@@ -1,13 +1,13 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.4.6/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.5.1/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v1.4.6/docs/_index.md
+edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v1.5.1/docs/_index.md
 title: Better Stack
 meta_desc: Provides an overview of the Better Stack provider for Pulumi.
 layout: package
 ---
 
-The Better Stack provider manages [Better Stack](https://betterstack.com) resources with Pulumi. One provider and one API token cover uptime monitors, heartbeats, on-call calendars and escalation policies, status pages, log and metric sources, collectors, dashboards, error tracking and the rest of the Better Stack API.
+The Better Stack provider manages [Better Stack](https://betterstack.com) resources with Pulumi. One provider and one global API token cover uptime monitors, heartbeats, on-call calendars and escalation policies, status pages, log and metric sources, collectors, dashboards, error tracking and the rest of the Better Stack API.
 
 ## Installation
 
@@ -18,7 +18,7 @@ The provider is available as a package in these languages:
 * Python: [`pulumi_betterstack`](https://pypi.org/project/pulumi-betterstack/)
 * Go: [`github.com/betterstackhq/pulumi-betterstack/sdk/go/betterstack`](https://pkg.go.dev/github.com/betterstackhq/pulumi-betterstack/sdk/go/betterstack)
 * .NET: [`BetterStack.Pulumi`](https://www.nuget.org/packages/BetterStack.Pulumi)
-* Java: [`com.betterstack:pulumi`](https://central.sonatype.com/artifact/com.betterstack/pulumi) (package `com.betterstack.pulumi`)
+* Java: [`com.betterstack:pulumi`](https://central.sonatype.com/artifact/com.betterstack/pulumi), package `com.betterstack.pulumi`
 <!-- /generated:install -->
 
 Pulumi downloads the provider plugin from the [GitHub releases](https://github.com/BetterStackHQ/pulumi-betterstack/releases) on the first `pulumi up`.
@@ -152,6 +152,8 @@ outputs:
 
 {{< /chooser >}}
 
+Monitors, heartbeats, sources and some other resources start with deletion protection on, so `pulumi destroy` stops at them until you set the `deletionProtection` input to `false` and run `pulumi up`. Go and C# name it `DeletionProtection`, and Python `deletion_protection`.
+
 ## Configuration
 
 The provider needs a Better Stack API token. Use a global API token from [Better Stack → API tokens → Global tokens](https://betterstack.com/settings/global-api-tokens), or a team API token from [Better Stack → API tokens → Team-based tokens](https://betterstack.com/settings/api-tokens/0). Store it as a secret.
@@ -161,6 +163,8 @@ pulumi config set --secret betterstack:apiToken <your token>
 ```
 
 Or set the `BETTERSTACK_API_TOKEN` environment variable, which the provider reads when `betterstack:apiToken` isn't set.
+
+A team API token works only with the product it was created for. An Incidents API token works with uptime monitoring, on-call, status pages, team members and roles. A Telemetry API token works with sources, collectors, dashboards, metrics and error tracking. A Cloud API token works with Cloud's servers, networking, storage, managed services and Kubernetes. Teams and ClickHouse connections need a global API token. With another product's resources, a team API token is refused with `401 Invalid Team API token`, though the token itself is valid. To manage more than one product with team API tokens, create one explicit provider per product as under [Several teams](#several-teams), and pass each resource the provider of its product.
 
 <!-- generated:config -->
 | Setting | Description |
@@ -173,6 +177,7 @@ Or set the `BETTERSTACK_API_TOKEN` environment variable, which the provider read
 | `betterstack:apiRetryWaitMax` | The longest wait before a retry, in seconds, also when Better Stack asks to wait longer. Defaults to 300. |
 | `betterstack:apiRetryWaitMin` | The shortest wait before a retry, in seconds. Defaults to 10. |
 | `betterstack:apiTimeout` | How long one request may take, in seconds. Defaults to 60, and 0 turns the timeout off. |
+| `betterstack:availabilityZone` | The zone, such as us-west-2a. Each zone is separate, so pick the zone the resource is in. Falls back to the BETTERSTACK_AVAILABILITY_ZONE environment variable. |
 <!-- /generated:config -->
 
 ## Several teams
@@ -223,12 +228,12 @@ An explicit provider doesn't read the stack's `betterstack:` settings, so the ex
 ## Deletion protection and `protect`
 
 <!-- generated:deletion-protection -->
-Applications, collectors, heartbeats, monitors, sources, status pages, team members and teams have a `deletionProtection` input, `true` by default.
+Applications, click houses, collectors, heartbeats, kafka topics, kafkas, kubernetes clusters, monitors, my s q ls, postgres databases, postgress, servers, sources, status pages, team members, teams, valkeys and volumes have a `deletionProtection` input, `true` by default.
 <!-- /generated:deletion-protection -->
 
-While it is on, the provider refuses any `pulumi up` or `pulumi destroy` that would delete the object or replace it, including one that changes a create-only input such as a source's `platform`. To delete or replace one, set `deletionProtection: false`, run `pulumi up`, then make the change.
+While it is on, the provider refuses any `pulumi up` or `pulumi destroy` that would delete the object or replace it, including one that changes a create-only input such as a source's `platform`. To delete or replace one, set `deletionProtection` to `false`, run `pulumi up`, then make the change. Go and C# name the input `DeletionProtection`, and Python `deletion_protection`.
 
-`deletionProtection` exists only in the provider. It's kept in the stack's state, and Better Stack's API never sees it, so it doesn't stop a delete made in the web app or with another tool. Pulumi's own [`protect`](https://www.pulumi.com/docs/iac/concepts/options/protect/) resource option is separate. It makes Pulumi refuse to delete any resource that has it, and is lifted with `pulumi state unprotect`. Use either or both.
+`deletionProtection` exists only in the provider. The setting is kept in the stack's state, and Better Stack's API never sees it, so it doesn't stop a delete made in the web app or with another tool. Pulumi's own [`protect`](https://www.pulumi.com/docs/iac/concepts/options/protect/) resource option is separate. That option makes Pulumi refuse to delete any resource that has it, and is lifted with `pulumi state unprotect`. Use either or both.
 
 To stop managing a protected object without deleting it in Better Stack, set the [`retainOnDelete`](https://www.pulumi.com/docs/iac/concepts/options/retainondelete/) option and remove it from the program, or run `pulumi state delete <urn>`.
 

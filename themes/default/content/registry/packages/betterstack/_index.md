@@ -1,13 +1,13 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.5.1/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.5.5/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v1.5.1/docs/_index.md
+edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v1.5.5/docs/_index.md
 title: Better Stack
 meta_desc: Provides an overview of the Better Stack provider for Pulumi.
 layout: package
 ---
 
-The Better Stack provider manages [Better Stack](https://betterstack.com) resources with Pulumi. One provider and one global API token cover uptime monitors, heartbeats, on-call calendars and escalation policies, status pages, log and metric sources, collectors, dashboards, error tracking and the rest of the Better Stack API.
+The Better Stack provider manages [Better Stack](https://betterstack.com) resources with Pulumi. One provider and one global API token cover uptime monitors, heartbeats, on-call calendars and escalation policies, status pages, log and metric sources, collectors, dashboards, error tracking, and Cloud's servers, networking, storage, managed services and Kubernetes.
 
 ## Installation
 
@@ -154,6 +154,87 @@ outputs:
 
 Monitors, heartbeats, sources and some other resources start with deletion protection on, so `pulumi destroy` stops at them until you set the `deletionProtection` input to `false` and run `pulumi up`. Go and C# name it `DeletionProtection`, and Python `deletion_protection`.
 
+### Cloud
+
+The provider creates Cloud resources in the zone set in `betterstack:availabilityZone`:
+
+```bash
+pulumi config set betterstack:availabilityZone us-west-2a
+```
+
+A Cloud resource needs its own `teamId`, even when `betterstack:teamId` is set. This firewall allows SSH and HTTPS from anywhere. Pass `web.id` in a server's `firewallIds` to attach it:
+
+{{< chooser language "typescript,python,yaml" >}}
+
+{{% choosable language typescript %}}
+
+```typescript
+import * as betterstack from "@better_stack/pulumi";
+
+const web = new betterstack.Firewall("web", { teamId: "t123", name: "web" });
+
+for (const [name, port] of [["ssh", 22], ["https", 443]] as const) {
+    new betterstack.FirewallRule(name, {
+        firewallId: web.id,
+        direction: "inbound",
+        protocol: "tcp",
+        ipAddresses: ["0.0.0.0/0", "::/0"],
+        portFrom: port,
+    });
+}
+```
+
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+import pulumi_betterstack as betterstack
+
+web = betterstack.Firewall("web", team_id="t123", name="web")
+
+for name, port in [("ssh", 22), ("https", 443)]:
+    betterstack.FirewallRule(name,
+        firewall_id=web.id,
+        direction="inbound",
+        protocol="tcp",
+        ip_addresses=["0.0.0.0/0", "::/0"],
+        port_from=port)
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+resources:
+  web:
+    type: betterstack:index/firewall:Firewall
+    properties:
+      teamId: t123
+      name: web
+  ssh:
+    type: betterstack:index/firewallRule:FirewallRule
+    properties:
+      firewallId: ${web.id}
+      direction: inbound
+      protocol: tcp
+      ipAddresses: ["0.0.0.0/0", "::/0"]
+      portFrom: 22
+  https:
+    type: betterstack:index/firewallRule:FirewallRule
+    properties:
+      firewallId: ${web.id}
+      direction: inbound
+      protocol: tcp
+      ipAddresses: ["0.0.0.0/0", "::/0"]
+      portFrom: 443
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
 ## Configuration
 
 The provider needs a Better Stack API token. Use a global API token from [Better Stack → API tokens → Global tokens](https://betterstack.com/settings/global-api-tokens), or a team API token from [Better Stack → API tokens → Team-based tokens](https://betterstack.com/settings/api-tokens/0). Store it as a secret.
@@ -177,7 +258,7 @@ A team API token works only with the product it was created for. An Incidents AP
 | `betterstack:apiRetryWaitMax` | The longest wait before a retry, in seconds, also when Better Stack asks to wait longer. Defaults to 300. |
 | `betterstack:apiRetryWaitMin` | The shortest wait before a retry, in seconds. Defaults to 10. |
 | `betterstack:apiTimeout` | How long one request may take, in seconds. Defaults to 60, and 0 turns the timeout off. |
-| `betterstack:availabilityZone` | The zone, such as us-west-2a. Each zone is separate, so pick the zone the resource is in. Falls back to the BETTERSTACK_AVAILABILITY_ZONE environment variable. |
+| `betterstack:availabilityZone` | Use the zone your resources are in, such as us-west-2a. Each zone is separate. Falls back to the BETTERSTACK_AVAILABILITY_ZONE environment variable. |
 <!-- /generated:config -->
 
 ## Several teams
@@ -228,7 +309,7 @@ An explicit provider doesn't read the stack's `betterstack:` settings, so the ex
 ## Deletion protection and `protect`
 
 <!-- generated:deletion-protection -->
-Applications, click houses, collectors, heartbeats, kafka topics, kafkas, kubernetes clusters, monitors, my s q ls, postgres databases, postgress, servers, sources, status pages, team members, teams, valkeys and volumes have a `deletionProtection` input, `true` by default.
+Applications, ClickHouse instances, collectors, heartbeats, Kafka clusters, Kafka topics, Kubernetes clusters, monitors, MySQL instances, PostgreSQL databases, PostgreSQL instances, servers, sources, status pages, team members, teams, Valkey instances and volumes have a `deletionProtection` input, `true` by default.
 <!-- /generated:deletion-protection -->
 
 While it is on, the provider refuses any `pulumi up` or `pulumi destroy` that would delete the object or replace it, including one that changes a create-only input such as a source's `platform`. To delete or replace one, set `deletionProtection` to `false`, run `pulumi up`, then make the change. Go and C# name the input `DeletionProtection`, and Python `deletion_protection`.

@@ -8,10 +8,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            const dataTrack = element.getAttribute("data-track");
-            const href = (element.getAttribute("href") || "").replace(/https?:\/\//g, "");
-            const trackingDescription = dataTrack ? dataTrack : href.replace(/^#/, "anchor-").replace(/^\//, "").split("/").join("-");
-
             const currentPath = window.location.pathname === "/" ? "home" : window.location.pathname;
             const path = currentPath
                 .split("/")
@@ -22,19 +18,22 @@ document.addEventListener("DOMContentLoaded", function () {
                     return segment;
                 });
 
-            const trackingId = path.concat(trackingDescription, String(i)).join("-");
-
-            const trackingData = {
-                element_id: trackingId,
-                destinationPath: element.getAttribute("href"),
-                url: window.location.pathname,
-                category: "User Interaction",
-                label: trackingId,
-                value: undefined,
-            };
-
             element.addEventListener("click", function () {
-                trackingData.value = (new Date().getTime() - now) / 1000;
+                // Read at click time. The Neo menu links get their href when the menu opens.
+                const dataTrack = element.getAttribute("data-track");
+                const href = (element.getAttribute("href") || "").replace(/https?:\/\//g, "");
+                const trackingDescription = dataTrack ? dataTrack : href.replace(/^#/, "anchor-").replace(/^\//, "").split("/").join("-");
+                const trackingId = path.concat(trackingDescription, String(i)).join("-");
+
+                const trackingData = {
+                    element_id: trackingId,
+                    destinationPath: element.getAttribute("href"),
+                    url: window.location.pathname,
+                    category: "User Interaction",
+                    label: trackingId,
+                    value: (new Date().getTime() - now) / 1000,
+                };
+
                 window["analytics"].track("link-click", trackingData);
             });
         }

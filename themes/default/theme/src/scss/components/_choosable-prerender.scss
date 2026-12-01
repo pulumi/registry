@@ -1,0 +1,39 @@
+// Layout of the language choosers and choosables until their Stencil components
+// render. Without it, each chooser is empty and each code block is hidden on first
+// paint, and the page moves when the components load. Only standalone elements (the
+// API docs form) are in scope.
+//
+// Imported unlayered: the styles that Stencil injects are unlayered, and they hide
+// the elements until they hydrate. head.html sets data-language.
+$languages: typescript, javascript, python, go, csharp, fsharp, visualbasic, java, yaml, hcl, opa;
+
+html[data-language] pulumi-choosable[type="language"]:not(.hydrated):not(pulumi-chooser *) {
+    visibility: inherit;
+
+    // Same as the active state in choosable.scss and _choosable.scss.
+    div.highlight {
+        max-height: 680px;
+    }
+
+    .highlight:first-child > pre {
+        margin-top: 0;
+    }
+}
+
+// `values` is a comma-delimited list. No key is a suffix of another key.
+@each $language in $languages {
+    html[data-language="#{$language}"] pulumi-choosable[type="language"]:not(.hydrated):not(pulumi-chooser *) {
+        &:not([values$="#{$language}"], [values*="#{$language},"]) {
+            display: none;
+        }
+
+        > :not(.active) {
+            display: revert;
+        }
+    }
+}
+
+// The height of .chooser-toolbar in a standalone chooser.
+pulumi-chooser[type="language"]:not([option-style="none"]):not(:has(pulumi-choosable)) {
+    min-height: 37px;
+}

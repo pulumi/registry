@@ -6,6 +6,27 @@
     src: url("/fonts/monaspace-neon-regular.woff2") format("woff2");
 }
 
+// System fonts scaled to the metrics of Monaspace Neon (0.62em advance), so that code
+// does not reflow when the web font swaps in. One face for each advance width: 0.602em
+// (macOS, Linux) and 0.55em (Windows). local() needs the full font name.
+@font-face {
+    font-family: "Monaspace Neon Fallback";
+    src: local("Menlo Regular"), local("Menlo-Regular"), local("DejaVu Sans Mono");
+    size-adjust: 103%;
+    ascent-override: 91.8%;
+    descent-override: 19.4%;
+    line-gap-override: 9.7%;
+}
+
+@font-face {
+    font-family: "Monaspace Neon Fallback Windows";
+    src: local("Consolas");
+    size-adjust: 112.8%;
+    ascent-override: 83.8%;
+    descent-override: 17.7%;
+    line-gap-override: 8.9%;
+}
+
 @font-face {
     font-family: Inter;
     font-weight: 400;

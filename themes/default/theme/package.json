@@ -5,10 +5,10 @@
     "private": true,
     "license": "Apache-2.0",
     "dependencies": {
-        "@algolia/autocomplete-js": "^1.19.12",
-        "@algolia/autocomplete-plugin-tags": "^1.19.12",
-        "@algolia/autocomplete-theme-classic": "^1.19.12",
-        "algoliasearch": "^5.59.0",
+        "@algolia/autocomplete-js": "^1.19.13",
+        "@algolia/autocomplete-plugin-tags": "^1.19.13",
+        "@algolia/autocomplete-theme-classic": "^1.19.13",
+        "algoliasearch": "^5.65.0",
         "clipboard-polyfill": "^3.0.3"
     },
     "devDependencies": {
@@ -19,15 +19,15 @@
         "cssnano": "^5.1.15",
         "mini-css-extract-plugin": "^2.10.2",
         "postcss": "^8.5.28",
-        "postcss-loader": "^8.2.1",
+        "postcss-loader": "^8.2.2",
         "prettier": "2.8.8",
-        "sass": "^1.105.0",
+        "sass": "^1.108.2",
         "sass-loader": "^16.0.8",
         "tailwindcss": "^4",
         "terser-webpack-plugin": "^5.6.1",
         "ts-loader": "^9.6.2",
         "typescript": "^5.0.0",
-        "webpack": "^5.111.1",
+        "webpack": "^5.113.0",
         "webpack-cli": "^4.10.0",
         "webpack-manifest-plugin": "5",
         "webpack-shell-plugin-next": "^2.3.3"

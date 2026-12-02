@@ -30,7 +30,7 @@ In your Pulumi program, upgrade the package to point to the latest v3.x version.
 * .NET: [`Pulumi.AzureNative`](https://www.nuget.org/packages/Pulumi.AzureNative/3.0.0)
 * Java: [`com.pulumi.azurenative`](https://central.sonatype.com/artifact/com.pulumi/azure-native/3.0.0)
 
-{{< chooser language "typescript,python,csharp,go" >}}
+{{< chooser language "typescript,python,csharp,go,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -74,6 +74,46 @@ import (
 + "github.com/pulumi/pulumi-azure-native-sdk/resources/v3"
 + "github.com/pulumi/pulumi-azure-native-sdk/storage/v3"
 )
+```
+
+{{% /choosable %}}
+{{% choosable language java %}}
+
+In `pom.xml`:
+
+```xml
+ <dependency>
+     <groupId>com.pulumi</groupId>
+     <artifactId>azure-native</artifactId>
+-    <version>2.89.3</version>
++    <version>3.0.0</version>
+ </dependency>
+```
+
+{{% /choosable %}}
+{{% choosable language yaml %}}
+
+YAML programs use the newest installed plugin. If you pin a version with the `version` resource option, update it:
+
+```yaml
+ options:
+-  version: 2.89.3
++  version: 3.0.0
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
+ terraform {
+   required_providers {
+     azure-native = {
+       source  = "pulumi/azure-native"
+-      version = "2.89.3"
++      version = "3.0.0"
+     }
+   }
+ }
 ```
 
 {{% /choosable %}}
@@ -181,7 +221,7 @@ Tracked by [#2753](https://github.com/pulumi/pulumi-azure-native/issues/2753). T
 
 Resources without a prefix, such as `Server` and `FirewallRule`, refer to Flexible Server, as they did in v2. The renamed resources have aliases for their v2 types, so updating your program doesn't replace them.
 
-{{< chooser language "typescript,python,csharp,go,yaml" >}}
+{{< chooser language "typescript,python,csharp,go,java,yaml,hcl" >}}
 
 {{% choosable language typescript %}}
 
@@ -235,6 +275,19 @@ Resources without a prefix, such as `Server` and `FirewallRule`, refer to Flexib
 ```
 
 {{% /choosable %}}
+{{% choosable language java %}}
+
+```java
++ import com.pulumi.azurenative.dbformysql.SingleServer;
++ var server = new SingleServer("server", SingleServerArgs.builder()/* ... */.build());
+
+- import com.pulumi.azurenative.dbforpostgresql.Cluster;
+- var cluster = new Cluster("cluster", ClusterArgs.builder()/* ... */.build());
++ import com.pulumi.azurenative.dbforpostgresql.ServerGroupCluster;
++ var cluster = new ServerGroupCluster("cluster", ServerGroupClusterArgs.builder()/* ... */.build());
+```
+
+{{% /choosable %}}
 {{% choosable language yaml %}}
 
 ```yaml
@@ -243,6 +296,20 @@ Resources without a prefix, such as `Server` and `FirewallRule`, refer to Flexib
 
 - type: azure-native:dbforpostgresql:Cluster
 + type: azure-native:dbforpostgresql:ServerGroupCluster
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+```hcl
++ resource "azure-native_dbformysql_single_server" "server" {
++   # ...
++ }
+
+- resource "azure-native_dbforpostgresql_cluster" "cluster" {
++ resource "azure-native_dbforpostgresql_server_group_cluster" "cluster" {
+    # ...
+  }
 ```
 
 {{% /choosable %}}

@@ -13,17 +13,23 @@ max_jobs=15
 
 # The jobs endpoint intermittently returns 502 for runs with large matrices.
 jobs=""
+listed=false
 for attempt in 1 2 3; do
-  if jobs=$(gh api --paginate "repos/${repo}/actions/runs/${run_id}/jobs?per_page=30&filter=latest" \
-      --jq '.jobs[] | select(.conclusion == "failure") | [.id, .name, .html_url, ([.steps[] | select(.conclusion == "failure") | .name] | join(", "))] | @tsv'); then
+  if jobs=$(gh api --paginate "repos/${repo}/actions/runs/${run_id}/jobs?per_page=10&filter=latest" \
+      --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | [.id, .name, .html_url, ([.steps[] | select(.conclusion == "failure") | .name] | join(", "))] | @tsv'); then
+    listed=true
     break
   fi
   jobs=""
   sleep $((attempt * 5))
 done
 
-if [[ -z "$jobs" ]]; then
+if [[ "$listed" != true ]]; then
   echo "Couldn't list the failed jobs; see the run."
+  exit 0
+fi
+if [[ -z "$jobs" ]]; then
+  echo "No job is marked as failed; see the run."
   exit 0
 fi
 

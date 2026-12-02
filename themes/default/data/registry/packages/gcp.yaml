@@ -11,7 +11,7 @@ name: gcp
 package_status: ga
 publisher: Pulumi
 repo_url: https://github.com/pulumi/pulumi-gcp
-schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-gcp/v10.5.0/provider/cmd/pulumi-resource-gcp/schema.json
+schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-gcp/v10.6.0/provider/cmd/pulumi-resource-gcp/schema.json
 title: Google Cloud
-updated_on: 1795004994
-version: v10.5.0
+updated_on: 1796196020
+version: v10.6.0

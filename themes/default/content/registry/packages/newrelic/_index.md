@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-newrelic/v5.81.2/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-newrelic/v5.81.3/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-newrelic/blob/v5.81.2/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-newrelic/blob/v5.81.3/docs/_index.md
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Newrelic Provider
 meta_desc: Provides an overview on how to configure the Pulumi Newrelic provider.
@@ -15,7 +15,7 @@ The Newrelic provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/newrelic`](https://www.npmjs.com/package/@pulumi/newrelic)
 * Python: [`pulumi-newrelic`](https://pypi.org/project/pulumi-newrelic/)
 * Go: [`github.com/pulumi/pulumi-newrelic/sdk/v5/go/newrelic`](https://github.com/pulumi/pulumi-newrelic)
-* .NET: [`Pulumi.Newrelic`](https://www.nuget.org/packages/Pulumi.Newrelic)
+* .NET: [`Pulumi.NewRelic`](https://www.nuget.org/packages/Pulumi.NewRelic)
 * Java: [`com.pulumi/newrelic`](https://central.sonatype.com/artifact/com.pulumi/newrelic)
 
 ## Overview

@@ -142,7 +142,7 @@ jobs:
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"
-          SLACK_MESSAGE: "Registry publish job failed for ${{ github.sha }}; package versions from this commit may be missing from the registry API :meow_sad:"
+          SLACK_MESSAGE: "Registry publish job failed for ${{ github.sha }}; package versions from this commit may be missing from the registry API"
           SLACK_USERNAME: registrybot
           SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png

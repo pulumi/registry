@@ -144,7 +144,7 @@ jobs:
         env:
           SLACK_CHANNEL: docs-ops-test
           SLACK_COLOR: "#F54242"
-          SLACK_MESSAGE: "deploy failed to test environment in pulumi/registry repo :meow_sad:"
+          SLACK_MESSAGE: "deploy failed to test environment in pulumi/registry repo"
           SLACK_USERNAME: docsbot
           SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png

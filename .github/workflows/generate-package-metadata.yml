@@ -196,7 +196,7 @@ jobs:
         run: |
           {
             echo 'SLACK_MESSAGE<<SLACK_MESSAGE_EOF'
-            echo "Community package update check failed in pulumi/registry :meow_sad:"
+            echo "Community package update check failed in pulumi/registry"
             echo "Run: ${RUN_URL}"
             echo ""
             ./scripts/ci/summarize-failed-jobs.sh "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"

@@ -1,13 +1,13 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.5.11/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.5.13/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v1.5.11/docs/_index.md
+edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v1.5.13/docs/_index.md
 title: Better Stack
 meta_desc: Provides an overview of the Better Stack provider for Pulumi.
 layout: package
 ---
 
-The Better Stack provider manages [Better Stack](https://betterstack.com) resources with Pulumi. One provider and one global API token cover uptime monitors, heartbeats, on-call calendars and escalation policies, status pages, log and metric sources, collectors, dashboards, error tracking, and Cloud's servers, networking, storage, managed services and Kubernetes.
+The Better Stack provider manages [Better Stack](https://betterstack.com) resources with Pulumi. One provider and one global API token cover Cloud's servers, networking, storage, managed services and Kubernetes, as well as uptime monitors, heartbeats, on-call calendars and escalation policies, status pages, log and metric sources, collectors, dashboards and error tracking.
 
 ## Installation
 
@@ -24,6 +24,89 @@ The provider is available as a package in these languages:
 Pulumi downloads the provider plugin from the [GitHub releases](https://github.com/BetterStackHQ/pulumi-betterstack/releases) on the first `pulumi up`.
 
 ## Example Usage
+
+### Cloud
+
+The provider creates Cloud resources in the zone set in `betterstack:availabilityZone`:
+
+```bash
+pulumi config set betterstack:availabilityZone us-west-2a
+```
+
+A Cloud resource needs its own `teamId`, even when `betterstack:teamId` is set. This firewall allows SSH and HTTPS from anywhere. Pass `web.id` in a server's `firewallIds` to attach it:
+
+{{< chooser language "typescript,python,yaml" >}}
+
+{{% choosable language typescript %}}
+
+```typescript
+import * as betterstack from "@better_stack/pulumi";
+
+const web = new betterstack.Firewall("web", { teamId: "t123", name: "web" });
+
+for (const [name, port] of [["ssh", 22], ["https", 443]] as const) {
+    new betterstack.FirewallRule(name, {
+        firewallId: web.id,
+        direction: "inbound",
+        protocol: "tcp",
+        ipAddresses: ["0.0.0.0/0", "::/0"],
+        portFrom: port,
+    });
+}
+```
+
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+import pulumi_betterstack as betterstack
+
+web = betterstack.Firewall("web", team_id="t123", name="web")
+
+for name, port in [("ssh", 22), ("https", 443)]:
+    betterstack.FirewallRule(name,
+        firewall_id=web.id,
+        direction="inbound",
+        protocol="tcp",
+        ip_addresses=["0.0.0.0/0", "::/0"],
+        port_from=port)
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+resources:
+  web:
+    type: betterstack:index/firewall:Firewall
+    properties:
+      teamId: t123
+      name: web
+  ssh:
+    type: betterstack:index/firewallRule:FirewallRule
+    properties:
+      firewallId: ${web.id}
+      direction: inbound
+      protocol: tcp
+      ipAddresses: ["0.0.0.0/0", "::/0"]
+      portFrom: 22
+  https:
+    type: betterstack:index/firewallRule:FirewallRule
+    properties:
+      firewallId: ${web.id}
+      direction: inbound
+      protocol: tcp
+      ipAddresses: ["0.0.0.0/0", "::/0"]
+      portFrom: 443
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+### Uptime monitoring
 
 {{< chooser language "typescript,python,go,csharp,java,yaml" >}}
 
@@ -154,87 +237,6 @@ outputs:
 
 Monitors, heartbeats, sources and some other resources start with deletion protection on, so `pulumi destroy` stops at them until you set the `deletionProtection` input to `false` and run `pulumi up`. Go and C# name it `DeletionProtection`, and Python `deletion_protection`.
 
-### Cloud
-
-The provider creates Cloud resources in the zone set in `betterstack:availabilityZone`:
-
-```bash
-pulumi config set betterstack:availabilityZone us-west-2a
-```
-
-A Cloud resource needs its own `teamId`, even when `betterstack:teamId` is set. This firewall allows SSH and HTTPS from anywhere. Pass `web.id` in a server's `firewallIds` to attach it:
-
-{{< chooser language "typescript,python,yaml" >}}
-
-{{% choosable language typescript %}}
-
-```typescript
-import * as betterstack from "@better_stack/pulumi";
-
-const web = new betterstack.Firewall("web", { teamId: "t123", name: "web" });
-
-for (const [name, port] of [["ssh", 22], ["https", 443]] as const) {
-    new betterstack.FirewallRule(name, {
-        firewallId: web.id,
-        direction: "inbound",
-        protocol: "tcp",
-        ipAddresses: ["0.0.0.0/0", "::/0"],
-        portFrom: port,
-    });
-}
-```
-
-{{% /choosable %}}
-
-{{% choosable language python %}}
-
-```python
-import pulumi_betterstack as betterstack
-
-web = betterstack.Firewall("web", team_id="t123", name="web")
-
-for name, port in [("ssh", 22), ("https", 443)]:
-    betterstack.FirewallRule(name,
-        firewall_id=web.id,
-        direction="inbound",
-        protocol="tcp",
-        ip_addresses=["0.0.0.0/0", "::/0"],
-        port_from=port)
-```
-
-{{% /choosable %}}
-
-{{% choosable language yaml %}}
-
-```yaml
-resources:
-  web:
-    type: betterstack:index/firewall:Firewall
-    properties:
-      teamId: t123
-      name: web
-  ssh:
-    type: betterstack:index/firewallRule:FirewallRule
-    properties:
-      firewallId: ${web.id}
-      direction: inbound
-      protocol: tcp
-      ipAddresses: ["0.0.0.0/0", "::/0"]
-      portFrom: 22
-  https:
-    type: betterstack:index/firewallRule:FirewallRule
-    properties:
-      firewallId: ${web.id}
-      direction: inbound
-      protocol: tcp
-      ipAddresses: ["0.0.0.0/0", "::/0"]
-      portFrom: 443
-```
-
-{{% /choosable %}}
-
-{{< /chooser >}}
-
 ## Configuration
 
 The provider needs a Better Stack API token. Use a global API token from [Better Stack → API tokens → Global tokens](https://betterstack.com/settings/global-api-tokens), or a team API token from [Better Stack → API tokens → Team-based tokens](https://betterstack.com/settings/api-tokens/0). Store it as a secret.
@@ -245,7 +247,7 @@ pulumi config set --secret betterstack:apiToken <your token>
 
 Or set the `BETTERSTACK_API_TOKEN` environment variable, which the provider reads when `betterstack:apiToken` isn't set.
 
-A team API token works only with the product it was created for. An Incidents API token works with uptime monitoring, on-call, status pages, team members and roles. A Telemetry API token works with sources, collectors, dashboards, metrics and error tracking. A Cloud API token works with Cloud's servers, networking, storage, managed services and Kubernetes. Teams and ClickHouse connections need a global API token. With another product's resources, a team API token is refused with `401 Invalid Team API token`, though the token itself is valid. To manage more than one product with team API tokens, create one explicit provider per product as under [Several teams](#several-teams), and pass each resource the provider of its product.
+A team API token works only with the product it was created for. A Cloud API token works with Cloud's servers, networking, storage, managed services and Kubernetes. An Incidents API token works with uptime monitoring, on-call, status pages, team members and roles. A Telemetry API token works with sources, collectors, dashboards, metrics and error tracking. Teams and ClickHouse connections need a global API token. With another product's resources, a team API token is refused with `401 Invalid Team API token`, though the token itself is valid. To manage more than one product with team API tokens, create one explicit provider per product as under [Several teams](#several-teams), and pass each resource the provider of its product.
 
 <!-- generated:config -->
 | Setting | Description |

@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-auth0/v3.57.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-auth0/v3.59.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-auth0/blob/v3.57.0/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-auth0/blob/v3.59.0/docs/_index.md
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Auth0 Provider
 meta_desc: Provides an overview on how to configure the Pulumi Auth0 provider.
@@ -30,44 +30,26 @@ Pulumi deployment.
 Use the navigation to the left to read about the available resources and functions.
 ## Example Usage
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    auth0:clientId:
-        value: <client-id>
-    auth0:clientSecret:
-        value: <client-secret>
-    auth0:debug:
-        value: <debug>
-    auth0:domain:
-        value: <domain>
-
+```bash
+pulumi config set auth0:domain '<domain>'
+pulumi config set auth0:clientId '<client-id>'
+pulumi config set auth0:clientSecret '<client-secret>'
+pulumi config set auth0:debug '<debug>'
 ```
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    auth0:clientAssertionPrivateKey:
-        value: 'TODO: file("<path-to-private-key>")'
-    auth0:clientAssertionSigningAlg:
-        value: <signing-algorithm>
-    auth0:clientId:
-        value: <client-id>
-    auth0:debug:
-        value: <debug>
-    auth0:domain:
-        value: <domain>
-
+```bash
+pulumi config set auth0:domain '<domain>'
+pulumi config set auth0:clientId '<client-id>'
+pulumi config set auth0:clientAssertionPrivateKey <value>
+pulumi config set auth0:clientAssertionSigningAlg '<signing-algorithm>'
+pulumi config set auth0:debug '<debug>'
 ```
 
 > Hard-coding credentials into any Pulumi configuration is not recommended, and risks secret leakage should this
 file ever be committed to a public version control system. See Environment Variables for a
 better alternative.
 ## Configuration Reference
+### Optional
 
 - `apiToken` (String) Your Auth0 [management api access token](https://auth0.com/docs/security/tokens/access-tokens/management-api-access-tokens). It can also be sourced from the `AUTH0_API_TOKEN` environment variable. It can be used instead of `clientId` + `clientSecret`. If both are specified, `apiToken` will be used over `clientId` + `clientSecret` fields.
 - `audience` (String) Your Auth0 audience when using a custom domain. It can also be sourced from the `AUTH0_AUDIENCE` environment variable.
@@ -84,13 +66,6 @@ better alternative.
 
 You can provide your credentials via the `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID` and `AUTH0_CLIENT_SECRET` or `AUTH0_API_TOKEN`
 or `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_ASSERTION_PRIVATE_KEY` and `AUTH0_CLIENT_ASSERTION_SIGNING_ALG` environment variables, respectively.
-
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-
-```
 ### Example Usage with Client Secret
 
 ```shell

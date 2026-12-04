@@ -21,7 +21,7 @@ name: betterstack
 package_status: ga
 publisher: Better Stack
 repo_url: https://github.com/BetterStackHQ/pulumi-betterstack
-schema_file_url: https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.5.13/provider/cmd/pulumi-resource-betterstack/schema.json
+schema_file_url: https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.5.15/provider/cmd/pulumi-resource-betterstack/schema.json
 title: Better Stack
-updated_on: 1796357892
-version: v1.5.13
+updated_on: 1796395650
+version: v1.5.15

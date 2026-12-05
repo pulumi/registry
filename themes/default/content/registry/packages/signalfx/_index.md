@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-signalfx/v7.31.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-signalfx/v7.32.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-signalfx/blob/v7.31.0/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-signalfx/blob/v7.32.0/docs/_index.md
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Signalfx Provider
 meta_desc: Provides an overview on how to configure the Pulumi Signalfx provider.
@@ -15,7 +15,7 @@ The Signalfx provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/signalfx`](https://www.npmjs.com/package/@pulumi/signalfx)
 * Python: [`pulumi-signalfx`](https://pypi.org/project/pulumi-signalfx/)
 * Go: [`github.com/pulumi/pulumi-signalfx/sdk/v7/go/signalfx`](https://github.com/pulumi/pulumi-signalfx)
-* .NET: [`Pulumi.Signalfx`](https://www.nuget.org/packages/Pulumi.Signalfx)
+* .NET: [`Pulumi.SignalFx`](https://www.nuget.org/packages/Pulumi.SignalFx)
 * Java: [`com.pulumi/signalfx`](https://central.sonatype.com/artifact/com.pulumi/signalfx)
 
 ## Overview
@@ -51,18 +51,12 @@ A Service account is term used when a user is created within organization that c
 
 The following example shows how to configure the Splunk Observability Cloud provider for Pulumi:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    signalfx:authToken:
-        value: 'TODO: "${var.signalfx_auth_token}"'
-
+```bash
+pulumi config set --secret signalfx:authToken <signalfx_auth_token>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as signalfx from "@pulumi/signalfx";
@@ -75,16 +69,6 @@ const defaultDashboard = new signalfx.Dashboard("default", {});
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    signalfx:authToken:
-        value: 'TODO: "${var.signalfx_auth_token}"'
-
-```
-
 ```python
 import pulumi
 import pulumi_signalfx as signalfx
@@ -97,16 +81,6 @@ default_dashboard = signalfx.Dashboard("default")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    signalfx:authToken:
-        value: 'TODO: "${var.signalfx_auth_token}"'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -127,16 +101,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    signalfx:authToken:
-        value: 'TODO: "${var.signalfx_auth_token}"'
-
-```
-
 ```go
 package main
 
@@ -165,16 +129,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    signalfx:authToken:
-        value: 'TODO: "${var.signalfx_auth_token}"'
-
-```
-
-```yaml
 resources:
   # Create a new detector
   default:
@@ -187,16 +141,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    signalfx:authToken:
-        value: 'TODO: "${var.signalfx_auth_token}"'
-
-```
-
 ```java
 package generated_program;
 
@@ -256,18 +200,10 @@ resource "signalfx_dashboard" "default" {
 {{% /choosable %}}
 {{< /chooser >}}
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    signalfx:email:
-        value: service.account@example
-    signalfx:organizationId:
-        value: 'TODO: "${var.service_account_org_id}"'
-    signalfx:password:
-        value: 'TODO: "${var.service_account_password}"'
-
+```bash
+pulumi config set signalfx:email service.account@example
+pulumi config set --secret signalfx:password <service_account_password>
+pulumi config set signalfx:organizationId <service_account_org_id>
 ```
 # Feature Previews
 
@@ -277,20 +213,14 @@ There is an opportunity for the user to opt out of a globally available feature 
 
 The feature preview can be enabled by the following example:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    signalfx:featurePreview:
-        value:
-            feature-01: true
-            feature-02: false
-
+```bash
+pulumi config set --path 'signalfx:featurePreview["feature-01"]' true
+pulumi config set --path 'signalfx:featurePreview["feature-02"]' false
 ```
 
 ℹ️ **NOTE** Preview features are a subject to change and/or removal in a future version of the provider.
 ## Configuration Reference
+### Optional
 
 - `apiUrl` (String) API URL for your Splunk Observability Cloud org, may include a realm
 - `authToken` (String, Sensitive) Splunk Observability Cloud auth token

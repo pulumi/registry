@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-sdwan/v0.10.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-sdwan/v0.10.1/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-sdwan/blob/v0.10.0/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-sdwan/blob/v0.10.1/docs/_index.md
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Cisco Catalyst SD-WAN Provider
 meta_desc: Provides an overview on how to configure the Pulumi Cisco Catalyst SD-WAN provider.
@@ -36,35 +36,21 @@ All resources and functions have been tested with the following releases.
 ## Example Usage
 ### Username/Password Authentication
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    sdwan:password:
-        value: password
-    sdwan:url:
-        value: https://10.1.1.1
-    sdwan:username:
-        value: admin
-
+```bash
+pulumi config set sdwan:username admin
+pulumi config set --secret sdwan:password password
+pulumi config set sdwan:url https://10.1.1.1
 ```
 ### API Token Authentication
 
 Alternatively, you can use an API token for authentication:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    sdwan:apiToken:
-        value: my-api-token
-    sdwan:url:
-        value: https://10.1.1.1
-
+```bash
+pulumi config set --secret sdwan:apiToken my-api-token
+pulumi config set sdwan:url https://10.1.1.1
 ```
 ## Configuration Reference
+### Optional
 
 - `apiToken` (String, Sensitive) API Token for the SD-WAN Manager. Can be used instead of username and password. This can also be set as the `SDWAN_API_TOKEN` environment variable.
 - `deployOnOutOfDate` (Boolean) When enabled, Pulumi will detect when a configuration group or policy group device is out of date during refresh and trigger a re-deploy on next apply. This can also be set as the `SDWAN_DEPLOY_ON_OUT_OF_DATE` environment variable. Defaults to `true`.

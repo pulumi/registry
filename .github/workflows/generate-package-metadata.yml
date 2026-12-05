@@ -174,6 +174,8 @@ jobs:
     needs: [check-for-package-update, generate-packages-list]
     permissions:
       id-token: write
+      actions: read # list the run's failed jobs and read their logs
+      contents: read # check out the summary script
     steps:
       - name: Authenticate to Pulumi Cloud
         id: pulumi-auth
@@ -187,12 +189,32 @@ jobs:
         uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Summarize failed jobs
+        id: summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # The alert must go out even when the summary can't be built.
+          details=$(./scripts/ci/summarize-failed-jobs.sh "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID") || true
+          {
+            echo 'message<<SLACK_MESSAGE_EOF'
+            echo "Community package update check failed in pulumi/registry"
+            echo "Run: ${RUN_URL}"
+            echo ""
+            echo "${details:-The failed jobs could not be summarized; see the run.}"
+            echo 'SLACK_MESSAGE_EOF'
+          } >> "$GITHUB_OUTPUT"
       - name: Slack Notification
+        if: always()
         uses: docker://sholung/action-slack-notify:v2.3.0
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"
-          SLACK_MESSAGE: "generate package metadata failure in pulumi/registry repo :meow_sad:"
+          SLACK_MESSAGE: "${{ steps.summary.outputs.message || format('Community package update check failed in pulumi/registry (summary unavailable). Run: {0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}"
           SLACK_USERNAME: registrybot
           SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png

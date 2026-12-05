@@ -59,7 +59,7 @@ jobs:
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"
-          SLACK_MESSAGE: "repo URL audit failure in pulumi/registry repo :meow_sad:"
+          SLACK_MESSAGE: "repo URL audit failure in pulumi/registry repo"
           SLACK_USERNAME: registrybot
           SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png

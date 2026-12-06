@@ -120,7 +120,7 @@ Server-side Apply (SSA) mode is now default in the v4 provider. SSA mode enables
 Kubernetes resources can be safely managed by more than one controller. Any conflicting fields will produce a detailed error message which avoids accidentally overriding changes made by other controllers.
 Resources can be "upserted"; in other words, create the resource if it does not exist, or apply the specified configuration to an existing resource.
 Patch resources add a new way to manage shared Kubernetes resources. Patch resources can be used to make targeted changes, and do not require the entire resource to be specified. This is a convenient way to update shared resources; a common example is resources that are provisioned by the cloud provider rather than as part of the Pulumi stack. Deleting a Patch resource undoes the patched change, but does not remove the shared Kubernetes resource.
-See [the SSA tutorial](/dev/tutorials/managing-resources-with-server-side-apply/) for more details and usage examples for SSA mode.
+See [the SSA tutorial](/registry/packages/kubernetes/guides/managing-resources-with-server-side-apply/) for more details and usage examples for SSA mode.
 
 {{% notes type="info" %}}
 Users may opt into the previous default Client-side Apply (CSA) mode by setting the `enableServerSideApply` provider configuration to "false".

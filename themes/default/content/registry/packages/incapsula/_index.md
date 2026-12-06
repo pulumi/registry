@@ -1,5 +1,5 @@
 ---
-# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/imperva/incapsula/3.44.1/index.md
+# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/imperva/incapsula/4.0.0/index.md
 # Do not edit by hand unless you're certain you know what you are doing!
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Incapsula Provider
@@ -129,7 +129,7 @@ config:
 package main
 
 import (
-	"github.com/pulumi/pulumi-pulumi-provider/sdks/go/incapsula/v3/incapsula"
+	"github.com/pulumi/pulumi-pulumi-provider/sdks/go/incapsula/v4/incapsula"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 

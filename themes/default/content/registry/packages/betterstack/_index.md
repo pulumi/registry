@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.5.15/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.6.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v1.5.15/docs/_index.md
+edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v1.6.0/docs/_index.md
 title: Better Stack
 meta_desc: Provides an overview of the Better Stack provider for Pulumi.
 layout: package
@@ -247,7 +247,7 @@ pulumi config set --secret betterstack:apiToken <your token>
 
 Or set the `BETTERSTACK_API_TOKEN` environment variable, which the provider reads when `betterstack:apiToken` isn't set.
 
-A team API token works only with the product it was created for. A Cloud API token works with Cloud's servers, networking, storage, managed services and Kubernetes. An Incidents API token works with uptime monitoring, on-call, status pages, team members and roles. A Telemetry API token works with sources, collectors, dashboards, metrics and error tracking. Teams and ClickHouse connections need a global API token. With another product's resources, a team API token is refused with `401 Invalid Team API token`, though the token itself is valid. To manage more than one product with team API tokens, create one explicit provider per product as under [Several teams](#several-teams), and pass each resource the provider of its product.
+A team API token works only with the product it was created for. A Cloud API token works with Cloud's servers, networking, storage, managed services and Kubernetes. An Incidents API token works with uptime monitoring, on-call, status pages, team members and roles. A Telemetry API token works with sources, collectors, dashboards, metrics, error tracking and ClickHouse connections of its own team. Teams need a global API token. With another product's resources, a team API token is refused with `401 Invalid Team API token`, though the token itself is valid. To manage more than one product with team API tokens, create one explicit provider per product as under [Several teams](#several-teams), and pass each resource the provider of its product.
 
 <!-- generated:config -->
 | Setting | Description |

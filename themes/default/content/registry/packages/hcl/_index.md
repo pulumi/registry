@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-hcl/a499da9e1961d7486ea7746aedd1b8cb5151e344/registry/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-hcl/4e7929fc48a7155ea7f9c387b04b268f4c7b7c50/registry/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-hcl/blob/a499da9e1961d7486ea7746aedd1b8cb5151e344/registry/_index.md
+edit_url: https://github.com/pulumi/pulumi-hcl/blob/4e7929fc48a7155ea7f9c387b04b268f4c7b7c50/registry/_index.md
 title: Any HCL Module
 meta_desc: Instantiate any Terraform or OpenTofu module as a Pulumi component resource
 layout: package
@@ -23,7 +23,7 @@ The following program instantiates the community
 [`terraform-aws-modules/vpc/aws`](https://registry.terraform.io/modules/terraform-aws-modules/vpc/aws)
 module and exports the resulting VPC id.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml" / >}}
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" / >}}
 
 {{% choosable language typescript %}}
 
@@ -169,6 +169,29 @@ resources:
         cidr: 10.0.0.0/16
 outputs:
   vpcId: ${vpc.outputs["vpc_id"]}
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+Pulumi HCL programs don't need this package: a `module` block instantiates the
+module as a component resource directly. See
+[Modules](https://www.pulumi.com/docs/iac/languages-sdks/hcl/hcl-language-reference/#modules)
+in the Pulumi HCL reference.
+
+```hcl
+module "vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "5.0.0"
+
+  name = "example-vpc"
+  cidr = "10.0.0.0/16"
+}
+
+output "vpcId" {
+  value = module.vpc.vpc_id
+}
 ```
 
 {{% /choosable %}}

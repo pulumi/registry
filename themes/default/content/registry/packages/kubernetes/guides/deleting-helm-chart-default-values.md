@@ -42,7 +42,7 @@ const nginx = new k8s.helm.v3.Release("nginx", {
 
 ## Other SDKs: use `valueYamlFiles`
 
-Inline `null` in the `values` map only works from TypeScript — other Pulumi SDKs strip null map values before they reach the provider. The `valueYamlFiles` path avoids this because the file content is shipped as a Pulumi [Asset](/docs/concepts/assets-archives/#assets) and parsed on the provider side. Put the explicit `null` in a yaml file and reference it:
+Inline `null` in the `values` map only works from TypeScript — other Pulumi SDKs strip null map values before they reach the provider. The `valueYamlFiles` path avoids this because the file content is shipped as a Pulumi [Asset](/docs/iac/concepts/assets-archives/#assets) and parsed on the provider side. Put the explicit `null` in a yaml file and reference it:
 
 ```yaml
 # overrides.yaml

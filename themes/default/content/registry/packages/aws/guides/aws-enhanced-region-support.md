@@ -234,7 +234,7 @@ import pulumi
 import pulumi_aws as aws
 
 aws_peer_provider = aws.Provider("awsPeerProvider", region="us-west-2")
-peer_identity = aws.get_caller_identity_output(, opts=pulumi.InvokeOutputOptions(provider=aws_peer_provider))
+peer_identity = aws.get_caller_identity_output(opts=pulumi.InvokeOutputOptions(provider=aws_peer_provider))
 aws_provider = aws.Provider("awsProvider", region="us-east-1")
 main = aws.ec2.Vpc("main", cidr_block="10.0.0.0/16",
 opts = pulumi.ResourceOptions(provider=aws_provider))
@@ -334,7 +334,7 @@ return await Deployment.RunAsync(() =>
         Region = "us-west-2",
     });
 
-    var peerIdentity = Aws.GetCallerIdentity.Invoke(, new() {
+    var peerIdentity = Aws.GetCallerIdentity.Invoke(new(), new InvokeOutputOptions {
         Provider = awsPeerProvider,
     });
 

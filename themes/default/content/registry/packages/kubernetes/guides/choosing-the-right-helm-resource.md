@@ -13,13 +13,13 @@ The [`Release`](/registry/packages/kubernetes/api-docs/helm/v3/release) resource
 
 ## Helm Chart resource
 
-The [`Chart`](/registry/packages/kubernetes/api-docs/helm/v4/chart) resource renders the templates from your chart and then manages the objects directly with the Pulumi Kubernetes provider. `Chart` is implemented as a [component resource](/docs/concepts/resources/components), which provides a number of benefits for Pulumi users.
+The [`Chart`](/registry/packages/kubernetes/api-docs/helm/v4/chart) resource renders the templates from your chart and then manages the objects directly with the Pulumi Kubernetes provider. `Chart` is implemented as a [component resource](/docs/iac/concepts/components/), which provides a number of benefits for Pulumi users.
 
 ### Benefits
 
 1. Visibility into all resources encapsulated by the chart in Pulumi's state, allowing you to directly query properties of individual resources.
 2. Tight integration with [Pulumi Policies](/docs/guides/crossguard/) to enforce policies on all resources installed by Helm charts.
-3. The ability to leverage [transformations](/docs/concepts/options/transformations/) to programmatically manipulate resources installed by Helm charts in any of the Pulumi-supported programming languages.
+3. The ability to leverage [transformations](/docs/iac/concepts/resources/options/transformations/) to programmatically manipulate resources installed by Helm charts in any of the Pulumi-supported programming languages.
 4. Detailed previews and diffs rendered in the Pulumi CLI and Console for each Kubernetes resource resulting from Helm chart config changes.
 
 Because these resources are not directly managed by Helm, however, the following limitations apply.
@@ -75,7 +75,7 @@ If you have existing Helm releases deployed through the Helm CLI and want to int
 
 #### Fine-grained diffs and transformations
 
-`Chart` resources have direct access to the Kubernetes resources installed by the chart before installation. As a result, they support [transformations](/docs/concepts/options/transformations/), which let you programmatically manipulate resources before Pulumi installs them. This is a powerful tool that has enabled several advanced use cases. `Chart` can also apply a post-renderer command to customize the manifests.
+`Chart` resources have direct access to the Kubernetes resources installed by the chart before installation. As a result, they support [transformations](/docs/iac/concepts/resources/options/transformations/), which let you programmatically manipulate resources before Pulumi installs them. This is a powerful tool that has enabled several advanced use cases. `Chart` can also apply a post-renderer command to customize the manifests.
 
 The `Release` resource does not have the same flexibility for transformations, aside from applying a post-renderer.
 

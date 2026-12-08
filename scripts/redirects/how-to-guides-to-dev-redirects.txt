@@ -280,6 +280,7 @@ registry/packages/kubernetes/how-to-guides/gke/index.html|https://www.pulumi.com
 registry/packages/kubernetes/how-to-guides/guestbook/index.html|https://www.pulumi.com/dev/tutorials/guestbook/
 registry/packages/kubernetes/how-to-guides/stateless-app/index.html|https://www.pulumi.com/dev/tutorials/stateless-app/
 registry/packages/kubernetes/how-to-guides/configmap-rollout/index.html|https://www.pulumi.com/dev/examples/kubernetes-ts-configmap-rollout/
+registry/packages/kubernetes/how-to-guides/eks-migrate-nodegroups/index.html|https://www.pulumi.com/dev/tutorials/eks-migrate-nodegroups/
 registry/packages/kubernetes/how-to-guides/exposed-deployment/index.html|https://www.pulumi.com/dev/examples/kubernetes-ts-exposed-deployment/
 registry/packages/kubernetes/how-to-guides/p8s-rollout/index.html|https://www.pulumi.com/dev/examples/kubernetes-ts-staged-rollout-with-prometheus/
 registry/packages/kubernetes/how-to-guides/wordpress-chart/index.html|https://www.pulumi.com/dev/examples/kubernetes-ts-helm-wordpress/

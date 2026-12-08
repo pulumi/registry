@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/zscaler/pulumi-zpa/v1.0.4/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/zscaler/pulumi-zpa/v1.0.5/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/zscaler/pulumi-zpa/blob/v1.0.4/docs/_index.md
+edit_url: https://github.com/zscaler/pulumi-zpa/blob/v1.0.5/docs/_index.md
 title: Zscaler Private Access (ZPA)
 meta_desc: Provides an overview of the ZPA Provider for Pulumi.
 layout: overview
@@ -12,7 +12,7 @@ The Zscaler Private Access (ZPA) provider must be configured with credentials to
 
 ## Example
 
-{{< chooser language "typescript,python,go,csharp" >}}
+{{< chooser language "typescript,python,go" >}}
 {{% choosable language typescript %}}
 
 ```typescript
@@ -71,24 +71,4 @@ func main() {
 ```
 
 {{% /choosable %}}
-{{% choosable language csharp %}}
-
-```csharp
-using Pulumi;
-using zscaler.PulumiPackage.Zpa;
-
-await Deployment.RunAsync(() =>
-{
-	var group = new Zpa.ZPASegmentGroup("segment-group-example", new()
-	{
-		  Name = "Pulumi Segment Group",
-        Description = "Pulumi Segment Group",
-        Enabled = true,
-        TcpKeepAliveEnabled = "1",
-	});
-});
-```
-
-{{% /choosable %}}
-
 {{< /chooser >}}

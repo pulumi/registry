@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/zscaler/pulumi-zpa/v1.0.4/docs/installation-configuration.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/zscaler/pulumi-zpa/v1.0.5/docs/installation-configuration.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/zscaler/pulumi-zpa/blob/v1.0.4/docs/installation-configuration.md
+edit_url: https://github.com/zscaler/pulumi-zpa/blob/v1.0.5/docs/installation-configuration.md
 title: Zscaler Private Access (ZPA) Installation & Configuration
 meta_desc: Information on how to install the ZPA provider.
 layout: package
@@ -9,12 +9,13 @@ layout: package
 
 ## Installation
 
-The Pulumi ZPA provider is available as a package in all Pulumi languages:
+The Pulumi ZPA provider is available as a package in the following Pulumi languages:
 
 * JavaScript/TypeScript: [`@bdzscaler/pulumi-zpa`](https://www.npmjs.com/package/@bdzscaler/pulumi-zpa)
 * Python: [`zscaler_pulumi_zpa`](https://pypi.org/project/zscaler-pulumi-zpa/)
 * Go: [`github.com/zscaler/pulumi-zpa/sdk/go/zpa`](https://pkg.go.dev/github.com/zscaler/pulumi-zpa/sdk)
-* .NET: [`zscaler.PulumiPackage.Zpa`](https://www.nuget.org/packages/zscaler.Zpa)
+
+The .NET SDK is temporarily unavailable: new versions are not being published to NuGet while the publishing account is migrated.
 
 ### Provider Binary
 

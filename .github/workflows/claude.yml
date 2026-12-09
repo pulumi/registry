@@ -85,8 +85,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.issue.number || github.event.pull_request.number }}
         run: |
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)"
           echo "pr=$PR" >> "$GITHUB_OUTPUT"
-          echo "sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Run Claude Code
         if: steps.check_permission.outputs.has_permission == 'true'
@@ -114,11 +115,14 @@ jobs:
           PR: ${{ needs.claude.outputs.pr }}
           HEAD_BEFORE: ${{ needs.claude.outputs.head_before }}
         run: |
-          info="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
-            --jq '[.state, .head.repo.full_name, .head.ref, .head.sha] | @tsv')"
-          IFS=$'\t' read -r state head_repo head_ref head_sha <<< "$info"
-          if [[ "$state" != "open" || "$head_repo" != "$GITHUB_REPOSITORY" ]]; then
-            echo "PR #$PR is $state from $head_repo; nothing to dispatch."
+          pr_json="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")"
+          state="$(jq -r '.state' <<< "$pr_json")"
+          head_repo="$(jq -r '.head.repo.full_name // ""' <<< "$pr_json")"
+          head_ref="$(jq -r '.head.ref' <<< "$pr_json")"
+          head_sha="$(jq -r '.head.sha' <<< "$pr_json")"
+          base_ref="$(jq -r '.base.ref' <<< "$pr_json")"
+          if [[ "$state" != "open" || "$head_repo" != "$GITHUB_REPOSITORY" || "$base_ref" != "master" ]]; then
+            echo "PR #$PR is $state, $head_repo -> $base_ref; pull-request.yml only covers same-repo PRs into master."
             exit 0
           fi
           if [[ "$head_sha" == "$HEAD_BEFORE" ]]; then
@@ -126,4 +130,7 @@ jobs:
             exit 0
           fi
           echo "PR #$PR head moved $HEAD_BEFORE -> $head_sha; dispatching pull-request.yml on $head_ref."
-          gh workflow run pull-request.yml --repo "$GITHUB_REPOSITORY" --ref "$head_ref" -f pr="$PR"
+          if ! gh workflow run pull-request.yml --repo "$GITHUB_REPOSITORY" --ref "$head_ref" -f pr="$PR"; then
+            echo "::error::Couldn't dispatch pull-request.yml on $head_ref. If the branch predates its workflow_dispatch trigger, merge master into it or push a commit to run the PR checks."
+            exit 1
+          fi

@@ -1,5 +1,5 @@
 ---
-# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/civo/civo/1.4.3/index.md
+# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/civo/civo/1.5.0/index.md
 # Do not edit by hand unless you're certain you know what you are doing!
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Civo Provider
@@ -341,7 +341,7 @@ public class App {
 - `region` (String) This sets the default region for all resources. If no default region is set, you will need to specify individually in every resource.
   <a id="credentialsFile"></a>
 - `credentialsFile` (string) specify a location for a file containing your civo credentials token
-- `token` (String) (**Deprecated**) for legacy reasons the user can still specify the token as an input, but in order to avoid storing that in pulumi state we have deprecated this and will be remove in future versions - don't use it.
+- `token` (String, Sensitive) (**Deprecated**) for legacy reasons the user can still specify the token as an input, but in order to avoid storing that in pulumi state we have deprecated this and will be remove in future versions - don't use it.
 ## Configuring Modules
 
 Pulumi modules allow you to group resources and reuse configurations efficiently. Below are examples of how to configure modules with the Civo provider.

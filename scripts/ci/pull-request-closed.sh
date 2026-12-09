@@ -22,11 +22,12 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
         pr_comment_api_url="$(echo $event | jq -r ".pull_request._links.comments.href")"
 
         # Find all commits associated with the PR.
+        # -f fails the job on an HTTP error rather than quietly finding no commits.
         pr_commits="$(curl \
-            -s \
+            -sf \
             -H "Authorization: token ${GITHUB_TOKEN}" \
             -H "Accept: application/vnd.github.v3+json" \
-            "https://api.github.com/repos/pulumi/$(repo_name)/pulls/${pr_number}/commits")"
+            "https://api.github.com/repos/pulumi/$(repo_name)/pulls/${pr_number}/commits?per_page=100")"
 
         # For each PR commit, if a bucket exists for it, delete it.
         for commit in $(echo $pr_commits | jq -r ".[].sha"); do

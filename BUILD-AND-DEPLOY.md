@@ -675,7 +675,7 @@ Both this deploy and production build with `hugo -e production`, and both load O
 
 **Trigger**: PR closed (any PR from this repo, not forks)
 
-Checks out the default branch, so the cleanup script always comes from `master` rather than the closed PR's branch (as with any `pull_request` trigger, the workflow file itself still comes from the PR), and runs `make ci-pull-request-closed`, which calls `scripts/ci/pull-request-closed.sh`:
+Checks out the default branch, so the `Makefile` and cleanup script come from `master` rather than the closed PR's branch (as with any `pull_request` trigger, the workflow file itself still comes from the PR), and runs `make ci-pull-request-closed`, which calls `scripts/ci/pull-request-closed.sh`:
 
 1. Fetches all commits associated with the closed PR from GitHub API.
 2. For each commit, looks up the associated S3 bucket in SSM Parameter Store.
@@ -1115,18 +1115,18 @@ The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync Gi
 
 | Variable | Source | Used in | Purpose |
 |---|---|---|---|
-| `PULUMI_ACCESS_TOKEN` | ESC | build, preview, cleanup | Authenticate with Pulumi Cloud |
+| `PULUMI_ACCESS_TOKEN` | ESC | build, preview, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
 | `AWS_ACCESS_KEY_ID` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_SECRET_ACCESS_KEY` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
-| `AWS_CI_ROLE_ARN` | ESC | preview, cleanup | IAM role to assume in testing account |
-| `GITHUB_TOKEN` | GitHub Actions | build, preview, cleanup, metadata | GitHub API access |
+| `AWS_CI_ROLE_ARN` | ESC | preview | IAM role to assume in testing account |
+| `GITHUB_TOKEN` | GitHub Actions | build, preview, PR-closed cleanup, metadata | GitHub API access |
 | `PULUMI_BOT_TOKEN` | ESC | push checkout, metadata PRs | Bot token for PR creation |
 | `ALGOLIA_APP_ID` | GitHub var | build, preview | Algolia application ID |
 | `ALGOLIA_APP_SEARCH_KEY` | GitHub var | build, preview | Algolia public search key |
 | `ALGOLIA_APP_ADMIN_KEY` | ESC | production build | Algolia admin key (index writes) |
-| `PULUMI_STACK_NAME` | GitHub var | build, cleanup | Pulumi stack to select (e.g., `pulumi/registry/production`) |
+| `PULUMI_STACK_NAME` | GitHub var | build, scheduled bucket cleanup | Pulumi stack to select (e.g., `pulumi/registry/production`) |
 | `PULUMI_DOCS_STACK_NAME` | GitHub var | build | Pulumi docs stack reference |
-| `DEPLOYMENT_ENVIRONMENT` | GitHub var | build, cleanup | e.g., `testing` or `production` |
+| `DEPLOYMENT_ENVIRONMENT` | GitHub var | build, scheduled bucket cleanup | e.g., `testing` or `production` |
 | `NODE_OPTIONS` | Hardcoded | build, browser tests | `--max_old_space_size=8192` |
 | `SLACK_ACCESS_TOKEN` | ESC | link check, cleanup | Slack Web API token for posting messages |
 | `SLACK_WEBHOOK_URL` | ESC | notify jobs | Slack incoming webhook for failure alerts |

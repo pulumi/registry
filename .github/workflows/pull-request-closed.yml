@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      # Run the cleanup script from the default branch, never from the closed PR's branch.
+      # The Makefile and cleanup script come from the default branch, not the closed PR's branch.
       - name: Check out default branch
         uses: actions/checkout@v7
         with:

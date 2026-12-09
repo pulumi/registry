@@ -9,7 +9,7 @@ name: civo
 package_status: ga
 publisher: civo
 repo_url: https://github.com/civo/terraform-provider-civo
-schema_file_url: https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/civo/civo/1.4.3/schema.json
+schema_file_url: https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/civo/civo/1.5.0/schema.json
 title: civo
-updated_on: 1796254506
-version: 1.4.3
+updated_on: 1796859305
+version: 1.5.0

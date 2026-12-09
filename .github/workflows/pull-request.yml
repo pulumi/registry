@@ -7,13 +7,22 @@ on:
   pull_request:
     branches:
       - master
+  # Pushes made with GITHUB_TOKEN (the @claude workflow) don't start pull_request runs, so
+  # claude.yml dispatches this workflow on the PR branch instead. Runs on the branch head,
+  # not a merge commit, so the Sentinel status lands on the PR's head SHA.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of the open PR whose branch this run checks
+        required: true
+        type: number
 jobs:
 
   sentinel:
     # The name of this action cannot be "Sentinel", since this job exists to create an
     # action result called "Sentinel".
     name: Sentinel Tower
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       statuses: write
     needs:
@@ -65,14 +74,14 @@ jobs:
         id: check
         run: >-
           python3 scripts/ci/community-package/cli.py check-publish
-          --diff "origin/${{ github.base_ref }}"
+          --diff "origin/${{ github.base_ref || 'master' }}"
           --out "${{ runner.temp }}/factsheets"
 
       - name: Post the fact-sheet
-        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        if: always() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.number }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
         run: |
           shopt -s nullglob
           sheets=("${RUNNER_TEMP}"/factsheets/*.factsheet.md)
@@ -225,7 +234,7 @@ jobs:
     name: Build and deploy preview
     # Only run this job for events that originate on this repository and if the automation/merge label is not applied to the PR.
     # PRs with the automation/tfgen-provider-docs label contain only metadata file changes and don't need a PR build.
-    if: github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'automation/tfgen-provider-docs') != true
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'automation/tfgen-provider-docs') != true)
     runs-on: pulumi-service-ubuntu-24.04-16core
     timeout-minutes: 45
     environment: testing
@@ -240,7 +249,7 @@ jobs:
 
       - uses: ./.github/actions/build-and-deploy-preview
         with:
-          pr: ${{ github.event.pull_request.number }}
+          pr: ${{ github.event.pull_request.number || inputs.pr }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           pulumi_stack_name: ${{ vars.PULUMI_STACK_NAME }}
           algolia_app_id: ${{ vars.ALGOLIA_APP_ID }}

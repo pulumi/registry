@@ -509,7 +509,7 @@ All workflow files live in `.github/workflows/`.
 
 | File | Name | Trigger |
 |---|---|---|
-| `pull-request.yml` | Pull request | PR to `master` |
+| `pull-request.yml` | Pull request | PR to `master`; `workflow_dispatch` (from `claude.yml`) |
 | `push.yml` | Build and deploy | Push to `master` |
 | `publish.yml` | Publish to registry | Push to `master` |
 | `testing-deploy.yml` | Build and deploy - test environment | `workflow_dispatch` |
@@ -588,7 +588,9 @@ PR opened / committed
 
 **Skipping preview for fork PRs**: Fork PRs are excluded at the workflow level. The `preview` job has an `if:` condition that only allows it to run when `github.event.pull_request.head.repo.full_name == github.repository`, so the job is never scheduled for PRs from forks. `pull-request.sh` also contains a defensive credential check (for `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `PULUMI_ACCESS_TOKEN`) as a fallback, but this code path is not expected to be reached in practice.
 
-**The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs only for PRs from branches in this repository (condition: `github.event.pull_request.head.repo.full_name == github.repository`).
+**The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs only for PRs from branches in this repository (condition: `github.event.pull_request.head.repo.full_name == github.repository`), or on a `workflow_dispatch` run.
+
+**Runs dispatched by `@claude`**: `claude.yml` passes the workflow `GITHUB_TOKEN` to `claude-code-action`, and a push made with that token doesn't start a `pull_request` run, so the required `Sentinel` check would never report. When Claude moves a same-repository PR's head, a separate `dispatch-ci` job in `claude.yml` (the only one with `actions: write`) runs `gh workflow run pull-request.yml --ref <branch> -f pr=<number>`. A dispatched run checks out the branch head rather than a merge commit, diffs against `origin/master`, and writes `Sentinel` on that head SHA. It also skips the `automation/tfgen-provider-docs` label check, which only the `pull_request` payload carries.
 
 **Key environment variables in `preview` job**:
 

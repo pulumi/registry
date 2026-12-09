@@ -27,7 +27,6 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-      id-token: write
       actions: read
     steps:
       - name: Check user permission
@@ -81,3 +80,5 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # With github_token set, the action needs no OIDC token, so the job holds no id-token permission.
+          github_token: ${{ secrets.GITHUB_TOKEN }}

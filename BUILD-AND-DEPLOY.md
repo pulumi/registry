@@ -675,7 +675,7 @@ Both this deploy and production build with `hugo -e production`, and both load O
 
 **Trigger**: PR closed (any PR from this repo, not forks)
 
-Checks out the default branch, never the closed PR's branch, and runs `make ci-pull-request-closed`, which calls `scripts/ci/pull-request-closed.sh`:
+Checks out the default branch, so the cleanup script always comes from `master` rather than the closed PR's branch (as with any `pull_request` trigger, the workflow file itself still comes from the PR), and runs `make ci-pull-request-closed`, which calls `scripts/ci/pull-request-closed.sh`:
 
 1. Fetches all commits associated with the closed PR from GitHub API.
 2. For each commit, looks up the associated S3 bucket in SSM Parameter Store.

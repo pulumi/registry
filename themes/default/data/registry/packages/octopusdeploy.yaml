@@ -9,7 +9,7 @@ name: octopusdeploy
 package_status: ga
 publisher: octopusdeploy
 repo_url: https://github.com/octopusdeploy/terraform-provider-octopusdeploy
-schema_file_url: https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/octopusdeploy/octopusdeploy/1.22.1/schema.json
+schema_file_url: https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/octopusdeploy/octopusdeploy/1.22.2/schema.json
 title: octopusdeploy
-updated_on: 1795610808
-version: 1.22.1
+updated_on: 1796816121
+version: 1.22.2

@@ -1,7 +1,7 @@
-permissions: write-all # Equivalent to default permissions plus id-token: write
-env:
-  ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
-  ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
+permissions:
+  contents: read
+  id-token: write # AWS OIDC role
+  pull-requests: write # list the PR's commits and post the cleanup comment
 name: Close pull request
 on:
   pull_request:
@@ -15,20 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Authenticate to Pulumi Cloud
-        id: pulumi-auth
-        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
-        with:
-          organization: pulumi
-          requested-token-type: urn:pulumi:token-type:access_token:organization
-          export-environment-variables: false
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
-        with:
-          pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
-      - name: Check out branch
+      # Run the cleanup script from the default branch, never from the closed PR's branch.
+      - name: Check out default branch
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
@@ -41,5 +33,4 @@ jobs:
       - name: Find and remove buckets
         run: make ci-pull-request-closed
         env:
-          PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

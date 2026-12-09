@@ -675,14 +675,14 @@ Both this deploy and production build with `hugo -e production`, and both load O
 
 **Trigger**: PR closed (any PR from this repo, not forks)
 
-Runs `make ci-pull-request-closed` which calls `scripts/ci/pull-request-closed.sh`:
+Checks out the default branch, never the closed PR's branch, and runs `make ci-pull-request-closed`, which calls `scripts/ci/pull-request-closed.sh`:
 
 1. Fetches all commits associated with the closed PR from GitHub API.
 2. For each commit, looks up the associated S3 bucket in SSM Parameter Store.
 3. If a bucket is found and accessible, deletes it (`aws s3 rb ... --force`).
 4. Posts a PR comment noting that previews have been removed.
 
-Requires: ESC secrets + AWS credentials (testing account role via `AWS_CI_ROLE_ARN` from ESC).
+Requires: AWS credentials only (the testing account `ContinuousDelivery` role, via OIDC). The job reads no ESC secrets and no Pulumi token. Its `GITHUB_TOKEN` is limited to `contents: read` and `pull-requests: write`, plus `id-token: write` for the AWS role.
 
 #### `check-go.yml` — Reusable Go Lint + Test
 

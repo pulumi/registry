@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v1.6.1/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v2.0.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v1.6.1/docs/_index.md
+edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v2.0.0/docs/_index.md
 title: Better Stack
 meta_desc: Provides an overview of the Better Stack provider for Pulumi.
 layout: package
@@ -16,7 +16,7 @@ The provider is available as a package in these languages:
 <!-- generated:install -->
 * JavaScript/TypeScript: [`@better_stack/pulumi`](https://www.npmjs.com/package/@better_stack/pulumi)
 * Python: [`pulumi_betterstack`](https://pypi.org/project/pulumi-betterstack/)
-* Go: [`github.com/betterstackhq/pulumi-betterstack/sdk/go/betterstack`](https://pkg.go.dev/github.com/betterstackhq/pulumi-betterstack/sdk/go/betterstack)
+* Go: [`github.com/betterstackhq/pulumi-betterstack/sdk/go/v2/betterstack`](https://pkg.go.dev/github.com/betterstackhq/pulumi-betterstack/sdk/go/v2/betterstack)
 * .NET: [`BetterStack.Pulumi`](https://www.nuget.org/packages/BetterStack.Pulumi)
 * Java: [`com.betterstack:pulumi`](https://central.sonatype.com/artifact/com.betterstack/pulumi), package `com.betterstack.pulumi`
 <!-- /generated:install -->
@@ -146,7 +146,7 @@ pulumi.export("monitorId", website.id)
 package main
 
 import (
-	"github.com/betterstackhq/pulumi-betterstack/sdk/go/betterstack"
+	"github.com/betterstackhq/pulumi-betterstack/sdk/go/v2/betterstack"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 

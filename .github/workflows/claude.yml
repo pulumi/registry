@@ -72,15 +72,36 @@ jobs:
               core.setOutput('has_permission', 'false');
             }
 
-      - name: Checkout repository
+      # A PR from a fork gets no run, even when a maintainer asks: the action checks out the PR's own branch. Issues aren't PRs and pass.
+      - name: Refuse fork heads
+        id: fork
         if: steps.check_permission.outputs.has_permission == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_PR: ${{ github.event.issue.pull_request != null || github.event.pull_request != null }}
+          PR: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: |
+          if [ "$IS_PR" != "true" ]; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cross="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.head.repo.full_name != .base.repo.full_name' || echo unknown)"
+          if [ "$cross" = "false" ]; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::@claude ignored: PR #$PR comes from a fork, or its source couldn't be read. @claude runs only on PRs from a branch in this repo."
+          fi
+
+      - name: Checkout repository
+        if: steps.fork.outputs.allowed == 'true'
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Record the PR head before Claude runs
         id: pr_head
-        if: steps.check_permission.outputs.has_permission == 'true' && (github.event.issue.pull_request || github.event.pull_request)
+        if: steps.fork.outputs.allowed == 'true' && (github.event.issue.pull_request || github.event.pull_request)
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.issue.number || github.event.pull_request.number }}
@@ -90,7 +111,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Run Claude Code
-        if: steps.check_permission.outputs.has_permission == 'true'
+        if: steps.fork.outputs.allowed == 'true'
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

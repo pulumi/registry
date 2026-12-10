@@ -7,16 +7,66 @@ on:
   pull_request:
     branches:
       - master
+  # Pushes made with GITHUB_TOKEN (the @claude workflow) don't start pull_request runs, so
+  # claude.yml dispatches this workflow on the PR branch instead. Runs on the branch head,
+  # not a merge commit, so the Sentinel status lands on the PR's head SHA.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of the open PR whose branch this run checks
+        required: true
+        type: number
 jobs:
+
+  # A dispatched run takes its PR number as an input. Check that it names an open, same-repo
+  # PR into master whose branch is the ref being run, so previews and fact-sheets can't land
+  # on the wrong PR.
+  dispatch-guard:
+    name: Check dispatched PR
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ inputs.pr }}
+        run: |
+          pr_json="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")"
+          state="$(jq -r '.state' <<< "$pr_json")"
+          head_repo="$(jq -r '.head.repo.full_name // ""' <<< "$pr_json")"
+          head_ref="$(jq -r '.head.ref' <<< "$pr_json")"
+          base_ref="$(jq -r '.base.ref' <<< "$pr_json")"
+          if [[ "$state" != "open" || "$head_repo" != "$GITHUB_REPOSITORY" || "$base_ref" != "master" || "$head_ref" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::PR #$PR ($state, $head_repo:$head_ref -> $base_ref) doesn't match this run's branch $GITHUB_REF_NAME."
+            exit 1
+          fi
 
   sentinel:
     # The name of this action cannot be "Sentinel", since this job exists to create an
     # action result called "Sentinel".
     name: Sentinel Tower
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # dispatch-guard is skipped on pull_request runs, and a skipped need would skip this job,
+    # so spell out the old rule: every other need must have succeeded.
+    if: >-
+      !cancelled() &&
+      needs.dispatch-guard.result != 'failure' &&
+      needs.resourcedocsgen.result == 'success' &&
+      needs.lint-markdown.result == 'success' &&
+      needs.lint-scripts.result == 'success' &&
+      needs.lint-dark-logos.result == 'success' &&
+      needs.test-provider-api-docs.result == 'success' &&
+      needs.test-infra.result == 'success' &&
+      needs.preview.result == 'success' &&
+      needs.test-live-publish.result == 'success' &&
+      needs.check-publish.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
       statuses: write
+    # Keep this list and the result checks in the if: above in step.
     needs:
+    - dispatch-guard
     - resourcedocsgen
     - lint-markdown
     - lint-scripts
@@ -43,6 +93,8 @@ jobs:
 
   check-publish:
     name: Check published packages
+    needs: dispatch-guard
+    if: ${{ !cancelled() && needs.dispatch-guard.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -65,14 +117,14 @@ jobs:
         id: check
         run: >-
           python3 scripts/ci/community-package/cli.py check-publish
-          --diff "origin/${{ github.base_ref }}"
+          --diff "origin/${{ github.base_ref || 'master' }}"
           --out "${{ runner.temp }}/factsheets"
 
       - name: Post the fact-sheet
-        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        if: always() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.number }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
         run: |
           shopt -s nullglob
           sheets=("${RUNNER_TEMP}"/factsheets/*.factsheet.md)
@@ -225,7 +277,12 @@ jobs:
     name: Build and deploy preview
     # Only run this job for events that originate on this repository and if the automation/merge label is not applied to the PR.
     # PRs with the automation/tfgen-provider-docs label contain only metadata file changes and don't need a PR build.
-    if: github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'automation/tfgen-provider-docs') != true
+    needs: dispatch-guard
+    if: >-
+      !cancelled() && needs.dispatch-guard.result != 'failure' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        contains(github.event.pull_request.labels.*.name, 'automation/tfgen-provider-docs') != true))
     runs-on: pulumi-service-ubuntu-24.04-16core
     timeout-minutes: 45
     environment: testing
@@ -240,7 +297,7 @@ jobs:
 
       - uses: ./.github/actions/build-and-deploy-preview
         with:
-          pr: ${{ github.event.pull_request.number }}
+          pr: ${{ github.event.pull_request.number || inputs.pr }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           pulumi_stack_name: ${{ vars.PULUMI_STACK_NAME }}
           algolia_app_id: ${{ vars.ALGOLIA_APP_ID }}

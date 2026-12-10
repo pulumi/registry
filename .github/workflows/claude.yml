@@ -27,8 +27,10 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-      id-token: write
       actions: read
+    outputs:
+      pr: ${{ steps.pr_head.outputs.pr }}
+      head_before: ${{ steps.pr_head.outputs.sha }}
     steps:
       - name: Check user permission
         id: check_permission
@@ -76,8 +78,59 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Record the PR head before Claude runs
+        id: pr_head
+        if: steps.check_permission.outputs.has_permission == 'true' && (github.event.issue.pull_request || github.event.pull_request)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: |
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)"
+          echo "pr=$PR" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: Run Claude Code
         if: steps.check_permission.outputs.has_permission == 'true'
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # With github_token set, the action needs no OIDC token, so the job holds no id-token permission.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+  # Claude pushes with GITHUB_TOKEN, and those pushes don't start pull_request workflows, so
+  # the required Sentinel check would never report. If Claude moved the PR head, dispatch the
+  # PR workflow on the branch. This is its own job so the Claude job never holds actions: write.
+  dispatch-ci:
+    needs: claude
+    if: ${{ !cancelled() && needs.claude.outputs.pr != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Run PR checks on Claude's push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.claude.outputs.pr }}
+          HEAD_BEFORE: ${{ needs.claude.outputs.head_before }}
+        run: |
+          pr_json="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")"
+          state="$(jq -r '.state' <<< "$pr_json")"
+          head_repo="$(jq -r '.head.repo.full_name // ""' <<< "$pr_json")"
+          head_ref="$(jq -r '.head.ref' <<< "$pr_json")"
+          head_sha="$(jq -r '.head.sha' <<< "$pr_json")"
+          base_ref="$(jq -r '.base.ref' <<< "$pr_json")"
+          if [[ "$state" != "open" || "$head_repo" != "$GITHUB_REPOSITORY" || "$base_ref" != "master" ]]; then
+            echo "PR #$PR is $state, $head_repo -> $base_ref; pull-request.yml only covers same-repo PRs into master."
+            exit 0
+          fi
+          if [[ "$head_sha" == "$HEAD_BEFORE" ]]; then
+            echo "PR #$PR head is unchanged ($head_sha); nothing to dispatch."
+            exit 0
+          fi
+          echo "PR #$PR head moved $HEAD_BEFORE -> $head_sha; dispatching pull-request.yml on $head_ref."
+          if ! gh workflow run pull-request.yml --repo "$GITHUB_REPOSITORY" --ref "$head_ref" -f pr="$PR"; then
+            echo "::error::Couldn't dispatch pull-request.yml on $head_ref. If the branch predates its workflow_dispatch trigger, merge master into it or push a commit to run the PR checks."
+            exit 1
+          fi

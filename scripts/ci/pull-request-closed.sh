@@ -6,7 +6,7 @@ set -o errexit -o pipefail
 # buckets and deleting them.
 
 # See if we have the requisite credentials. If not, we might be in a fork, so exit.
-if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${AWS_SECRET_ACCESS_KEY:-}" ] || [ -z "${PULUMI_ACCESS_TOKEN:-}" ]; then
+if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${AWS_SECRET_ACCESS_KEY:-}" ]; then
     echo "Missing secret tokens. Exiting."
     exit
 fi
@@ -21,15 +21,23 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
     if [[ "$pr_action" == "closed" ]]; then
         pr_comment_api_url="$(echo $event | jq -r ".pull_request._links.comments.href")"
 
-        # Find all commits associated with the PR.
-        pr_commits="$(curl \
-            -s \
-            -H "Authorization: token ${GITHUB_TOKEN}" \
-            -H "Accept: application/vnd.github.v3+json" \
-            "https://api.github.com/repos/pulumi/$(repo_name)/pulls/${pr_number}/commits")"
+        # Find all commits associated with the PR. The API lists at most 250, 100 per page.
+        # -f fails the job on an HTTP error rather than quietly finding no commits.
+        pr_commit_shas=""
+        for page in 1 2 3; do
+            page_json="$(curl \
+                -sf \
+                -H "Authorization: token ${GITHUB_TOKEN}" \
+                -H "Accept: application/vnd.github.v3+json" \
+                "https://api.github.com/repos/pulumi/$(repo_name)/pulls/${pr_number}/commits?per_page=100&page=${page}")"
+            pr_commit_shas+="$(echo "$page_json" | jq -r ".[].sha")"$'\n'
+            if [[ "$(echo "$page_json" | jq 'length')" -lt 100 ]]; then
+                break
+            fi
+        done
 
         # For each PR commit, if a bucket exists for it, delete it.
-        for commit in $(echo $pr_commits | jq -r ".[].sha"); do
+        for commit in $pr_commit_shas; do
             pr_bucket_name="$(get_bucket_for_commit $commit)"
 
             if [ ! -z "$pr_bucket_name" ]; then
@@ -40,7 +48,7 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
                 # and we have access to it.
                 if aws s3api head-bucket --bucket "$pr_bucket_name" 2>/dev/null; then
                     aws s3 rb "s3://${pr_bucket_name}" --force
-                    remove_param_for_commit "$(git_sha)" "$(aws_region)"
+                    remove_param_for_commit "$commit" "$(aws_region)"
                 else
                     echo "Unable to delete ${pr_bucket_name}. Skipping."
                 fi

@@ -509,7 +509,7 @@ All workflow files live in `.github/workflows/`.
 
 | File | Name | Trigger |
 |---|---|---|
-| `pull-request.yml` | Pull request | PR to `master` |
+| `pull-request.yml` | Pull request | PR to `master`; `workflow_dispatch` (from `claude.yml`) |
 | `push.yml` | Build and deploy | Push to `master` |
 | `publish.yml` | Publish to registry | Push to `master` |
 | `testing-deploy.yml` | Build and deploy - test environment | `workflow_dispatch` |
@@ -530,7 +530,7 @@ All workflow files live in `.github/workflows/`.
 
 ### 5.1 `pull-request.yml` — PR Validation + Preview Deploy
 
-**Trigger**: Pull request to `master`
+**Trigger**: Pull request to `master`, or `workflow_dispatch` with a `pr` input (sent by `claude.yml` after `@claude` pushes; see below)
 
 **ESC environment**: `github-secrets/pulumi-registry` (OIDC, no long-lived secrets exported automatically)
 
@@ -586,9 +586,11 @@ PR opened / committed
                 └── Writes "Sentinel" GitHub status check = success
 ```
 
-**Skipping preview for fork PRs**: Fork PRs are excluded at the workflow level. The `preview` job has an `if:` condition that only allows it to run when `github.event.pull_request.head.repo.full_name == github.repository`, so the job is never scheduled for PRs from forks. `pull-request.sh` also contains a defensive credential check (for `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `PULUMI_ACCESS_TOKEN`) as a fallback, but this code path is not expected to be reached in practice.
+**Skipping preview for fork PRs**: Fork PRs are excluded at the workflow level. The `preview` job has an `if:` condition that only allows it to run when `github.event.pull_request.head.repo.full_name == github.repository` (or on a `workflow_dispatch` run, which only people with write access can start), so the job is never scheduled for PRs from forks. `pull-request.sh` also contains a defensive credential check (for `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `PULUMI_ACCESS_TOKEN`) as a fallback, but this code path is not expected to be reached in practice.
 
-**The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs only for PRs from branches in this repository (condition: `github.event.pull_request.head.repo.full_name == github.repository`).
+**The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs only for PRs from branches in this repository (condition: `github.event.pull_request.head.repo.full_name == github.repository`), or on a `workflow_dispatch` run.
+
+**Runs dispatched by `@claude`**: `claude.yml` passes the workflow `GITHUB_TOKEN` to `claude-code-action`, and a push made with that token doesn't start a `pull_request` run, so the required `Sentinel` check would never report. When Claude moves a same-repository PR's head, a separate `dispatch-ci` job in `claude.yml` (the only one with `actions: write`) runs `gh workflow run pull-request.yml --ref <branch> -f pr=<number>`. A dispatched run checks out the branch head rather than a merge commit, diffs against `origin/master`, and writes `Sentinel` on that head SHA. It also skips the `automation/tfgen-provider-docs` label check, which only the `pull_request` payload carries. A `dispatch-guard` job first checks that the `pr` input names an open, same-repository PR into `master` whose branch is the dispatched ref; if not, the preview, fact-sheet and `Sentinel` are skipped. A branch created before this trigger existed can't be dispatched, so `dispatch-ci` fails with a hint: merge `master` into the branch or push a commit.
 
 **Key environment variables in `preview` job**:
 
@@ -675,14 +677,14 @@ Both this deploy and production build with `hugo -e production`, and both load O
 
 **Trigger**: PR closed (any PR from this repo, not forks)
 
-Runs `make ci-pull-request-closed` which calls `scripts/ci/pull-request-closed.sh`:
+Checks out the default branch, so the `Makefile` and cleanup script come from `master` rather than the closed PR's branch (as with any `pull_request` trigger, the workflow file itself still comes from the PR), and runs `make ci-pull-request-closed`, which calls `scripts/ci/pull-request-closed.sh`:
 
 1. Fetches all commits associated with the closed PR from GitHub API.
 2. For each commit, looks up the associated S3 bucket in SSM Parameter Store.
 3. If a bucket is found and accessible, deletes it (`aws s3 rb ... --force`).
 4. Posts a PR comment noting that previews have been removed.
 
-Requires: ESC secrets + AWS credentials (testing account role via `AWS_CI_ROLE_ARN` from ESC).
+Requires: AWS credentials only (the testing account `ContinuousDelivery` role, via OIDC). The job reads no ESC secrets and no Pulumi token. Its `GITHUB_TOKEN` is limited to `contents: read` and `pull-requests: write`, plus `id-token: write` for the AWS role.
 
 #### `check-go.yml` — Reusable Go Lint + Test
 
@@ -1081,7 +1083,7 @@ Runs every Monday at 3:00 PM UTC in CI.
 
 **Environment**: `pulumi/github-secrets/pulumi-registry`
 
-All workflows use OIDC token exchange to authenticate with Pulumi ESC — no long-lived secrets are stored in GitHub Actions secrets directly (except for `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` used in the testing environment for PR preview deploys).
+Every workflow that reads ESC (all but `pull-request-closed.yml` and `claude.yml`, which read none) uses OIDC token exchange to authenticate with Pulumi ESC — no long-lived secrets are stored in GitHub Actions secrets directly (except for `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` used in the testing environment for PR preview deploys).
 
 Each job that reads secrets runs `pulumi/auth-actions` to exchange its OIDC token for a Pulumi organization token, then passes that token to `pulumi/esc-action`. The job needs `id-token: write`. The auth step sets `export-environment-variables: false` so the token is available only to the ESC step, not to later steps in the job:
 
@@ -1115,18 +1117,18 @@ The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync Gi
 
 | Variable | Source | Used in | Purpose |
 |---|---|---|---|
-| `PULUMI_ACCESS_TOKEN` | ESC | build, preview, cleanup | Authenticate with Pulumi Cloud |
+| `PULUMI_ACCESS_TOKEN` | ESC | build, preview, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
 | `AWS_ACCESS_KEY_ID` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_SECRET_ACCESS_KEY` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
-| `AWS_CI_ROLE_ARN` | ESC | preview, cleanup | IAM role to assume in testing account |
-| `GITHUB_TOKEN` | GitHub Actions | build, preview, cleanup, metadata | GitHub API access |
+| `AWS_CI_ROLE_ARN` | ESC | preview | IAM role to assume in testing account |
+| `GITHUB_TOKEN` | GitHub Actions | build, preview, PR-closed cleanup, metadata | GitHub API access |
 | `PULUMI_BOT_TOKEN` | ESC | push checkout, metadata PRs | Bot token for PR creation |
 | `ALGOLIA_APP_ID` | GitHub var | build, preview | Algolia application ID |
 | `ALGOLIA_APP_SEARCH_KEY` | GitHub var | build, preview | Algolia public search key |
 | `ALGOLIA_APP_ADMIN_KEY` | ESC | production build | Algolia admin key (index writes) |
-| `PULUMI_STACK_NAME` | GitHub var | build, cleanup | Pulumi stack to select (e.g., `pulumi/registry/production`) |
+| `PULUMI_STACK_NAME` | GitHub var | build, scheduled bucket cleanup | Pulumi stack to select (e.g., `pulumi/registry/production`) |
 | `PULUMI_DOCS_STACK_NAME` | GitHub var | build | Pulumi docs stack reference |
-| `DEPLOYMENT_ENVIRONMENT` | GitHub var | build, cleanup | e.g., `testing` or `production` |
+| `DEPLOYMENT_ENVIRONMENT` | GitHub var | build, scheduled bucket cleanup | e.g., `testing` or `production` |
 | `NODE_OPTIONS` | Hardcoded | build, browser tests | `--max_old_space_size=8192` |
 | `SLACK_ACCESS_TOKEN` | ESC | link check, cleanup | Slack Web API token for posting messages |
 | `SLACK_WEBHOOK_URL` | ESC | notify jobs | Slack incoming webhook for failure alerts |

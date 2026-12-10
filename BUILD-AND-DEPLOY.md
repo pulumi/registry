@@ -681,8 +681,8 @@ Checks out the default branch, so the `Makefile` and cleanup script come from `m
 
 1. Fetches all commits associated with the closed PR from GitHub API.
 2. For each commit, looks up the associated S3 bucket in SSM Parameter Store.
-3. If a bucket is found and accessible, deletes it (`aws s3 rb ... --force`).
-4. Posts a PR comment noting that previews have been removed.
+3. If a bucket is found and accessible, empties it with `s5cmd rm` (batched, parallel deletes; the script downloads the pinned s5cmd v2.3.0 itself, since the closed PR's copy of the workflow file may predate any install step) and removes it with `aws s3 rb`. A bucket that fails to delete doesn't stop the rest; the job fails at the end and the daily `bucket-cleanup.yml` sweep picks it up.
+4. If every bucket was deleted, posts a PR comment noting that previews have been removed.
 
 Requires: AWS credentials only (the testing account `ContinuousDelivery` role, via OIDC). The job reads no ESC secrets and no Pulumi token. Its `GITHUB_TOKEN` is limited to `contents: read` and `pull-requests: write`, plus `id-token: write` for the AWS role.
 
@@ -853,7 +853,7 @@ PR merged or closed
 scripts/ci/pull-request-closed.sh
   1. List all commits for the PR (GitHub API)
   2. For each commit: aws ssm get-parameter /registry/commits/<sha>/bucket
-  3. If bucket exists: aws s3 rb s3://<bucket> --force
+  3. If bucket exists: s5cmd rm s3://<bucket>/*, then aws s3 rb s3://<bucket>
   4. aws ssm delete-parameter /registry/commits/<sha>/bucket
   5. Post PR comment: "Site previews have been removed."
 
@@ -1144,6 +1144,8 @@ The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync Gi
 | Hugo | 0.169 | 0.169.0 | 0.169.0 | 0.169.0 |
 | golangci-lint | 2.10.1 | v2.10.1 (check-go.yml) | — | — |
 | s5cmd | — | v2.3.0 | v2.3.0 | v2.3.0 |
+
+`scripts/ci/pull-request-closed.sh` pins s5cmd v2.3.0 too, in the script rather than a workflow step. Bump all four together.
 
 Note: `mise.toml` and the CI workflows use Node 24, including `bucket-cleanup.yml` and every job in `pull-request.yml`. The exception is `community-package-check.yml`, which pins Node 20.
 

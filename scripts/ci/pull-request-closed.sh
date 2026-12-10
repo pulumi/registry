@@ -13,6 +13,39 @@ fi
 
 source ./scripts/ci/common.sh
 
+# The s5cmd release the deploy workflows pin (see the "Install s5cmd" steps).
+S5CMD_VERSION="2.3.0"
+S5CMD_SHA256="de0fdbfa3aceae55e069ba81a0fc17b2026567637603734a387b2fca06c299b4"
+
+# Puts s5cmd on PATH, downloading the pinned release if it isn't there already. The script
+# installs it itself, not a workflow step, because a pull_request workflow runs the closed
+# PR's copy of the workflow file: a new step would never reach branches cut before it.
+ensure_s5cmd() {
+    if command -v s5cmd >/dev/null 2>&1; then
+        return 0
+    fi
+
+    local dir
+    dir="$(mktemp -d)"
+    curl -fsSL -o "${dir}/s5cmd.tar.gz" \
+        "https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_Linux-64bit.tar.gz"
+    echo "${S5CMD_SHA256}  ${dir}/s5cmd.tar.gz" | sha256sum --check --strict
+    tar -xz -C "$dir" s5cmd < "${dir}/s5cmd.tar.gz"
+    PATH="${dir}:${PATH}"
+}
+
+# Empties a bucket and removes it. A preview bucket holds ~120,000 objects. `aws s3 rb --force`
+# deletes them one request at a time and took ~13 minutes per bucket; s5cmd sends batched
+# DeleteObjects calls (1,000 keys each) in parallel.
+delete_bucket() {
+    local bucket=$1
+
+    # s5cmd rm exits nonzero when the wildcard matches nothing (a bucket that's already
+    # empty), so don't stop on it here: rb refuses a bucket with anything left in it.
+    s5cmd --log error rm "s3://${bucket}/*" || echo "s5cmd rm reported an error for ${bucket}; checking that it's empty."
+    aws s3 rb "s3://${bucket}"
+}
+
 if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; then
     event="$(cat "$GITHUB_EVENT_PATH")"
     pr_number="$(echo $event | jq -r ".number")"
@@ -36,7 +69,9 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
             fi
         done
 
-        # For each PR commit, if a bucket exists for it, delete it.
+        # For each PR commit, if a bucket exists for it, delete it. A bucket that fails to
+        # delete doesn't stop the others; the job fails at the end instead.
+        failed_buckets=()
         for commit in $pr_commit_shas; do
             pr_bucket_name="$(get_bucket_for_commit $commit)"
 
@@ -46,9 +81,14 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
 
                 # aws s3api head-bucket is a quick way to determine whether the bucket exists
                 # and we have access to it.
-                if aws s3api head-bucket --bucket "$pr_bucket_name" 2>/dev/null; then
-                    aws s3 rb "s3://${pr_bucket_name}" --force
-                    remove_param_for_commit "$commit" "$(aws_region)"
+                if aws s3api head-bucket --bucket "$pr_bucket_name" >/dev/null 2>&1; then
+                    ensure_s5cmd
+                    if delete_bucket "$pr_bucket_name"; then
+                        remove_param_for_commit "$commit" "$(aws_region)"
+                    else
+                        echo "Failed to delete ${pr_bucket_name}."
+                        failed_buckets+=("$pr_bucket_name")
+                    fi
                 else
                     echo "Unable to delete ${pr_bucket_name}. Skipping."
                 fi
@@ -56,6 +96,11 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
                 echo "No bucket found for commit ${commit}. Skipping."
             fi
         done
+
+        if [[ ${#failed_buckets[@]} -gt 0 ]]; then
+            echo "Could not delete: ${failed_buckets[*]}. The daily bucket-cleanup workflow will retry them."
+            exit 1
+        fi
 
         # Post a PR comment that any links to previously built previews will no longer work.
         post_github_pr_comment \

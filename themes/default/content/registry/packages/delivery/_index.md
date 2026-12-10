@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-delivery/v0.3.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-delivery/v0.4.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-delivery/blob/v0.3.0/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-delivery/blob/v0.4.0/docs/_index.md
 title: Pulumi Delivery
 meta_desc: Pulumi Delivery lets you write your release pipeline as a Pulumi program and promote each release through stages, stacks, jobs and approval gates.
 layout: package
@@ -529,7 +529,7 @@ new delivery.Job("smoke", {
 });
 ```
 
-A `Job` also accepts `runtime`, like a `Stacks` entry. On a `Pipeline`, `runtime` is the pool that runs the pipeline program.
+A `Job` also accepts `runner`, like a `Stacks` entry. On a `Pipeline`, `runner` is the pool that runs the pipeline program.
 
 ### Environment variables
 
@@ -554,11 +554,77 @@ Gates are rules in `when`.
 
 - `approval()` needs approvals and the Approvals feature.
 - `manual()` waits until someone continues the gate. It works on every plan.
+- `http()` calls a URL at an interval and waits until the response passes a check. See [HTTP gates](#http-gates).
 - `allOf()` and `anyOf()` combine rules. You can nest them up to three levels.
 
 `approval()` takes `approvers` (user names or team names) and `count`. Anyone eligible can approve, including the person who started the run or pushed the commit. If you name no approvers, anyone with the `pipeline:approve` permission on the pipeline stack can approve, which Stack Write and Stack Admin grant. Only someone the approval accepts can reject it. A name that matches no user or team keeps the gate waiting. An approval gate shows a preview of the stack updates. The preview can be partial, and "Not available" is not the same as "no changes".
 
 `manual()` takes an optional `name` and `description`, as the other rules do. The default name is `manual`. Names are unique within a gate. The console shows the description to the person who continues the gate. Use `approval()` when named people must approve or you need several approvals. Otherwise use `manual()`.
+
+#### HTTP gates
+
+`http()` makes Pulumi Cloud call a URL on an interval. The gate passes when the `successExpression` is true. A request error or a check that does not pass never fails the run by itself. The gate keeps waiting until a check passes or the `timeout` ends the wait. **The `timeout` defaults to 24 hours**, so a gate that never passes fails its run after one day. Cancelling the run or a newer run that replaces it also ends the wait. Requests can repeat, so the endpoint must be safe to call more than once.
+
+```typescript
+const prod = new delivery.Stage("prod", {
+    pipeline,
+    from: [staging],
+    when: delivery.http({
+        url: "https://status.example.com/api/health",
+        successExpression: 'status == 200 && body.status == "ok"',
+    }),
+});
+```
+
+Use `httpOutput()` when a header or the body is a secret, for example `headers: { Authorization: config.requireSecret("token") }`. The whole rule is then a secret `Output`. Use it inside `allOfOutput()` or `anyOfOutput()` like the other rules.
+
+| Input | Meaning |
+|---|---|
+| `url` | Required. It must use `https`, contain no credentials and be at most 2048 bytes. Pulumi Cloud calls public addresses only, and refuses private, loopback, link-local and cloud-metadata addresses. It does not follow redirects, so a 3xx response is the answer. |
+| `method` | `GET` (default), `POST`, `PUT`, `PATCH` or `HEAD`. |
+| `headers` | At most 50 headers and 8 KiB in total. Each name can appear once, and names compare without case. Pulumi Cloud sets some headers itself and refuses them: `Host`, `Content-Length`, `Connection`, `Keep-Alive`, `Proxy-Authenticate`, `Proxy-Authorization`, `TE`, `Trailer`, `Transfer-Encoding` and `Upgrade`. Values can be secrets. |
+| `body` | At most 16 KiB. It can be a secret. |
+| `interval` | Time between checks, a Go duration of whole seconds from `10s` to `1h`. The default is `30s`. Checks are at least one interval apart, and can come later when Pulumi Cloud is busy. |
+| `requestTimeout` | Time allowed for one request, a Go duration of whole seconds from `1s` to `20s`, and at most `interval`. The default is `10s`. |
+| `timeout` | How long the gate may wait in total, counted from when the gate opens for a run. A Go duration of whole seconds from `1m` to `168h` (7 days), and at least `interval`. The default is `24h`. When it passes without a check passing, the run fails with a message such as `The HTTP check "probe" did not pass within 24h.` |
+| `successExpression` | Required. A [CEL](https://cel.dev) expression of at most 1024 bytes that returns a boolean. |
+
+The expression can use these variables:
+
+- `status` is the HTTP status code, an integer.
+- `headers` maps the names of the response headers, in lower case, to their values. Several values of one header are joined with `, `.
+- `body` is the parsed JSON when the response body is valid JSON, and the body as a string otherwise. A response body can be at most 64 KiB. A larger response is an error.
+
+Supported:
+
+- Field and index access: `body.status`, `body.items[0]`, `headers["content-type"]`.
+- `has(body.field)`, and the macros `all` and `exists`.
+- `&&`, `||`, `!`, the conditional `a ? b : c`, and comparisons.
+- `in` with a list of constants: `status in [200, 204]`.
+- `size()`, `contains()`, `startsWith()` and `endsWith()`.
+- The conversions `int()`, `uint()`, `double()`, `bool()` and `string()`, and arithmetic on numbers.
+
+Not supported:
+
+- The macros `map`, `filter` and `exists_one`, and `matches` (regular expressions).
+- Concatenation of strings or lists, timestamps and durations, and `dyn()`.
+- A comparison of two response fields: one side must be a plain value. `body.status == "ok"` works, `body.a == body.b` does not.
+- Arithmetic on values that are not numbers. Convert response fields first: `double(body.errors) / double(body.total) < 0.01`.
+- Lists and maps that contain anything but constants.
+
+A field that the response lacks makes the evaluation fail, and the gate keeps waiting. Guard optional fields with `has()`: `has(body.status) && body.status == "ok"`.
+
+Numbers in a JSON body are read as floating point. Integers above 2^53 lose precision, so return such values as strings and compare them as strings.
+
+More examples:
+
+- `status in [200, 204]`
+- `body.checks.all(c, c.status == "ok")`
+- `!body.checks.exists(c, c.status != "ok")`
+- `size(body.items) >= 3`
+- `headers["content-type"].contains("json")`
+
+The console shows the result of the last check on the gate: the status code, whether it passed, or an error such as a timeout or a refused address. It never shows the URL, the headers, the body or the expression. The `name` and `description` of a rule are visible in the console, and an http rule does not accept a secret there, so keep secrets out of them.
 
 #### Continue a manual gate
 
@@ -589,6 +655,40 @@ Do not write the run number into the environment variables of a Lambda function.
 - To run as a service principal of your own, set `servicePrincipal: { userId }` on the `Pipeline` to its ID or login, and give that principal access to the target stacks yourself.
 - To run as a team, set `servicePrincipal: { teamName }`. The pipeline then runs as the team, with the roles of the team, and the team needs access to the target stacks. Set `userId` or `teamName`, not both.
 - Only a registration by a person (`pulumi delivery register`) can set or change the principal. A push that changes it fails to register, and the pipeline keeps its definition.
+- A `Stage`, a `Job` and each entry of a `Stacks` resource can also set `servicePrincipal: { userId }` or `servicePrincipal: { teamName }`. A job or an entry runs as the identity it names, else as the identity of its stage, else as the identity of the pipeline.
+
+  ```typescript
+  const prod = new delivery.Stage("prod", {
+      pipeline,
+      servicePrincipal: { teamName: "platform-prod" },
+  });
+
+  new delivery.Stacks("prod", {
+      stage: prod,
+      stacks: {
+          api: { stack: "api/prod", source: repo, directory: "api" },
+          billing: {
+              stack: "billing/prod",
+              source: repo,
+              directory: "billing",
+              servicePrincipal: { userId: "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f" },
+          },
+      },
+  });
+
+  new delivery.Job("migrate", {
+      stage: prod,
+      source: repo,
+      directory: "db",
+      command: "sh migrate.sh",
+      servicePrincipal: { userId: "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d" },
+  });
+  ```
+
+  The `api` stack runs as the `platform-prod` team, from its stage. The `billing` stack and the `migrate` job run as service principals of their own.
+- A registration by a person adds each identity that a stage, a job or an entry names to the identities of the pipeline. It needs `stack_access:update` on the pipeline stack, and the person must hold every permission that the identity holds. A user-defined service principal gets write access to the pipeline stack only, so give it access to its target stacks yourself.
+- A push can move a stage, a job or an entry to any identity that is already on that list. A push that names any other identity fails to register, and the pipeline keeps its definition.
+- On the Free edition, a pipeline runs as the admin of the organization, and a registration that sets `servicePrincipal` on a stage, a job or an entry fails. Teams need a plan that has teams.
 - Write access to the branch of the pipeline program gives deploy access to every stack that the principal of the pipeline can reach. Protect that branch.
 - The principal of the pipeline needs read access to the upstream pipeline stack of a `PipelineSource`, and to the ESC environments that the pipeline stack and the target stacks import. Your own access is not enough.
 - Each action on a pipeline needs its own permission on the pipeline stack. No permission implies another, and `stack:write` grants none of them.

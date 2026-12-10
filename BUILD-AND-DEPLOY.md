@@ -530,7 +530,7 @@ All workflow files live in `.github/workflows/`.
 
 ### 5.1 `pull-request.yml` — PR Validation + Preview Deploy
 
-**Trigger**: Pull request to `master`
+**Trigger**: Pull request to `master`, or `workflow_dispatch` with a `pr` input (sent by `claude.yml` after `@claude` pushes; see below)
 
 **ESC environment**: `github-secrets/pulumi-registry` (OIDC, no long-lived secrets exported automatically)
 
@@ -1083,7 +1083,7 @@ Runs every Monday at 3:00 PM UTC in CI.
 
 **Environment**: `pulumi/github-secrets/pulumi-registry`
 
-All workflows use OIDC token exchange to authenticate with Pulumi ESC — no long-lived secrets are stored in GitHub Actions secrets directly (except for `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` used in the testing environment for PR preview deploys).
+Every workflow that reads ESC (all but `pull-request-closed.yml` and `claude.yml`, which read none) uses OIDC token exchange to authenticate with Pulumi ESC — no long-lived secrets are stored in GitHub Actions secrets directly (except for `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` used in the testing environment for PR preview deploys).
 
 Each job that reads secrets runs `pulumi/auth-actions` to exchange its OIDC token for a Pulumi organization token, then passes that token to `pulumi/esc-action`. The job needs `id-token: write`. The auth step sets `export-environment-variables: false` so the token is available only to the ESC step, not to later steps in the job:
 

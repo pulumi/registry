@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-digitalocean/v4.86.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-digitalocean/v4.87.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-digitalocean/blob/v4.86.0/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-digitalocean/blob/v4.87.0/docs/_index.md
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: DigitalOcean Provider
 meta_desc: Provides an overview on how to configure the Pulumi DigitalOcean provider.
@@ -15,7 +15,7 @@ The DigitalOcean provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/digitalocean`](https://www.npmjs.com/package/@pulumi/digitalocean)
 * Python: [`pulumi-digitalocean`](https://pypi.org/project/pulumi-digitalocean/)
 * Go: [`github.com/pulumi/pulumi-digitalocean/sdk/v4/go/digitalocean`](https://github.com/pulumi/pulumi-digitalocean)
-* .NET: [`Pulumi.Digitalocean`](https://www.nuget.org/packages/Pulumi.Digitalocean)
+* .NET: [`Pulumi.DigitalOcean`](https://www.nuget.org/packages/Pulumi.DigitalOcean)
 * Java: [`com.pulumi/digitalocean`](https://central.sonatype.com/artifact/com.pulumi/digitalocean)
 
 ## Overview
@@ -27,18 +27,12 @@ with the proper credentials before it can be used.
 Use the navigation to the left to read about the available resources.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    digitalocean:token:
-        value: 'TODO: var.do_token'
-
+```bash
+pulumi config set --secret digitalocean:token <do_token>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as digitalocean from "@pulumi/digitalocean";
@@ -51,16 +45,6 @@ const web = new digitalocean.Droplet("web", {});
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    digitalocean:token:
-        value: 'TODO: var.do_token'
-
-```
-
 ```python
 import pulumi
 import pulumi_digitalocean as digitalocean
@@ -73,16 +57,6 @@ web = digitalocean.Droplet("web")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    digitalocean:token:
-        value: 'TODO: var.do_token'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -102,16 +76,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    digitalocean:token:
-        value: 'TODO: var.do_token'
-
-```
-
 ```go
 package main
 
@@ -139,16 +103,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    digitalocean:token:
-        value: 'TODO: var.do_token'
-
-```
-
-```yaml
 configuration:
   # Set the variable value in *.tfvars file
   # or using -var="do_token=..." CLI option
@@ -162,16 +116,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    digitalocean:token:
-        value: 'TODO: var.do_token'
-
-```
-
 ```java
 package generated_program;
 

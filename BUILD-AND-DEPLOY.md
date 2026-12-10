@@ -526,7 +526,6 @@ All workflow files live in `.github/workflows/`.
 | `publish-provider-update.yml` | provider docs build | `repository_dispatch` |
 | `bucket-cleanup.yml` | Scheduled jobs: Bucket cleanup | Daily 3:00 PM UTC |
 | `repo-url-audit.yml` | Scheduled jobs: Repo URL audit | Every Monday 2:00 PM UTC |
-| `export-repo-secrets.yml` | Export secrets to ESC | `workflow_dispatch` |
 
 ### 5.1 `pull-request.yml` — PR Validation + Preview Deploy
 
@@ -773,12 +772,6 @@ Runs in the production environment (`388588623842:role/ContinuousDelivery`). Nod
 Runs `scripts/ci/repo_url_audit.py`, which asks the GitHub API about every listed (non-`DEPRECATED`) package's `repo_url`. The API follows renames and transfers, and a package is reported when its repo has moved to a new owner or name, been archived, or returns 404. Case-only differences are ignored, since GitHub slugs are case-insensitive. The report is kept in a single open issue of type `Task`, found by the `<!-- repo-url-audit -->` marker in its body (not by label or type, which triage may change): the job rewrites the issue on each run, and closes it once nothing is left to fix. Each row says where the fix goes: the package YAML, the YAML plus `repoSlug` in `community-packages/package-list.json` (which `metadata from-github` rebuilds `repo_url` from), or `pulumi/terraform-to-pulumi-registry-pipeline` for dynamically bridged providers.
 
 Uses the workflow's own `GITHUB_TOKEN` with `issues: write`. `--dry-run` prints the report to the job log instead of filing it.
-
-#### `export-repo-secrets.yml` — Sync GitHub Secrets → ESC
-
-**Trigger**: `workflow_dispatch` only
-
-Exports all GitHub repository secrets (except `EXPORT_SECRETS_PRIVATE_KEY`) to the `github-secrets/pulumi-registry` ESC environment using the `pulumi/esc-export-secrets-action`.
 
 ---
 
@@ -1110,8 +1103,6 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 ```
 
 `pulumi/esc-action` v4 doesn't install the Pulumi CLI. Jobs that run `pulumi` (`push.yml`, `testing-deploy.yml`, `publish.yml`) install it with `pulumi/actions`.
-
-The `export-repo-secrets.yml` workflow provides a manual escape hatch to sync GitHub repository secrets into ESC.
 
 ### 9.2 Environment Variables Reference
 

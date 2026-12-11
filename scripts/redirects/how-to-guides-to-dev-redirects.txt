@@ -284,11 +284,6 @@ registry/packages/kubernetes/how-to-guides/eks-migrate-nodegroups/index.html|htt
 registry/packages/kubernetes/how-to-guides/exposed-deployment/index.html|https://www.pulumi.com/dev/examples/kubernetes-ts-exposed-deployment/
 registry/packages/kubernetes/how-to-guides/p8s-rollout/index.html|https://www.pulumi.com/dev/examples/kubernetes-ts-staged-rollout-with-prometheus/
 registry/packages/kubernetes/how-to-guides/wordpress-chart/index.html|https://www.pulumi.com/dev/examples/kubernetes-ts-helm-wordpress/
-registry/packages/aws/how-to-guides/aws-enhanced-region-support/index.html|https://www.pulumi.com/dev/tutorials/aws-enhanced-region-support/
-registry/packages/kubernetes/how-to-guides/managing-resources-with-server-side-apply/index.html|https://www.pulumi.com/dev/tutorials/managing-resources-with-server-side-apply/
-registry/packages/kubernetes/how-to-guides/typed-customresources-with-provider-extensions/index.html|https://www.pulumi.com/dev/tutorials/typed-customresources-with-provider-extensions/
-registry/packages/kubernetes/how-to-guides/choosing-the-right-helm-resource-for-your-use-case/index.html|https://www.pulumi.com/dev/tutorials/choosing-the-right-helm-resource/
-registry/packages/kubernetes/how-to-guides/deleting-helm-chart-default-values/index.html|https://www.pulumi.com/dev/tutorials/deleting-helm-chart-default-values/
 registry/packages/azure/how-to-guides/container-webserver/index.html|https://www.pulumi.com/dev/examples/azure-ts-aci/
 registry/packages/azure/how-to-guides/index.html|https://www.pulumi.com/dev/tutorials/
 registry/packages/azure-native/how-to-guides/index.html|https://www.pulumi.com/dev/tutorials/

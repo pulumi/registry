@@ -185,7 +185,7 @@ The provider manages resources with [Server-Side Apply](https://kubernetes.io/do
 
 Creating a resource that already exists in the cluster fails with an `AlreadyExists` error. To adopt existing objects, set `upsertExistingObjects` to `true`, or use a `Patch` resource to manage some of an object's fields without owning the object.
 
-See [Managing resources with Server-Side Apply](/dev/tutorials/managing-resources-with-server-side-apply/) for a walkthrough.
+See [Managing resources with Server-Side Apply](/registry/packages/kubernetes/guides/managing-resources-with-server-side-apply/) for a walkthrough.
 
 ## Annotations
 

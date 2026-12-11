@@ -11,7 +11,7 @@ name: coreweave
 package_status: ga
 publisher: Pulumi
 repo_url: https://github.com/pulumi/pulumi-coreweave
-schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-coreweave/v1.0.3/provider/cmd/pulumi-resource-coreweave/schema.json
+schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-coreweave/v1.0.5/provider/cmd/pulumi-resource-coreweave/schema.json
 title: CoreWeave
-updated_on: 1791907632
-version: v1.0.3
+updated_on: 1797002380
+version: v1.0.5

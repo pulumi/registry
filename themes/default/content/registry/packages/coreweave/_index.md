@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-coreweave/v1.0.3/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-coreweave/v1.0.5/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-coreweave/blob/v1.0.3/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-coreweave/blob/v1.0.5/docs/_index.md
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: CoreWeave Provider
 meta_desc: Provides an overview on how to configure the Pulumi CoreWeave provider.
@@ -15,7 +15,7 @@ The CoreWeave provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/coreweave`](https://www.npmjs.com/package/@pulumi/coreweave)
 * Python: [`pulumi-coreweave`](https://pypi.org/project/pulumi-coreweave/)
 * Go: [`github.com/pulumi/pulumi-coreweave/sdk/go/coreweave`](https://github.com/pulumi/pulumi-coreweave)
-* .NET: [`Pulumi.Coreweave`](https://www.nuget.org/packages/Pulumi.Coreweave)
+* .NET: [`Pulumi.CoreWeave`](https://www.nuget.org/packages/Pulumi.CoreWeave)
 * Java: [`com.pulumi/coreweave`](https://central.sonatype.com/artifact/com.pulumi/coreweave)
 
 ## Example Usage
@@ -180,7 +180,7 @@ func main() {
 			Name:            pulumi.String("default"),
 			Version:         pulumi.String("v1.35"),
 			Zone:            pulumi.String("US-EAST-04A"),
-			VpcId:           _default.ID().ToIDOutput().ToStringOutput(),
+			VpcId:           _default.ID(),
 			Public:          pulumi.Bool(true),
 			PodCidrName:     pulumi.String("pod cidr"),
 			ServiceCidrName: pulumi.String("service cidr"),
@@ -303,18 +303,16 @@ resource "coreweave_networking_vpc" "default" {
   }
   name = "default"
   zone = "US-EAST-04A"
-  vpc_prefixes {
+  vpc_prefixes = [{
     name  = "pod cidr"
     value = "10.0.0.0/13"
-  }
-  vpc_prefixes {
+    }, {
     name  = "service cidr"
     value = "10.16.0.0/22"
-  }
-  vpc_prefixes {
+    }, {
     name  = "internal lb cidr"
     value = "10.32.4.0/22"
-  }
+  }]
 }
 resource "coreweave_cks_cluster" "default" {
   lifecycle {
@@ -334,6 +332,7 @@ resource "coreweave_cks_cluster" "default" {
 {{% /choosable %}}
 {{< /chooser >}}
 ## Configuration Reference
+### Optional
 
 - `endpoint` (String) CoreWeave API Endpoint. This can also be set via the COREWEAVE_API_ENDPOINT environment variable, which takes precedence. Defaults to `https://api.coreweave.com/`
 - `httpTimeout` (String) Timeout duration for the HTTP client to use. This can also be set via the COREWEAVE_HTTP_TIMEOUT environment variable, which takes precedence. If unset, defaults to 10 seconds

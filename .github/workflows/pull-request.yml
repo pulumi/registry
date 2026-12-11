@@ -120,10 +120,13 @@ jobs:
           PR: ${{ github.event.pull_request.number || inputs.pr }}
           BASE_REF: ${{ github.base_ref || 'master' }}
         run: |
-          author="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.user.login')"
+          pr_json="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" | jq --slurp 'add // []' > "$RUNNER_TEMP/reviews.json"
           python3 scripts/ci/community-package/cli.py check-publish \
             --diff "origin/$BASE_REF" \
-            --author "$author" \
+            --author "$(jq --raw-output '.user.login' <<< "$pr_json")" \
+            --reviews "$RUNNER_TEMP/reviews.json" \
+            --head-sha "$(jq --raw-output '.head.sha' <<< "$pr_json")" \
             --out "$RUNNER_TEMP/factsheets"
 
       - name: Post the fact-sheet

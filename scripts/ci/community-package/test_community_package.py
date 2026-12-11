@@ -718,13 +718,13 @@ def _package_tree(root: Path, name: str, data: dict[str, Any], index: str | None
 
 def _verify_package_yaml(data: dict[str, Any], index: str | None = "# Stripe\n",
                          publishers: dict[str, str] | None = None, before: dict[str, Any] | None = None,
-                         automated: bool = False) -> Manifest:
+                         automated: bool = False, approvals: int = 0) -> Manifest:
     names = {"stripe": "stripe", "lbrlabs": "lbrlabs"} if publishers is None else publishers
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
         yaml_path = _package_tree(root, "stripe", data, index)
         with patch.object(verify_entry, "_load_publisher_names", return_value=names):
-            return verify_entry.verify_package_yaml(yaml_path, root, before, automated)
+            return verify_entry.verify_package_yaml(yaml_path, root, before, automated, approvals)
 
 
 class VerifyPackageYamlTests(unittest.TestCase):
@@ -852,8 +852,9 @@ STRIPE_FROM_ANOTHER_REPO = {**STRIPE, "version": "0.5.0", "publisher": "lbrlabs"
 
 
 class IdentityGuardTests(unittest.TestCase):
-    def _verify(self, data: dict[str, Any], before: dict[str, Any] | None, automated: bool) -> Manifest:
-        return _verify_package_yaml(data, before=before, automated=automated)
+    def _verify(self, data: dict[str, Any], before: dict[str, Any] | None, automated: bool,
+                approvals: int = 0) -> Manifest:
+        return _verify_package_yaml(data, before=before, automated=automated, approvals=approvals)
 
     def test_automated_version_bump_passes(self) -> None:
         manifest = self._verify({**STRIPE, "version": "0.5.0"}, before=STRIPE, automated=True)
@@ -870,8 +871,18 @@ class IdentityGuardTests(unittest.TestCase):
         manifest = self._verify({**STRIPE, "publisher": "lbrlabs"}, before=STRIPE, automated=True)
         self.assertFalse(manifest.green)
 
+    def test_human_identity_change_with_one_approval_blocks(self) -> None:
+        manifest = self._verify(STRIPE_FROM_ANOTHER_REPO, before=STRIPE, automated=False, approvals=1)
+        self.assertFalse(manifest.green)
+        self.assertIn("needs 2 approvals", manifest.error)
+        self.assertIn("it has 1", manifest.error)
+
+    def test_human_version_bump_needs_no_extra_approval(self) -> None:
+        manifest = self._verify({**STRIPE, "version": "0.5.0"}, before=STRIPE, automated=False)
+        self.assertTrue(manifest.green)
+
     def test_human_identity_change_passes_with_a_warning_in_the_sheet(self) -> None:
-        manifest = self._verify(STRIPE_FROM_ANOTHER_REPO, before=STRIPE, automated=False)
+        manifest = self._verify(STRIPE_FROM_ANOTHER_REPO, before=STRIPE, automated=False, approvals=2)
         self.assertTrue(manifest.green)
         self.assertTrue(manifest.warnings)
         self.assertIn("lbrlabs/pulumi-stripe", fact_sheet.render(manifest))
@@ -905,6 +916,32 @@ class IdentityGuardTests(unittest.TestCase):
                                 / ".github/workflows/pull-request.yml").read_text())["jobs"]["check-publish"]["steps"]
         check = next(s for s in steps if "check-publish" in s.get("run", ""))
         self.assertIn("--author", check["run"])
+        self.assertIn("--reviews", check["run"])
+        self.assertIn("--head-sha", check["run"])
+
+
+def _review(login: str, state: str, sha: str = "head", association: str = "MEMBER") -> dict[str, Any]:
+    return {"user": {"login": login}, "state": state, "commit_id": sha, "author_association": association}
+
+
+class ApproversTests(unittest.TestCase):
+    def test_counts_distinct_maintainers_approving_the_head(self) -> None:
+        reviews = [_review("a", "APPROVED"), _review("a", "APPROVED"), _review("b", "APPROVED")]
+        self.assertEqual(cli.approvers(reviews, "head"), {"a", "b"})
+
+    def test_approval_of_an_older_commit_does_not_count(self) -> None:
+        self.assertEqual(cli.approvers([_review("a", "APPROVED", sha="old")], "head"), set())
+
+    def test_later_verdict_replaces_an_approval(self) -> None:
+        for verdict in ("CHANGES_REQUESTED", "DISMISSED"):
+            self.assertEqual(cli.approvers([_review("a", "APPROVED"), _review("a", verdict)], "head"), set(), verdict)
+
+    def test_a_comment_after_approval_keeps_it(self) -> None:
+        self.assertEqual(cli.approvers([_review("a", "APPROVED"), _review("a", "COMMENTED")], "head"), {"a"})
+
+    def test_reviewers_without_write_access_do_not_count(self) -> None:
+        reviews = [_review("a", "APPROVED", association="CONTRIBUTOR"), _review("b", "APPROVED", association="NONE")]
+        self.assertEqual(cli.approvers(reviews, "head"), set())
 
 
 class YamlAtMergeBaseTests(unittest.TestCase):

@@ -205,8 +205,18 @@ def _automated_identity_change(name: str, changes: list[str]) -> str:
             "changes these fields in a reviewed PR first, and this update then applies cleanly.")
 
 
+IDENTITY_CHANGE_APPROVALS = 2
+
+
+def _identity_change_needs_approvals(name: str, changes: list[str], approvals: int) -> str:
+    listed = "; ".join(changes)
+    return (f"This PR changes who stands behind `{name}`: {listed}. That needs {IDENTITY_CHANGE_APPROVALS} "
+            f"approvals of the latest commit from maintainers, and it has {approvals}. After the last approval, "
+            "re-run this check.")
+
+
 def verify_package_yaml(yaml_path: Path, repo_root: Path, before: dict[str, Any] | None = None,
-                        automated: bool = False) -> Manifest:
+                        automated: bool = False, approvals: int = 0) -> Manifest:
     name = yaml_path.stem
     try:
         data = yaml.safe_load(yaml_path.read_text()) or {}
@@ -222,6 +232,9 @@ def verify_package_yaml(yaml_path: Path, repo_root: Path, before: dict[str, Any]
     changes = identity_changes(before, data)
     if changes and automated:
         return _unverifiable_package(name, str(yaml_path), _automated_identity_change(name, changes))
+    if changes and approvals < IDENTITY_CHANGE_APPROVALS:
+        return _unverifiable_package(name, str(yaml_path),
+                                     _identity_change_needs_approvals(name, changes, approvals))
     if data.get("deprecated"):
         return _delisted(name, str(yaml_path), version)
 

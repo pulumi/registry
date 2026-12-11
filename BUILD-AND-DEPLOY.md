@@ -561,7 +561,8 @@ PR opened / committed
         │       └── make test-infra
         │
         ├── check-publish
-        │       └── python3 scripts/ci/community-package/cli.py check-publish → post fact-sheet
+        │       └── look up the PR author → python3 scripts/ci/community-package/cli.py check-publish
+        │           (fails an automated PR that changes a package's publisher or repo_url) → post fact-sheet
         │
         ├── preview  (skipped for fork PRs; skipped for automation/tfgen-provider-docs label)
         │       ├── Fetch ESC secrets

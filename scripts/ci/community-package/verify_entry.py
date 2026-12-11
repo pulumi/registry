@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import yaml
@@ -178,7 +179,34 @@ def _delisted(name: str, yaml_path: str, version: str) -> Manifest:
     )
 
 
-def verify_package_yaml(yaml_path: Path, repo_root: Path) -> Manifest:
+IDENTITY_FIELDS = ("publisher", "repo_url")
+
+
+def _comparable(field_name: str, value: Any) -> str:
+    text = str(value or "").strip()
+    if field_name == "repo_url":
+        return _github_slug(text) or text.lower()
+    return text.lower()
+
+
+def identity_changes(before: dict[str, Any] | None, after: dict[str, Any]) -> list[str]:
+    if not before:
+        return []
+    return [f"`{name}`: `{before.get(name) or ''}` → `{after.get(name) or ''}`"
+            for name in IDENTITY_FIELDS
+            if _comparable(name, before.get(name)) != _comparable(name, after.get(name))]
+
+
+def _automated_identity_change(name: str, changes: list[str]) -> str:
+    listed = "; ".join(changes)
+    return (f"This automated update changes who stands behind `{name}`: {listed}. An automated update may "
+            "only move a package to a new version. When two repositories publish the same package name, "
+            "each release overwrites the other's metadata. If the package really moved, a maintainer "
+            "changes these fields in a reviewed PR first, and this update then applies cleanly.")
+
+
+def verify_package_yaml(yaml_path: Path, repo_root: Path, before: dict[str, Any] | None = None,
+                        automated: bool = False) -> Manifest:
     name = yaml_path.stem
     try:
         data = yaml.safe_load(yaml_path.read_text()) or {}
@@ -191,6 +219,9 @@ def verify_package_yaml(yaml_path: Path, repo_root: Path) -> Manifest:
         return _unverifiable_package(name, str(yaml_path), f"`{yaml_path}` declares no `version`.")
 
     publisher = str(data.get("publisher", "")).strip()
+    changes = identity_changes(before, data)
+    if changes and automated:
+        return _unverifiable_package(name, str(yaml_path), _automated_identity_change(name, changes))
     if data.get("deprecated"):
         return _delisted(name, str(yaml_path), version)
 
@@ -212,7 +243,7 @@ def verify_package_yaml(yaml_path: Path, repo_root: Path) -> Manifest:
     findings = doc_lint.find_issues(index.content)
 
     green = bool(publisher_known)
-    warnings = green and bool(findings)
+    warnings = green and (bool(findings) or bool(changes))
 
     return Manifest(
         repoSlug="",
@@ -229,4 +260,5 @@ def verify_package_yaml(yaml_path: Path, repo_root: Path) -> Manifest:
         publisher=publisher,
         publisherKnown=publisher_known,
         docSourceURL="",
+        identityChanges=changes,
     )

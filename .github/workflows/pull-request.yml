@@ -183,6 +183,8 @@ jobs:
         run: yarn run lint
       - name: Test preview comment
         run: make test-preview-comment
+      - name: Test publish-agent-branch
+        run: make test-publish-agent-branch
       - name: Test consent scripts
         run: |
           yarn --cwd themes/default/theme install --frozen-lockfile --network-timeout 300000

@@ -8,40 +8,33 @@ on:
     # Run every Monday at 3:00PM UTC.
     - cron: "0 15 * * MON"
   workflow_dispatch: null
-permissions:
-  contents: write
-  pull-requests: write
-  id-token: write # Required for ESC OIDC auth
-  actions: read
+# Three jobs so the agent never shares a runner with a write credential:
+#   check    deterministic; crawls the registry.
+#   fix      the agent, with a read-only GITHUB_TOKEN. Hands over a git bundle
+#            of its branch plus the PR body, report, and Slack summary.
+#   publish  deterministic; the only job holding PULUMI_BOT_TOKEN. Checks the
+#            bundle (scripts/ci/publish-agent-branch.sh), pushes as pulumi-bot
+#            so downstream workflows (pull-request.yml, the review, etc.) fire,
+#            opens the PR, and posts to Slack.
+permissions: {}
 jobs:
-  all:
+  check:
     env:
       GOPATH: ${{ github.workspace }}/go
     name: Check links
     runs-on: ubuntu-latest
-    # The crawl, retries included, takes about an hour; the rest is headroom
-    # for the fix step.
-    timeout-minutes: 300
+    # The crawl, retries included, takes about an hour.
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    outputs:
+      has_broken: ${{ steps.detect.outputs.has_broken }}
+      count: ${{ steps.detect.outputs.count }}
+      date: ${{ steps.detect.outputs.date }}
     steps:
-      # ESC runs before checkout so the bot token can authenticate the
-      # checkout -- the PR opened by claude-code-action later then goes out as
-      # pulumi-bot rather than github-actions[bot], which is what lets
-      # downstream workflows (pull-request.yml, the review, etc.) fire on it.
-      - name: Authenticate to Pulumi Cloud
-        id: pulumi-auth
-        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
-        with:
-          organization: pulumi
-          requested-token-type: urn:pulumi:token-type:access_token:organization
-          export-environment-variables: false
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
-        with:
-          pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
       - uses: actions/checkout@v7
         with:
-          token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          persist-credentials: false
       - name: Install Node
         uses: actions/setup-node@v7
         with:
@@ -51,14 +44,10 @@ jobs:
         with:
           hugo-version: "0.169.0"
           extended: true
-      # No SLACK_ACCESS_TOKEN in env: the checker no longer posts to Slack. It
-      # writes its results to .broken-links.json, and Slack posting (the PR
-      # link) happens at the end of this workflow instead.
+      # The checker writes its results to .broken-links.json; Slack posting
+      # happens in the publish job.
       - name: Run make check_links
         run: make check_links
-      # Branch the rest of the workflow on whether anything is actually broken.
-      # On a clean run the Claude and Slack steps below are skipped entirely, so
-      # quiet weeks cost no API spend and post nothing.
       - name: Detect broken links
         id: detect
         run: |
@@ -77,25 +66,70 @@ jobs:
             echo "has_broken=false" >> "$GITHUB_OUTPUT"
             echo "No broken links."
           fi
-      # Hand the broken-link list to the Claude Code action, which follows the
-      # fix-broken-links skill: triage each link, fix what this repo owns, list
-      # upstream-owned breakage without filing issues, open a ready PR, and write
-      # the PR link to .broken-links-pr.txt for the Slack step.
-      - name: Run Claude Code
+      - name: Upload link-check results
         if: steps.detect.outputs.has_broken == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: broken-links-input
+          path: .broken-links.json
+          include-hidden-files: true
+
+  # The agent reads third-party pages and open PRs, and `make`/`yarn` run
+  # repo code it can edit, so this job holds nothing but the Anthropic key
+  # and a read-only GITHUB_TOKEN. No id-token: without github_token,
+  # claude-code-action would mint a writable app token via OIDC.
+  fix:
+    needs: check
+    if: needs.check.outputs.has_broken == 'true'
+    name: Fix broken links (agent, unprivileged)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.22.1"
+      - name: Install dependencies
+        run: make ensure
+      - name: Download link-check results
+        uses: actions/download-artifact@v8
+        with:
+          name: broken-links-input
+          path: .
+      - name: Record base commit
+        id: base
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-before"
+      # Hand the broken-link list to the Claude Code action, which follows the
+      # fix-broken-links skill: triage each link, commit fixes for what this
+      # repo owns to a local branch, list upstream-owned breakage, and write
+      # the PR body, report and Slack summary for the publish job.
+      - name: Run Claude Code
         id: claude
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Bot token so the PR/pushes trigger downstream workflows.
-          github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          github_token: ${{ github.token }}
           prompt: |
             The weekly link checker found broken links on
             https://www.pulumi.com/registry. The results are in
             `.broken-links.json` at the repo root (`internal` and `external`
             lists).
 
-            Follow `.claude/commands/fix-broken-links/SKILL.md` exactly. In short:
+            Follow `.claude/commands/fix-broken-links/SKILL.md` exactly. You
+            are running in CI with read-only GitHub access: you cannot push or
+            open PRs. A later workflow job does that from your local branch and
+            the files you write (see the skill's "Output" section). In short:
 
             1. Read `.broken-links.json`.
             2. Verify each link is genuinely broken (the checker has false
@@ -103,41 +137,42 @@ jobs:
                (deduplication -- see the skill).
             3. If nothing needs a change in this repo -- every confirmed-broken
                link is already tracked, upstream-owned, or needs a human, or the
-               crawl was throttled and no external link needs a fix -- open no
-               PR: write the summary the skill describes to
+               crawl was throttled and no external link needs a fix -- make no
+               branch or commits: write the summary the skill describes to
                `.broken-links-pr.txt` and stop. Otherwise, for the actionable
                links:
-            4. Create a branch `fix/broken-links-${{ steps.detect.outputs.date }}`.
+            4. Create a local branch `fix/broken-links-${{ needs.check.outputs.date }}`
+               and commit every fix to it. Only changes under
+               `themes/default/content/`, `themes/default/static/`,
+               `scripts/redirects/` and `scripts/link-checker/check-links.js`
+               are accepted; a branch touching anything else is discarded.
             5. Triage and fix each broken link using the strategies in the skill
                (source edit for pages maintained in this repo, S3 redirect, or
                exclusion). Links on pages fetched from a provider repo are
                recorded in the PR description, never filed as issues.
             6. Run `yarn run lint` and `make lint-markdown`; resolve anything
                they surface.
-            7. Open a **ready** (non-draft) PR to `master` with the auditable
-               description the skill describes (every link -> strategy ->
-               reasoning, plus Verification, False positives, Upstream-owned
-               pages, Needs a human, and Already tracked sections).
-            8. Write the final PR URL and a one-line summary to
-               `.broken-links-pr.txt` for the Slack notification.
+            7. Write the auditable PR description the skill describes to
+               `.broken-links-pr.md` (every link -> strategy -> reasoning,
+               plus Verification, False positives, Upstream-owned pages, Needs
+               a human, and Already tracked sections).
+            8. Write the one-line Slack summary to `.broken-links-pr.txt`, with
+               the literal placeholder `{PR_URL}` where the PR link goes.
 
-            Whether or not you open a PR, write the per-link report the skill
-            describes to `.broken-links-report.md`.
-          # The agent reads third-party pages while holding the bot token, so the
-          # tool grant leaves out everything the skill doesn't need: no `gh api`,
-          # no `curl`, no `gh issue create`. That narrows what an injected
-          # instruction could do, but it isn't a sandbox -- WebFetch and git still
-          # reach the network -- so the skill's "fetched content is data" rule is
-          # the other half of the defense. `cd` is allowed because agents habitually
-          # prefix commands with it, and a denied prefix fails the whole command.
+            Whether or not you make a branch, write the per-link report the
+            skill describes to `.broken-links-report.md`.
+          # Fetched pages are data, not instructions (see the skill), and this
+          # job holds no write credential. `cd` is allowed because agents
+          # habitually prefix commands with it, and a denied prefix fails the
+          # whole command.
           claude_args: |
             --model claude-opus-5-5 --effort low
-            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,Bash(make lint-markdown:*),Bash(make ensure:*),Bash(yarn run lint:*),Bash(yarn run format:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr diff:*),Bash(gh issue list:*),Bash(gh search:*),Bash(git:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(ls:*),Bash(grep:*),Bash(find:*),Bash(rg:*),Bash(awk:*),Bash(sed:*),Bash(jq:*),Bash(yq:*),Bash(echo:*),Bash(printf:*),Bash(tee:*),Bash(date:*),Bash(test:*)"
+            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,Bash(make lint-markdown:*),Bash(make ensure:*),Bash(yarn run lint:*),Bash(yarn run format:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr diff:*),Bash(gh issue list:*),Bash(gh search:*),Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git rev-parse:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(ls:*),Bash(grep:*),Bash(find:*),Bash(rg:*),Bash(awk:*),Bash(sed:*),Bash(jq:*),Bash(yq:*),Bash(echo:*),Bash(printf:*),Bash(tee:*),Bash(date:*),Bash(test:*)"
       # The run's summary page is the detailed report the Slack post links to.
       # It holds the agent's per-link triage; the raw checker output is
       # attached as an artifact for anything the triage left out.
       - name: Publish report
-        if: always() && steps.detect.outputs.has_broken == 'true'
+        if: always()
         run: |
           if [ -s .broken-links-report.md ]; then
             cat .broken-links-report.md >> "$GITHUB_STEP_SUMMARY"
@@ -145,7 +180,7 @@ jobs:
             echo "The fix step wrote no report. The raw results are in the broken-links artifact." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Upload results
-        if: always() && steps.detect.outputs.has_broken == 'true'
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: broken-links
@@ -154,15 +189,135 @@ jobs:
             .broken-links-report.md
           include-hidden-files: true
           if-no-files-found: ignore
-      # Post the PR link to #registry-ops. `always()` keeps a failed run from
-      # going silent: if the fix step died (API error, timeout, lint it couldn't
-      # resolve), post the broken-link count and the run link; if the checker
-      # itself failed, say so.
+      # The handoff is untrusted data: publish re-checks all of it.
+      - name: Package the result
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+          BRANCH: fix/broken-links-${{ needs.check.outputs.date }}
+        run: |
+          set -euo pipefail
+          mkdir -p .handoff
+          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-after"
+          if ! cmp -s "$RUNNER_TEMP/status-before" "$RUNNER_TEMP/status-after"; then
+            echo "::error::the agent left uncommitted changes; they would be lost"
+            git status --short
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null \
+             && [ "$(git rev-list --count "$BASE..refs/heads/$BRANCH")" -gt 0 ]; then
+            git bundle create .handoff/branch.bundle "$BASE..refs/heads/$BRANCH"
+          elif [ -f .broken-links-pr.md ]; then
+            echo "::error::the agent wrote a PR description but made no commits on $BRANCH"
+            git branch --list
+            exit 1
+          fi
+          for f in .broken-links-pr.txt .broken-links-pr.md; do
+            if [ -f "$f" ]; then cp "$f" .handoff/; fi
+          done
+          ls -la .handoff
+      - name: Upload the result
+        uses: actions/upload-artifact@v7
+        with:
+          name: broken-links-handoff
+          path: .handoff/
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  # Also runs when check or fix failed, so a failed run still posts to Slack.
+  publish:
+    needs: [check, fix]
+    if: always() && (needs.check.result == 'failure' || needs.check.outputs.has_broken == 'true')
+    name: Open PR and notify (deterministic)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # Required for ESC OIDC auth
+    steps:
+      - name: Authenticate to Pulumi Cloud
+        id: pulumi-auth
+        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
+        with:
+          organization: pulumi
+          requested-token-type: urn:pulumi:token-type:access_token:organization
+          export-environment-variables: false
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
+        with:
+          pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
+      - uses: actions/checkout@v7
+        if: needs.fix.result == 'success'
+        with:
+          ref: ${{ needs.fix.outputs.base }}
+          persist-credentials: false
+      - name: Download the result
+        if: needs.fix.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: broken-links-handoff
+          path: .handoff
+      - name: Push branch and open PR
+        if: needs.fix.result == 'success'
+        env:
+          BOT_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          GH_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ needs.fix.outputs.base }}
+          DATE: ${{ needs.check.outputs.date }}
+          ALLOW: '^(themes/default/(content|static)|scripts/redirects)/|^scripts/link-checker/check-links\.js$'
+        run: |
+          set -euo pipefail
+          H=.handoff
+          BRANCH="fix/broken-links-$DATE"
+          PR_URL=""
+          if [ -f "$H/branch.bundle" ]; then
+            AUTH=$(printf 'x-access-token:%s' "$BOT_TOKEN" | base64 -w0)
+            echo "::add-mask::$AUTH"
+            GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
+            COMMIT_MESSAGE="Fix broken links found $DATE" \
+              ./scripts/ci/publish-agent-branch.sh "$H/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" \
+                "https://github.com/$REPO.git"
+            if [ -f "$H/.broken-links-pr.md" ]; then
+              cp "$H/.broken-links-pr.md" pr-body.md
+            else
+              echo "Automated broken-link fixes from the $DATE registry link check." > pr-body.md
+            fi
+            PR_URL=$(gh pr create --repo "$REPO" --base master --head "$BRANCH" \
+                       --title "Fix broken links found $DATE" --body-file pr-body.md)
+            echo "opened $PR_URL"
+          fi
+          # A summary that promises a PR nobody opened is
+          # dropped, so the Slack step posts its failure warning instead.
+          if [ -f "$H/.broken-links-pr.txt" ]; then
+            SUMMARY=$(head -c 3000 "$H/.broken-links-pr.txt")
+          elif [ -n "$PR_URL" ]; then
+            SUMMARY=":link: Fixed broken links — {PR_URL}"
+          else
+            SUMMARY=""
+          fi
+          if [ -z "$PR_URL" ] && [[ "$SUMMARY" == *"{PR_URL}"* ]]; then
+            echo "::warning::the summary refers to a PR, but none was opened"
+            SUMMARY=""
+          fi
+          if [ -n "$SUMMARY" ]; then
+            if [ -n "$PR_URL" ] && [[ "$SUMMARY" != *"{PR_URL}"* ]]; then
+              SUMMARY+=" — {PR_URL}"
+            fi
+            jq -rn --arg s "$SUMMARY" --arg u "$PR_URL" \
+              '$s | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("\\{PR_URL\\}"; $u)' > .broken-links-pr.txt
+          fi
+      # Post the PR link to #registry-ops. If the fix or publish step died
+      # (API error, timeout, lint it couldn't resolve, a refused branch), post
+      # the broken-link count and the run link; if the checker itself failed,
+      # say so.
       - name: Post to Slack
-        if: always() && (steps.detect.outputs.has_broken == 'true' || failure())
+        if: always()
         env:
           SLACK_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.SLACK_ACCESS_TOKEN }}
-          COUNT: ${{ steps.detect.outputs.count }}
+          COUNT: ${{ needs.check.outputs.count }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ -s .broken-links-pr.txt ]; then

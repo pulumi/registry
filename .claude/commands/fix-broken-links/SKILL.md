@@ -1,11 +1,13 @@
 ---
-description: Fix broken links reported by the weekly registry link checker. Reads .broken-links.json, triages each entry to a fix strategy (source edit, S3 redirect, exclusion, or upstream-owned/not actioned), and opens an auditable PR. Invoked by the check-links workflow; not user-invocable.
+description: Fix broken links reported by the weekly registry link checker. Reads .broken-links.json, triages each entry to a fix strategy (source edit, S3 redirect, exclusion, or upstream-owned/not actioned), commits the fixes to a local branch, and writes the PR description, report, and Slack summary for the workflow to publish. Invoked by the check-links workflow; not user-invocable.
 user-invocable: false
 ---
 
 # Fix Broken Links
 
-You are fixing the broken links found by the weekly link checker (`scripts/link-checker/check-links.js`, run against `https://www.pulumi.com/registry`). Work through every reported entry, pick the right strategy for each, and open one auditable PR. You fix what this repo owns and report the rest. You never file issues.
+You are fixing the broken links found by the weekly link checker (`scripts/link-checker/check-links.js`, run against `https://www.pulumi.com/registry`). Work through every reported entry, pick the right strategy for each, and commit the fixes for one auditable PR. You fix what this repo owns and report the rest. You never file issues.
+
+You have read-only GitHub access and no push credentials. Don't push or open PRs: the workflow's publish job does that from your local branch and the files described under "Output".
 
 The one question that drives most of the triage below is **who owns the page the link lives on**. Some package pages are maintained in this repo: you can fix them at source. Others are fetched verbatim from a provider repo at publish time: any edit here is overwritten on the next release, so a broken link there can only be fixed upstream. Which kind a page is depends on the page, not the package (see "Mapping a live URL back to its source").
 
@@ -50,7 +52,7 @@ Before triaging anything internal, check for this:
 
 1. Look at the `internal` list as a whole. Treat the run as throttled if most internal registry destinations are `HTTP_404` and they include well-known pages (a major provider's overview, `/registry/` itself), or if pages that 404 as a `destination` also appear as a working `source` elsewhere in the file.
 2. Spot-check two or three of those well-known destinations with `WebFetch`. If they load now, the crawl was throttled. If they still 404, the throttle may still be active; don't read that as proof they're broken.
-3. If the run was throttled, **action no internal link**: no edits, no redirects, no exclusions. External links are unaffected, so triage those as usual. Put one line at the top of the PR description, and in `.broken-links-pr.txt`, saying the crawl was rate-limited and internal results were skipped. If no external link needs a fix either, open no PR and just write that summary.
+3. If the run was throttled, **action no internal link**: no edits, no redirects, no exclusions. External links are unaffected, so triage those as usual. Put one line at the top of the PR description, and in `.broken-links-pr.txt`, saying the crawl was rate-limited and internal results were skipped. If no external link needs a fix either, make no branch and just write that summary.
 
 Only links you've confirmed broken proceed to triage below.
 
@@ -62,7 +64,7 @@ Earlier runs open their PRs from `fix/broken-links-<date>` branches; list the op
 
 Classify each confirmed-broken link as **actionable** (no open PR covers it) or **duplicate** (one does — capture the PR URL). Then:
 
-- **All duplicates**: do **not** create a branch or PR. Write a Slack summary to `.broken-links-pr.txt` saying so and listing each link with its existing PR, e.g. `:link: 5 broken links — all already tracked (no new PR): <url> → #12345, …`. Stop here.
+- **All duplicates**: do **not** create a branch or commits. Write a Slack summary to `.broken-links-pr.txt` saying so and listing each link with its existing PR, e.g. `:link: 5 broken links — all already tracked (no new PR): <url> → #12345, …`. Stop here.
 - **Some actionable, some duplicates:** action only the non-duplicates. **Omit duplicates from the fixes**, but list them in a short **Already tracked** section in the PR description (one line each, linking the existing PR).
 
 ## Mapping a live URL back to its source
@@ -126,25 +128,26 @@ How BLC matches a keyword: if the URL contains it as a literal substring, it's e
 ## Editing guardrails
 
 - **Never edit** a file that carries the `# WARNING: this file was fetched from` header, and never edit `themes/default/data/registry/packages/*.yaml` to fix a link. Those are generated.
-- **Never file, comment on, or edit issues or PRs** in any repository, this one included, other than opening your own fix PR.
-- `yarn run lint` (eslint + prettier over `scripts/`) and `make lint-markdown` must both pass before you open the PR. Run each exactly as written, as its own command, from the repo root (it's already the working directory). The workflow's tool grant matches commands by prefix, so another spelling of the same check, such as `npx eslint` or `node scripts/lint/lint-markdown.js`, is refused. Do not run `make build`: it needs every provider and 32 GB+ of RAM.
+- **Never file, comment on, or edit issues or PRs** in any repository, this one included.
+- Commit only under `themes/default/content/`, `themes/default/layouts/`, `themes/default/data/`, `themes/default/static/`, `scripts/redirects/`, and `scripts/link-checker/check-links.js`. The publish job discards a branch that touches any other path.
+- `yarn run lint` (eslint + prettier over `scripts/`) and `make lint-markdown` must both pass before you finish. Run each exactly as written, as its own command, from the repo root (it's already the working directory). The workflow's tool grant matches commands by prefix, so another spelling of the same check, such as `npx eslint` or `node scripts/lint/lint-markdown.js`, is refused. Do not run `make build`: it needs every provider and 32 GB+ of RAM.
 - Keep the PR to link fixes. Don't refactor the checker, the redirect files, or anything else you pass through.
 
 ## Output
 
 Whatever happens below, PR or no PR, first write `.broken-links-report.md` at the repo root. The workflow publishes it as the run's summary page, and every Slack post links to that page, so it is the only place a reader can see the per-link detail when no PR is opened. Use the same sections as the PR description (see "PR description contract" below): the links you fixed, if any, then **Upstream-owned pages**, **False positives / not actioned**, **Needs a human**, and **Already tracked**, each listing every link with its source page and one line of reasoning. Don't collapse it in `<details>`: the summary page is the report. Start it with a `# Broken links: <date>` heading and the one-line summary you write to `.broken-links-pr.txt`.
 
-If every confirmed-broken link is a duplicate (see deduplication above), skip all of the below: open no branch or PR, write the "all already tracked" Slack summary to `.broken-links-pr.txt`, and stop.
+If every confirmed-broken link is a duplicate (see deduplication above), skip all of the below: make no branch or commits, write the "all already tracked" Slack summary to `.broken-links-pr.txt`, and stop.
 
-If nothing is fixable in this repo (every confirmed-broken link is upstream-owned or needs a human), open no PR either. Write a summary to `.broken-links-pr.txt` that counts the upstream-owned links, grouped first-party and third-party with the package names, lists anything that needs a human, and gives the false-positive count, so the Slack post still says what happened.
+If nothing is fixable in this repo (every confirmed-broken link is upstream-owned or needs a human), make no branch either. Write a summary to `.broken-links-pr.txt` that counts the upstream-owned links, grouped first-party and third-party with the package names, lists anything that needs a human, and gives the false-positive count, so the Slack post still says what happened.
 
 Otherwise:
 
-1. Create a branch `fix/broken-links-<date>` (date from the workflow, e.g. `fix/broken-links-2026-09-14`).
-2. Make the fixes, grouping related changes into clear commits.
+1. Create a local branch `fix/broken-links-<date>` (date from the workflow, e.g. `fix/broken-links-2026-09-14`).
+2. Make the fixes, grouping related changes into clear commits. Leave nothing uncommitted: only commits on that branch are published.
 3. Run `yarn run lint` and `make lint-markdown`; fix anything they surface.
-4. Open a **ready** (non-draft) PR to `master` titled `Fix broken links found <date>`.
-5. Write the final PR URL plus a one-line summary to `.broken-links-pr.txt` for the workflow's Slack step, e.g.: `:link: Fixed 4 broken links — <PR URL> (2 source edits, 1 redirect, 1 exclusion; 6 upstream-owned, 5 false positives)`
+4. Write the PR description (see the contract below) to `.broken-links-pr.md`. The workflow opens it as a **ready** (non-draft) PR to `master` titled `Fix broken links found <date>`.
+5. Write a one-line summary to `.broken-links-pr.txt` for the workflow's Slack step, with the literal placeholder `{PR_URL}` where the PR link goes, e.g.: `:link: Fixed 4 broken links — {PR_URL} (2 source edits, 1 redirect, 1 exclusion; 6 upstream-owned, 5 false positives)`
 
 ## PR description contract (auditability)
 

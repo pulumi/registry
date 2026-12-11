@@ -775,6 +775,71 @@ class VerifyPackageYamlTests(unittest.TestCase):
         self.assertNotIn("/commit/", sheet)
 
 
+class PulumiPublisherTests(unittest.TestCase):
+    NAMES = {"Pulumi": "pulumi", "lbrlabs": "lbrlabs"}
+
+    def _verify_yaml(self, data: dict[str, Any], community: list[str]) -> Manifest:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            listed = root / package_list.PATH
+            listed.parent.mkdir(parents=True)
+            listed.write_text(json.dumps({"include": [{"repoSlug": r, "schemaFile": "s.json"} for r in community]}))
+            yaml_path = VerifyPackageYamlTests()._tree(root, str(data["name"]), data)
+            with patch.object(verify_entry, "_load_publisher_names", return_value=self.NAMES):
+                return verify_entry.verify_package_yaml(yaml_path, root)
+
+    def test_community_package_publishing_as_pulumi_blocks(self) -> None:
+        manifest = self._verify_yaml({"name": "harness", "publisher": "Pulumi", "version": "1.0.0",
+                                      "repo_url": "https://github.com/lbrlabs/pulumi-harness"},
+                                     community=["lbrlabs/pulumi-harness"])
+        self.assertFalse(manifest.green)
+        self.assertIn("pulumi/pulumi/harness", manifest.error)
+
+    def test_publisher_is_matched_through_its_slug(self) -> None:
+        self.assertTrue(verify_entry._publishes_as_pulumi("Pulumi Corp", {"Pulumi Corp": "pulumi"}))
+        self.assertTrue(verify_entry._publishes_as_pulumi("pulumi", {}))
+        self.assertFalse(verify_entry._publishes_as_pulumi("lbrlabs", self.NAMES))
+        self.assertFalse(verify_entry._publishes_as_pulumi("", self.NAMES))
+
+    def test_repo_url_spellings_match_the_package_list(self) -> None:
+        manifest = self._verify_yaml({"name": "harness", "publisher": "Pulumi", "version": "1.0.0",
+                                      "repo_url": "https://github.com/LBRLabs/pulumi-harness.git/"},
+                                     community=["lbrlabs/pulumi-harness"])
+        self.assertFalse(manifest.green)
+
+    def test_github_slug_parses_urls_not_strings(self) -> None:
+        slug = verify_entry._github_slug
+        for url in ("https://github.com/LBRLabs/pulumi-harness", "https://github.com/lbrlabs/pulumi-harness.git/",
+                    "http://www.github.com/lbrlabs/pulumi-harness/tree/main?tab=readme",
+                    "github.com/lbrlabs/pulumi-harness"):
+            self.assertEqual(slug(url), "lbrlabs/pulumi-harness", url)
+        for url in ("https://gitlab.com/lbrlabs/pulumi-harness", "https://github.com.evil.example/lbrlabs/pulumi-harness",
+                    "https://github.com/lbrlabs", ""):
+            self.assertIsNone(slug(url), url)
+
+    def test_first_party_package_may_publish_as_pulumi(self) -> None:
+        manifest = self._verify_yaml({"name": "harness", "publisher": "Pulumi", "version": "1.0.0",
+                                      "repo_url": "https://github.com/pulumi/pulumi-harness"},
+                                     community=["lbrlabs/pulumi-harness"])
+        self.assertTrue(manifest.green)
+
+    def test_pulumi_bridged_upstream_provider_may_publish_as_pulumi(self) -> None:
+        manifest = self._verify_yaml({"name": "stripe", "publisher": "Pulumi", "version": "0.4.0",
+                                      "repo_url": "https://github.com/stripe/terraform-provider-stripe"},
+                                     community=["lbrlabs/pulumi-harness"])
+        self.assertTrue(manifest.green)
+
+    def test_new_submission_publishing_as_pulumi_blocks(self) -> None:
+        schema = json.dumps({"name": "harness", "publisher": "Pulumi"}).encode()
+        with patch.object(github_api, "latest_release_tag", lambda slug: "v1.0.0"), \
+             patch.object(github_api, "commit_sha_for_tag", lambda slug, tag: "a" * 40), \
+             patch.object(github_api, "raw_file", lambda slug, sha, path: schema), \
+             patch.object(verify_entry, "_load_publisher_names", return_value=self.NAMES):
+            manifest = verify_entry.verify(Entry("lbrlabs/pulumi-harness", "s.json"))
+        self.assertFalse(manifest.green)
+        self.assertIn("pulumi/pulumi/harness", manifest.error)
+
+
 class ChangedPackageYamlTests(unittest.TestCase):
     def _changed(self, paths: list[str]) -> list[Path]:
         completed = type("R", (), {"stdout": "\n".join(paths)})()

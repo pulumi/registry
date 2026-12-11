@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -23,6 +24,39 @@ def _load_publisher_names() -> dict[str, str]:
 
 def _publisher_known(publisher: str, names: dict[str, str]) -> bool:
     return not publisher or publisher in names
+
+
+PULUMI_PUBLISHER_SLUG = "pulumi"
+
+
+def _publishes_as_pulumi(publisher: str, names: dict[str, str]) -> bool:
+    return bool(publisher) and names.get(publisher, publisher).strip().lower() == PULUMI_PUBLISHER_SLUG
+
+
+GITHUB_HOSTS = ("github.com", "www.github.com")
+
+
+def _github_slug(repo_url: str) -> str | None:
+    text = repo_url.strip()
+    parts = urlsplit(text if "://" in text else f"https://{text}")
+    segments = [s for s in parts.path.split("/") if s]
+    if parts.hostname not in GITHUB_HOSTS or len(segments) < 2:
+        return None
+    return f"{segments[0]}/{segments[1].removesuffix('.git')}".lower()
+
+
+def _community_repos(repo_root: Path) -> set[str]:
+    try:
+        document = json.loads((repo_root / package_list.PATH).read_text())
+    except (OSError, json.JSONDecodeError):
+        return set()
+    return {e["repoSlug"].strip().lower() for e in package_list.entries(document) if e.get("repoSlug")}
+
+
+def _pulumi_publisher_refused(name: str, publisher: str) -> str:
+    return (f"`{name}` is a community package, but its schema declares `publisher: {publisher}`, which publishes "
+            f"it to `pulumi/pulumi/{name}`. That namespace is reserved for packages Pulumi authors: the CLI "
+            f"resolves a bare `{name}` there. Set `publisher` in the schema to the package's own publisher.")
 
 
 def _schema_version_matches(schema_version: str, tag: str) -> bool:
@@ -68,7 +102,10 @@ def verify(entry: Entry) -> Manifest:
     schema = json.loads(schema_bytes)
     name = provider_name(entry.repoSlug, schema)
     publisher = str(schema.get("publisher", "")).strip()
-    publisher_known = _publisher_known(publisher, _load_publisher_names())
+    publisher_names = _load_publisher_names()
+    if _publishes_as_pulumi(publisher, publisher_names):
+        return _unverifiable(entry, _pulumi_publisher_refused(name, publisher))
+    publisher_known = _publisher_known(publisher, publisher_names)
     schema_version = str(schema.get("version", "")).strip()
     schema_version_matches = _schema_version_matches(schema_version, tag)
 
@@ -157,7 +194,11 @@ def verify_package_yaml(yaml_path: Path, repo_root: Path) -> Manifest:
     if data.get("deprecated"):
         return _delisted(name, str(yaml_path), version)
 
-    publisher_known = _publisher_known(publisher, _load_publisher_names())
+    publisher_names = _load_publisher_names()
+    repo = _github_slug(str(data.get("repo_url") or ""))
+    if _publishes_as_pulumi(publisher, publisher_names) and repo in _community_repos(repo_root):
+        return _unverifiable_package(name, str(yaml_path), _pulumi_publisher_refused(name, publisher))
+    publisher_known = _publisher_known(publisher, publisher_names)
 
     index_path = repo_root / "themes/default/content/registry/packages" / name / "_index.md"
     try:

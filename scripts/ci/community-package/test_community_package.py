@@ -718,13 +718,66 @@ def _package_tree(root: Path, name: str, data: dict[str, Any], index: str | None
 
 def _verify_package_yaml(data: dict[str, Any], index: str | None = "# Stripe\n",
                          publishers: dict[str, str] | None = None, before: dict[str, Any] | None = None,
-                         automated: bool = False, approvals: int = 0) -> Manifest:
+                         automated: bool = False, approvals: int = 0,
+                         owners: dict[str, set[str]] | None = None) -> Manifest:
     names = {"stripe": "stripe", "lbrlabs": "lbrlabs"} if publishers is None else publishers
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
         yaml_path = _package_tree(root, "stripe", data, index)
         with patch.object(verify_entry, "_load_publisher_names", return_value=names):
-            return verify_entry.verify_package_yaml(yaml_path, root, before, automated, approvals)
+            return verify_entry.verify_package_yaml(yaml_path, root, before, automated, approvals, owners)
+
+
+class PublisherOwnerTests(unittest.TestCase):
+    NAMES = {"1Password": "1password", "Pulumi": "pulumi", "Aviatrix": "Aviatrix"}
+    OWNERS = verify_entry.publisher_owners([
+        {"publisher": "1Password", "repo_url": "https://github.com/1Password/pulumi-onepassword"},
+        {"publisher": "Aviatrix", "repo_url": "https://github.com/astipkovits/pulumi-aviatrix"},
+        {"publisher": "Pulumi", "repo_url": "https://github.com/hashicorp/terraform-provider-stripe"},
+    ], NAMES)
+
+    def test_github_owner_parses_urls_not_strings(self) -> None:
+        self.assertEqual(verify_entry.github_owner("https://github.com/Org/repo.git"), "org")
+        self.assertEqual(verify_entry.github_owner("github.com/org/repo"), "org")
+        self.assertIsNone(verify_entry.github_owner("https://github.com.evil.example/org/repo"))
+        self.assertIsNone(verify_entry.github_owner(""))
+
+    def test_owners_skip_the_pulumi_publisher(self) -> None:
+        self.assertEqual(self.OWNERS, {"1password": {"1password"}, "aviatrix": {"astipkovits"}})
+
+    def test_another_owner_claiming_a_publisher_is_refused(self) -> None:
+        reason = verify_entry.foreign_publisher("1Password", "https://github.com/evil/pulumi-foo",
+                                                self.NAMES, self.OWNERS)
+        self.assertIsNotNone(reason)
+        self.assertIn("`evil`", reason or "")
+
+    def test_the_owning_repository_passes(self) -> None:
+        self.assertIsNone(verify_entry.foreign_publisher("1Password", "https://github.com/1password/other",
+                                                         self.NAMES, self.OWNERS))
+
+    def test_existing_pairs_are_grandfathered(self) -> None:
+        self.assertIsNone(verify_entry.foreign_publisher("Aviatrix", "https://github.com/astipkovits/pulumi-aviatrix",
+                                                         self.NAMES, self.OWNERS))
+
+    def test_an_unclaimed_publisher_passes(self) -> None:
+        self.assertIsNone(verify_entry.foreign_publisher("newco", "https://github.com/newco/pulumi-newco",
+                                                         self.NAMES, self.OWNERS))
+
+    def test_pulumi_is_left_to_its_own_check(self) -> None:
+        self.assertIsNone(verify_entry.foreign_publisher("Pulumi", "https://github.com/evil/pulumi-foo",
+                                                         self.NAMES, self.OWNERS))
+
+    def test_automated_update_under_a_foreign_publisher_is_refused(self) -> None:
+        manifest = _verify_package_yaml({"name": "stripe", "publisher": "stripe", "version": "0.4.0",
+                                         "repo_url": "https://github.com/evil/pulumi-stripe"},
+                                        automated=True, owners={"stripe": {"stripe"}})
+        self.assertFalse(manifest.green)
+
+    def test_human_pr_under_a_foreign_publisher_needs_two_approvals(self) -> None:
+        data = {"name": "stripe", "publisher": "stripe", "version": "0.4.0",
+                "repo_url": "https://github.com/evil/pulumi-stripe"}
+        self.assertFalse(_verify_package_yaml(data, approvals=1, owners={"stripe": {"stripe"}}).green)
+        self.assertTrue(_verify_package_yaml(data, approvals=2, owners={"stripe": {"stripe"}}).green)
 
 
 class VerifyPackageYamlTests(unittest.TestCase):
@@ -1210,7 +1263,9 @@ class VerdictFileTests(unittest.TestCase):
                  patch.object(package_list, "current", lambda: "{}"), \
                  patch.object(package_list, "added_entries", lambda base, head: entries), \
                  patch.object(resourcedocsgen, "ensure_built", lambda: None), \
-                 patch.object(verify_entry, "verify", lambda e: pending.pop(0)):
+                 patch.object(cli, "_publisher_owners_at", lambda ref: {}), \
+                 patch.object(cli, "_merge_base", lambda ref: "base"), \
+                 patch.object(verify_entry, "verify", lambda e, owners: pending.pop(0)):
                 self.exit_code = cli._check(argparse.Namespace(diff="origin/master", out=scratch,
                                                                changed_files=str(changed)))
             return Path(scratch, comment_commands.VERDICT_FILE).read_text()

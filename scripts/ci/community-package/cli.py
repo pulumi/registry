@@ -93,9 +93,10 @@ def _check(args: argparse.Namespace) -> int:
         _write_verdict(out, "nothing")
         return 0
     resourcedocsgen.ensure_built()
+    owners = _publisher_owners_at(_merge_base(args.diff))
     manifests = []
     for index, entry in enumerate(entries):
-        manifest = verify_entry.verify(entry)
+        manifest = verify_entry.verify(entry, owners)
         _write_sheet(out, f"{index:03d}.factsheet.md", fact_sheet.render(manifest))
         manifests.append(manifest)
     _write_verdict(out, verdict_for(manifests))
@@ -164,6 +165,31 @@ def _merge_base(base_ref: str) -> str:
                           capture_output=True, text=True, check=True).stdout.strip()
 
 
+def _package_yamls_at(commit: str) -> list[dict[str, Any]]:
+    listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", commit, "--", str(PACKAGE_YAML_DIR)],
+                            capture_output=True, text=True, check=True).stdout.split()
+    paths = [p for p in listed if p.endswith(".yaml")]
+    if not paths:
+        return []
+    batch = subprocess.run(["git", "cat-file", "--batch"], input="".join(f"{commit}:{p}\n" for p in paths).encode(),
+                           capture_output=True, check=True).stdout
+    packages = []
+    offset = 0
+    for _ in paths:
+        header_end = batch.index(b"\n", offset)
+        size = int(batch[offset:header_end].split()[2])
+        body = batch[header_end + 1:header_end + 1 + size]
+        offset = header_end + 1 + size + 1
+        loaded = yaml.safe_load(body)
+        if isinstance(loaded, dict):
+            packages.append(loaded)
+    return packages
+
+
+def _publisher_owners_at(commit: str) -> dict[str, set[str]]:
+    return verify_entry.publisher_owners(_package_yamls_at(commit), verify_entry._load_publisher_names())
+
+
 def _yaml_at(commit: str, path: Path) -> dict[str, Any] | None:
     shown = subprocess.run(["git", "show", f"{commit}:{path}"], capture_output=True, text=True)
     if shown.returncode != 0:
@@ -204,10 +230,11 @@ def run_check_publish(args: argparse.Namespace) -> int:
 
     repo_root = Path.cwd()
     merge_base = _merge_base(args.diff)
+    owners = _publisher_owners_at(merge_base)
     failed = False
     for index, yaml_path in enumerate(sorted(changed)):
         before = _yaml_at(merge_base, yaml_path)
-        manifest = verify_entry.verify_package_yaml(yaml_path, repo_root, before, automated, approvals)
+        manifest = verify_entry.verify_package_yaml(yaml_path, repo_root, before, automated, approvals, owners)
         if manifest.delisted:
             print(f"{manifest.providerName} is delisted; nothing to check")
             continue

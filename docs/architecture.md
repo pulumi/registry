@@ -129,7 +129,7 @@ The event's `client_payload` carries:
 - `schema-url`: the schema's URL in the pipeline's storage.
 - `index-url`: the Overview page's URL in the same storage.
 
-The version isn't part of the payload. [`publish-provider-update.yml`](../.github/workflows/publish-provider-update.yml) downloads the schema, reads the version from it, and checks that the schema's publisher is listed in [`publisher-names.json`](../tools/resourcedocsgen/pkg/publishers/publisher-names.json). It then runs `resourcedocsgen metadata from-urls`, which applies the same schema checks as the Pulumi providers path and writes a metadata file that points at those URLs, so they have to stay available after the pull request merges. The workflow then opens an [update pull request](#update-pull-requests).
+The version isn't part of the payload. [`publish-provider-update.yml`](../.github/workflows/publish-provider-update.yml) downloads the schema, reads the version from it, and checks that the schema's publisher is listed in [`publisher-names.json`](../tools/resourcedocsgen/pkg/publishers/publisher-names.json). It then runs `resourcedocsgen metadata from-urls`, which applies the same schema checks as the Pulumi providers path and writes a metadata file that points at those URLs, so they have to stay available after the pull request merges. The workflow then opens an [update pull request](#update-pull-requests). When an upstream provider moves to a new namespace, the next update changes the package's `publisher` or `repo_url`, and the [identity check](#update-pull-requests) refuses it until a maintainer makes that change by hand.
 
 ### Partner and community packages
 
@@ -163,6 +163,8 @@ Packages that don't notify the registry themselves are picked up by checking the
 All three paths open their pull requests with the same composite action, [`.github/actions/new-provider-version-pr`](../.github/actions/new-provider-version-pr/action.yml). Each pull request is authored by `pulumi-bot` on a branch named `<package>/publish-metadata`, so a package has at most one open update pull request at a time.
 
 The action turns on squash auto-merge when it creates the pull request, and [`auto-approve-for-auto-merge.yml`](../.github/workflows/auto-approve-for-auto-merge.yml) approves pull requests from `pulumi-bot`. The pull request then merges on its own once the `Sentinel` status passes. [`pull-request.yml`](../.github/workflows/pull-request.yml) reports that status only after every required job succeeds, including linting, the Go and infrastructure tests, a full preview build of the site, and a check that every package's metadata can be turned into a Registry API publish request. An update that would break the build stays open for a maintainer to look at.
+
+The `check-publish` job also refuses an update pull request that changes an existing package's `publisher` or `repo_url`. Every path regenerates those fields from the upstream schema, so without this check one repository whose schema names another package would overwrite that package's metadata. An update may only move a package to a new version. When a package really moves, a maintainer changes `publisher` and `repo_url` in a pull request of their own first, and the next update applies cleanly.
 
 No pull request is opened for a delisted package, one whose YAML has `deprecated: true`. A delisted package shouldn't receive updates, so `resourcedocsgen metadata` leaves its files unchanged and posts a warning on the workflow run instead of failing it.
 

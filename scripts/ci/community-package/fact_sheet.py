@@ -108,6 +108,11 @@ def render(manifest: Manifest) -> str:
                       "so the two do not split. Without the entry the schema fetch from the registry backend "
                       "fails and falls back to VCS."]
 
+    if manifest.identityChanges:
+        lines += ["", "**Identity** ⚠️ this PR changes who stands behind the package. Confirm the package "
+                      "really moved before approving:", ""]
+        lines += [f"- {change}" for change in manifest.identityChanges]
+
     if not manifest.schemaVersionMatches:
         lines += ["", f"**Schema version** ❌ `{manifest.schemaFile}` declares version "
                       f"`{manifest.schemaVersion}`, but the release is `{manifest.version.tag}`. The registry "

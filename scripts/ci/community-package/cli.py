@@ -8,6 +8,9 @@ import subprocess
 import sys
 import traceback
 from pathlib import Path
+from typing import Any
+
+import yaml
 
 import comment_commands
 import fact_sheet
@@ -149,17 +152,40 @@ def _changed_package_yamls(base_ref: str) -> list[Path]:
             if f.endswith(".yaml") and Path(f).parent == PACKAGE_YAML_DIR]
 
 
+AUTOMATION_ACCOUNTS = {"pulumi-bot"}
+
+
+def is_automated(author: str) -> bool:
+    return not author or author in AUTOMATION_ACCOUNTS or author.endswith("[bot]")
+
+
+def _merge_base(base_ref: str) -> str:
+    return subprocess.run(["git", "merge-base", base_ref, "HEAD"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
+def _yaml_at(commit: str, path: Path) -> dict[str, Any] | None:
+    shown = subprocess.run(["git", "show", f"{commit}:{path}"], capture_output=True, text=True)
+    if shown.returncode != 0:
+        return None
+    loaded = yaml.safe_load(shown.stdout)
+    return loaded if isinstance(loaded, dict) else {}
+
+
 def run_check_publish(args: argparse.Namespace) -> int:
     out = Path(args.out)
+    automated = is_automated(args.author)
     changed = _changed_package_yamls(args.diff)
     if not changed:
         print("no package YAML changed in this PR")
         return 0
 
     repo_root = Path.cwd()
+    merge_base = _merge_base(args.diff)
     failed = False
     for index, yaml_path in enumerate(sorted(changed)):
-        manifest = verify_entry.verify_package_yaml(yaml_path, repo_root)
+        before = _yaml_at(merge_base, yaml_path)
+        manifest = verify_entry.verify_package_yaml(yaml_path, repo_root, before, automated)
         if manifest.delisted:
             print(f"{manifest.providerName} is delisted; nothing to check")
             continue
@@ -187,6 +213,7 @@ def main(argv: list[str]) -> int:
 
     check_publish = sub.add_parser("check-publish")
     check_publish.add_argument("--diff", metavar="BASEREF", required=True)
+    check_publish.add_argument("--author", default="", help="Login of the PR's author")
     check_publish.add_argument("--out", default=".")
     check_publish.set_defaults(run=run_check_publish)
 

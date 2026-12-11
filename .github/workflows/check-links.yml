@@ -48,8 +48,6 @@ jobs:
       # happens in the publish job.
       - name: Run make check_links
         run: make check_links
-      # On a clean run the fix and publish jobs are skipped entirely, so quiet
-      # weeks cost no API spend and post nothing.
       - name: Detect broken links
         id: detect
         run: |

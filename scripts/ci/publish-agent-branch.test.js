@@ -1,4 +1,3 @@
-// Tests for scripts/ci/publish-agent-branch.sh against throwaway local repos.
 // Run with `make test-publish-agent-branch`.
 
 const { test } = require("node:test");

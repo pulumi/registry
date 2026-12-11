@@ -56,6 +56,11 @@ test-theme:
 test-preview-comment:
 	./scripts/ci/test-preview-comment.sh
 
+# Covers the checks the check-links workflow applies before pushing the agent's branch.
+.PHONY: test-publish-agent-branch
+test-publish-agent-branch:
+	node --test scripts/ci/publish-agent-branch.test.js
+
 .PHONY: build
 build: build-assets
 	node scripts/apply-fixes.js

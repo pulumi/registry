@@ -107,7 +107,9 @@ jobs:
           path: .
       - name: Record base commit
         id: base
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-before"
       # Hand the broken-link list to the Claude Code action, which follows the
       # fix-broken-links skill: triage each link, commit fixes for what this
       # repo owns to a local branch, list upstream-owned breakage, and write
@@ -141,8 +143,7 @@ jobs:
                links:
             4. Create a local branch `fix/broken-links-${{ needs.check.outputs.date }}`
                and commit every fix to it. Only changes under
-               `themes/default/content/`, `themes/default/layouts/`,
-               `themes/default/data/`, `themes/default/static/`,
+               `themes/default/content/`, `themes/default/static/`,
                `scripts/redirects/` and `scripts/link-checker/check-links.js`
                are accepted; a branch touching anything else is discarded.
             5. Triage and fix each broken link using the strategies in the skill
@@ -196,9 +197,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .handoff
+          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-after"
+          if ! cmp -s "$RUNNER_TEMP/status-before" "$RUNNER_TEMP/status-after"; then
+            echo "::error::the agent left uncommitted changes; they would be lost"
+            git status --short
+            exit 1
+          fi
           if git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null \
              && [ "$(git rev-list --count "$BASE..refs/heads/$BRANCH")" -gt 0 ]; then
             git bundle create .handoff/branch.bundle "$BASE..refs/heads/$BRANCH"
+          elif [ -f .broken-links-pr.md ]; then
+            echo "::error::the agent wrote a PR description but made no commits on $BRANCH"
+            git branch --list
+            exit 1
           fi
           for f in .broken-links-pr.txt .broken-links-pr.md; do
             if [ -f "$f" ]; then cp "$f" .handoff/; fi
@@ -254,7 +265,7 @@ jobs:
           REPO: ${{ github.repository }}
           BASE: ${{ needs.fix.outputs.base }}
           DATE: ${{ needs.check.outputs.date }}
-          ALLOW: '^(themes/default/(content|layouts|data|static)|scripts/redirects)/|^scripts/link-checker/check-links\.js$'
+          ALLOW: '^(themes/default/(content|static)|scripts/redirects)/|^scripts/link-checker/check-links\.js$'
         run: |
           set -euo pipefail
           H=.handoff
@@ -266,6 +277,7 @@ jobs:
             GIT_CONFIG_COUNT=1 \
             GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
             GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
+            COMMIT_MESSAGE="Fix broken links found $DATE" \
               ./scripts/ci/publish-agent-branch.sh "$H/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" \
                 "https://github.com/$REPO.git"
             if [ -f "$H/.broken-links-pr.md" ]; then
@@ -277,8 +289,8 @@ jobs:
                        --title "Fix broken links found $DATE" --body-file pr-body.md)
             echo "opened $PR_URL"
           fi
-          # Slack text: the agent's summary, with the PR link filled in and
-          # any broadcast mentions (<!channel>, <!here>, ...) removed.
+          # A summary that promises a PR nobody opened is
+          # dropped, so the Slack step posts its failure warning instead.
           if [ -f "$H/.broken-links-pr.txt" ]; then
             SUMMARY=$(head -c 3000 "$H/.broken-links-pr.txt")
           elif [ -n "$PR_URL" ]; then
@@ -286,12 +298,16 @@ jobs:
           else
             SUMMARY=""
           fi
+          if [ -z "$PR_URL" ] && [[ "$SUMMARY" == *"{PR_URL}"* ]]; then
+            echo "::warning::the summary refers to a PR, but none was opened"
+            SUMMARY=""
+          fi
           if [ -n "$SUMMARY" ]; then
             if [ -n "$PR_URL" ] && [[ "$SUMMARY" != *"{PR_URL}"* ]]; then
               SUMMARY+=" — {PR_URL}"
             fi
             jq -rn --arg s "$SUMMARY" --arg u "$PR_URL" \
-              '$s | gsub("<![^>]*>"; "") | gsub("\\{PR_URL\\}"; $u)' > .broken-links-pr.txt
+              '$s | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("\\{PR_URL\\}"; $u)' > .broken-links-pr.txt
           fi
       # Post the PR link to #registry-ops. If the fix or publish step died
       # (API error, timeout, lint it couldn't resolve, a refused branch), post

@@ -37,7 +37,7 @@ lint-resourcedocsgen:
 	cd tools/resourcedocsgen/ && golangci-lint run --config ../../.golangci.yml
 
 .PHONY: test
-test: test-infra test-preview-comment test-theme
+test: test-infra test-preview-comment test-publish-agent-branch test-theme
 	cd ./tools/resourcedocsgen && go test ./...
 
 .PHONY: test-infra

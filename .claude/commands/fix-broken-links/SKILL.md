@@ -94,7 +94,8 @@ Apply the first row that matches.
 | Situation | Strategy | Mechanism |
 |---|---|---|
 | Internal `destination` is a retired registry path with a clear successor (renamed API-docs module, `how-to-guides` page that moved to `/dev/examples/`, deleted sub-page with an obvious parent) | **S3 redirect** | Add a line to the topic-appropriate file in `scripts/redirects/` |
-| Broken link on a page **maintained in this repo** (see step 4 of the mapping above), or in a layout or data file | **Edit at source** | Fix it in place |
+| Broken link on a page **maintained in this repo** (see step 4 of the mapping above) | **Edit at source** | Fix it in place |
+| Broken link in a layout (`themes/default/layouts/`) or data file (`themes/default/data/`) | **Needs a human** | List it under **Needs a human** with the file and the broken URL; the workflow won't publish edits there |
 | Broken link on an **upstream-owned** page | **Upstream-owned / not actioned** | Record it in the PR description's **Upstream-owned pages** section. No edit, no issue |
 | Dead / transient / bot-protected **external** link that recurs | **Exclusion list** | Add the URL to `getDefaultExcludedKeywords()` in `check-links.js` with an inline `//` comment naming the reason + package |
 | Redirect **loop** or a redirect line pointing at a dead target | **Repair** | Fix or remove the stale line in `scripts/redirects/` |
@@ -129,7 +130,7 @@ How BLC matches a keyword: if the URL contains it as a literal substring, it's e
 
 - **Never edit** a file that carries the `# WARNING: this file was fetched from` header, and never edit `themes/default/data/registry/packages/*.yaml` to fix a link. Those are generated.
 - **Never file, comment on, or edit issues or PRs** in any repository, this one included.
-- Commit only under `themes/default/content/`, `themes/default/layouts/`, `themes/default/data/`, `themes/default/static/`, `scripts/redirects/`, and `scripts/link-checker/check-links.js`. The publish job discards a branch that touches any other path.
+- Commit only under `themes/default/content/`, `themes/default/static/`, `scripts/redirects/`, and `scripts/link-checker/check-links.js`. The publish job discards a branch that touches any other path.
 - `yarn run lint` (eslint + prettier over `scripts/`) and `make lint-markdown` must both pass before you finish. Run each exactly as written, as its own command, from the repo root (it's already the working directory). The workflow's tool grant matches commands by prefix, so another spelling of the same check, such as `npx eslint` or `node scripts/lint/lint-markdown.js`, is refused. Do not run `make build`: it needs every provider and 32 GB+ of RAM.
 - Keep the PR to link fixes. Don't refactor the checker, the redirect files, or anything else you pass through.
 

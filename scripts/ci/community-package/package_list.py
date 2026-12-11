@@ -18,15 +18,15 @@ def files_outside_allowlist(changed: list[str]) -> list[str]:
     return [f for f in changed if f and f not in allowed]
 
 
-def _entries(document: Any) -> list[dict[str, str]]:
+def entries(document: Any) -> list[dict[str, str]]:
     if isinstance(document, dict):
         return document.get("include") or document.get("packages") or []
     return list(document)
 
 
 def added_entries(before: str, after: str) -> list[Entry]:
-    old = _entries(json.loads(before))
-    new = _entries(json.loads(after))
+    old = entries(json.loads(before))
+    new = entries(json.loads(after))
     return [Entry(e["repoSlug"], e["schemaFile"]) for e in new if e not in old]
 
 

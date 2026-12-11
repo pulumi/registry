@@ -7,3 +7,6 @@
 
 # Changes to this file itself require sign-off
 CODEOWNERS @pulumi/cloud-platform
+
+/community-packages/package-list.json @pulumi/cloud-platform
+/tools/resourcedocsgen/pkg/publishers/publisher-names.json @pulumi/cloud-platform

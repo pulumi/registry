@@ -35,7 +35,7 @@ runs:
         pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
 
     - name: Install Node
-      uses: actions/setup-node@v6
+      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
       with:
         node-version: "24.22.1"
         cache: 'yarn'
@@ -47,14 +47,14 @@ runs:
           themes/default/theme/stencil/yarn.lock
 
     - name: Install Go
-      uses: actions/setup-go@v6
+      uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
       id: setup-go
       with:
         go-version-file: tools/resourcedocsgen/go.mod
         cache-dependency-path: tools/resourcedocsgen/go.sum
 
     - name: Install Hugo
-      uses: peaceiris/actions-hugo@v3
+      uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
       with:
         hugo-version: "0.169.0"
         extended: true
@@ -74,7 +74,7 @@ runs:
         python3 scripts/ci/community-package/cli.py preview --pr "$PR"
 
     - name: Validate JSON file syntax
-      uses: limitusus/json-syntax-check@v2
+      uses: limitusus/json-syntax-check@77d5756026b93886eaa3dc6ca1c4b17dd19dc703 # v2.0.2
       with:
         pattern: "community-packages/package-list.json"
 
@@ -82,7 +82,7 @@ runs:
       uses: ./.github/actions/yarn-install
 
     - name: Configure AWS credentials
-      uses: aws-actions/configure-aws-credentials@v6
+      uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
       with:
         aws-region: us-west-2
         role-to-assume: arn:aws:iam::571684982431:role/ContinuousDelivery
@@ -103,7 +103,7 @@ runs:
       run: git config --global url."https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools".insteadOf "https://github.com/pulumi/registry-mirror-tools"
 
     - name: Cache provider schemas and generated docs
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           .cache/schemas
@@ -118,7 +118,7 @@ runs:
       run: echo "hash=$(grep 'REGISTRY_MIRROR_TOOLS_COMMIT=' scripts/generate-versioned-docs.sh | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
 
     - name: Cache registry-mirror-discover binary
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: bin/registry-mirror-discover
         key: registry-mirror-discover-${{ steps.mirror-version.outputs.hash }}-go${{ steps.setup-go.outputs.go-version }}

@@ -34,7 +34,7 @@ jobs:
     steps:
       - name: Check user permission
         id: check_permission
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             let actor;
@@ -95,7 +95,7 @@ jobs:
 
       - name: Checkout repository
         if: steps.fork.outputs.allowed == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
 
@@ -112,7 +112,7 @@ jobs:
 
       - name: Run Claude Code
         if: steps.fork.outputs.allowed == 'true'
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # With github_token set, the action needs no OIDC token, so the job holds no id-token permission.

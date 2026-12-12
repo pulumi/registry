@@ -71,3 +71,4 @@ class Manifest:
     delisted: bool = False
     schemaVersion: str = ""
     schemaVersionMatches: bool = True
+    identityChanges: list[str] = field(default_factory=list)

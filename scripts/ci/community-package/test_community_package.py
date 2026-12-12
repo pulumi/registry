@@ -704,26 +704,31 @@ class CheckStepOrderTests(unittest.TestCase):
         self.assertLess(gate, package)
 
 
-class VerifyPackageYamlTests(unittest.TestCase):
-    def _tree(self, root: Path, name: str, data: dict[str, Any], index: str | None = "# Stripe\n") -> Path:
-        yaml_dir = root / "themes/default/data/registry/packages"
-        yaml_dir.mkdir(parents=True, exist_ok=True)
-        yaml_path = yaml_dir / f"{name}.yaml"
-        yaml_path.write_text(json.dumps(data))
-        if index is not None:
-            index_dir = root / "themes/default/content/registry/packages" / name
-            index_dir.mkdir(parents=True, exist_ok=True)
-            (index_dir / "_index.md").write_text(index)
-        return yaml_path
+def _package_tree(root: Path, name: str, data: dict[str, Any], index: str | None = "# Stripe\n") -> Path:
+    yaml_dir = root / "themes/default/data/registry/packages"
+    yaml_dir.mkdir(parents=True, exist_ok=True)
+    yaml_path = yaml_dir / f"{name}.yaml"
+    yaml_path.write_text(json.dumps(data))
+    if index is not None:
+        index_dir = root / "themes/default/content/registry/packages" / name
+        index_dir.mkdir(parents=True, exist_ok=True)
+        (index_dir / "_index.md").write_text(index)
+    return yaml_path
 
-    def _verify(self, data: dict[str, Any], index: str | None = "# Stripe\n",
-                publishers: dict[str, str] | None = None) -> Manifest:
-        names = {"stripe": "stripe"} if publishers is None else publishers
-        with tempfile.TemporaryDirectory() as scratch:
-            root = Path(scratch)
-            yaml_path = self._tree(root, "stripe", data, index)
-            with patch.object(verify_entry, "_load_publisher_names", return_value=names):
-                return verify_entry.verify_package_yaml(yaml_path, root)
+
+def _verify_package_yaml(data: dict[str, Any], index: str | None = "# Stripe\n",
+                         publishers: dict[str, str] | None = None, before: dict[str, Any] | None = None,
+                         automated: bool = False) -> Manifest:
+    names = {"stripe": "stripe", "lbrlabs": "lbrlabs"} if publishers is None else publishers
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        yaml_path = _package_tree(root, "stripe", data, index)
+        with patch.object(verify_entry, "_load_publisher_names", return_value=names):
+            return verify_entry.verify_package_yaml(yaml_path, root, before, automated)
+
+
+class VerifyPackageYamlTests(unittest.TestCase):
+    _verify = staticmethod(_verify_package_yaml)
 
     def test_registered_publisher_is_green(self) -> None:
         manifest = self._verify({"name": "stripe", "publisher": "stripe", "version": "0.4.0"})
@@ -784,7 +789,7 @@ class PulumiPublisherTests(unittest.TestCase):
             listed = root / package_list.PATH
             listed.parent.mkdir(parents=True)
             listed.write_text(json.dumps({"include": [{"repoSlug": r, "schemaFile": "s.json"} for r in community]}))
-            yaml_path = VerifyPackageYamlTests()._tree(root, str(data["name"]), data)
+            yaml_path = _package_tree(root, str(data["name"]), data)
             with patch.object(verify_entry, "_load_publisher_names", return_value=self.NAMES):
                 return verify_entry.verify_package_yaml(yaml_path, root)
 
@@ -838,6 +843,95 @@ class PulumiPublisherTests(unittest.TestCase):
             manifest = verify_entry.verify(Entry("lbrlabs/pulumi-harness", "s.json"))
         self.assertFalse(manifest.green)
         self.assertIn("pulumi/pulumi/harness", manifest.error)
+
+
+STRIPE = {"name": "stripe", "publisher": "stripe", "version": "0.4.0",
+          "repo_url": "https://github.com/stripe/pulumi-stripe"}
+STRIPE_FROM_ANOTHER_REPO = {**STRIPE, "version": "0.5.0", "publisher": "lbrlabs",
+                            "repo_url": "https://github.com/lbrlabs/pulumi-stripe"}
+
+
+class IdentityGuardTests(unittest.TestCase):
+    def _verify(self, data: dict[str, Any], before: dict[str, Any] | None, automated: bool) -> Manifest:
+        return _verify_package_yaml(data, before=before, automated=automated)
+
+    def test_automated_version_bump_passes(self) -> None:
+        manifest = self._verify({**STRIPE, "version": "0.5.0"}, before=STRIPE, automated=True)
+        self.assertTrue(manifest.green)
+        self.assertFalse(manifest.warnings)
+
+    def test_automated_update_from_another_repo_blocks(self) -> None:
+        manifest = self._verify(STRIPE_FROM_ANOTHER_REPO, before=STRIPE, automated=True)
+        self.assertFalse(manifest.green)
+        self.assertIn("`repo_url`", manifest.error)
+        self.assertIn("`publisher`", manifest.error)
+
+    def test_automated_publisher_change_alone_blocks(self) -> None:
+        manifest = self._verify({**STRIPE, "publisher": "lbrlabs"}, before=STRIPE, automated=True)
+        self.assertFalse(manifest.green)
+
+    def test_human_identity_change_passes_with_a_warning_in_the_sheet(self) -> None:
+        manifest = self._verify(STRIPE_FROM_ANOTHER_REPO, before=STRIPE, automated=False)
+        self.assertTrue(manifest.green)
+        self.assertTrue(manifest.warnings)
+        self.assertIn("lbrlabs/pulumi-stripe", fact_sheet.render(manifest))
+
+    def test_automated_repo_change_blocks_even_when_delisting(self) -> None:
+        manifest = self._verify({**STRIPE_FROM_ANOTHER_REPO, "deprecated": True}, before=STRIPE, automated=True)
+        self.assertFalse(manifest.green)
+        self.assertFalse(manifest.delisted)
+
+    def test_the_workflow_alerts_when_the_check_fails_a_bot_pr(self) -> None:
+        jobs = yaml.safe_load((Path(__file__).resolve().parents[3]
+                               / ".github/workflows/pull-request.yml").read_text())["jobs"]
+        self.assertIn("check-publish", jobs["notify"]["needs"])
+
+    def test_first_publish_has_nothing_to_compare(self) -> None:
+        manifest = self._verify(STRIPE, before=None, automated=True)
+        self.assertTrue(manifest.green)
+
+    def test_spelling_of_the_same_repo_is_not_a_change(self) -> None:
+        before = {**STRIPE, "repo_url": "https://github.com/Stripe/pulumi-stripe.git/"}
+        self.assertEqual(verify_entry.identity_changes(before, STRIPE), [])
+
+    def test_automation_accounts(self) -> None:
+        self.assertTrue(cli.is_automated("pulumi-bot"))
+        self.assertTrue(cli.is_automated("github-actions[bot]"))
+        self.assertTrue(cli.is_automated(""))
+        self.assertFalse(cli.is_automated("fnune"))
+
+    def test_the_workflow_tells_the_check_who_opened_the_pr(self) -> None:
+        steps = yaml.safe_load((Path(__file__).resolve().parents[3]
+                                / ".github/workflows/pull-request.yml").read_text())["jobs"]["check-publish"]["steps"]
+        check = next(s for s in steps if "check-publish" in s.get("run", ""))
+        self.assertIn("--author", check["run"])
+
+
+class YamlAtMergeBaseTests(unittest.TestCase):
+    def _git(self, root: Path, *args: str) -> None:
+        subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                       check=True, capture_output=True)
+
+    def test_reads_the_base_version_and_none_for_a_new_file(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            self._git(root, "init", "--quiet", "--initial-branch=master")
+            path = Path("themes/default/data/registry/packages/stripe.yaml")
+            (root / path).parent.mkdir(parents=True)
+            (root / path).write_text(yaml.safe_dump(STRIPE))
+            self._git(root, "add", ".")
+            self._git(root, "commit", "--quiet", "-m", "base")
+            self._git(root, "checkout", "--quiet", "-b", "update")
+            (root / path).write_text(yaml.safe_dump(STRIPE_FROM_ANOTHER_REPO))
+            self._git(root, "commit", "--quiet", "-am", "update")
+            cwd = os.getcwd()
+            try:
+                os.chdir(root)
+                base = cli._merge_base("master")
+                self.assertEqual(cli._yaml_at(base, path), STRIPE)
+                self.assertIsNone(cli._yaml_at(base, Path("missing.yaml")))
+            finally:
+                os.chdir(cwd)
 
 
 class ChangedPackageYamlTests(unittest.TestCase):

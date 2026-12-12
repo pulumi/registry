@@ -24,6 +24,8 @@ To publish a community-maintained package on the Pulumi Registry:
 
 Automated checks then post a fact-sheet on your PR. If anything is flagged, fix it in your provider repo and comment `/check` to re-run — the checks read your live upstream, so you do not push here to re-validate. A maintainer can comment `/preview` to build a live preview of your package's pages, then reviews the fact-sheet and approves. Nothing merges automatically.
 
+If your package later moves to another repository or publisher, open a pull request that updates its entry in `package-list.json` and changes `repo_url` and `publisher` in `themes/default/data/registry/packages/<name>.yaml`. Automated updates only change the version, and the registry refuses one that changes either field.
+
 ## For maintainers
 
 To keep quality in the Pulumi Registry high, we have a check-list before merging a new provider into the registry. Please post a copy of this checklist in the PR under review and check off each item as verified.

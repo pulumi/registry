@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/atensecurity/pulumi-thoth/v0.1.26/docs/installation-configuration.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/atensecurity/pulumi-thoth/v0.1.27/docs/installation-configuration.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/atensecurity/pulumi-thoth/blob/v0.1.26/docs/installation-configuration.md
+edit_url: https://github.com/atensecurity/pulumi-thoth/blob/v0.1.27/docs/installation-configuration.md
 title: Thoth Installation & Configuration
 meta_desc: Install and configure the Thoth Pulumi provider for runtime authorization of AI agents.
 layout: package

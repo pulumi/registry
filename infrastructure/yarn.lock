@@ -494,10 +494,10 @@
     read-package-tree "^5.2.1"
     resolve "^1.7.1"
 
-"@pulumi/aws@^7.0.0", "@pulumi/aws@^7.53.0":
-  version "7.55.0"
-  resolved "https://registry.yarnpkg.com/@pulumi/aws/-/aws-7.55.0.tgz#9d9ac3118ff054fe92b56aeb5774a907915d9ea4"
-  integrity sha512-lrCwgPGi6o10FR70UZrtvAkqYi9mgoK72z77iStfntHK1V+MH+R3+ZhlWMjpriKwtRADlffUwnmp6bQsNpSa4w==
+"@pulumi/aws@^7.53.0", "@pulumi/aws@^7.56.0":
+  version "7.56.0"
+  resolved "https://registry.yarnpkg.com/@pulumi/aws/-/aws-7.56.0.tgz#b5ff44f65982ba6a34cf490b0dae3ea4f495e744"
+  integrity sha512-0JsVslEueltfw1iHX2FwotXu6oztixQj8Ohg0aWuDL4xrTOlM2fBz5YCh5BRGBQXy1cTZ0kuiUykxAGxkmpG+w==
   dependencies:
     "@pulumi/pulumi" "^3.269.0"
     mime "^2.0.0"
@@ -531,10 +531,10 @@
     "@pulumi/pulumi" "^3.142.0"
     semver "^5.4.0"
 
-"@pulumi/pulumi@^3.0.0", "@pulumi/pulumi@^3.142.0", "@pulumi/pulumi@^3.269.0", "@pulumi/pulumi@^3.37.0":
-  version "3.278.0"
-  resolved "https://registry.yarnpkg.com/@pulumi/pulumi/-/pulumi-3.278.0.tgz#64d746bee8c09041501e2e9fccd2daa961dd9e21"
-  integrity sha512-PedUCQG6IciTBYA5MUYeiFbeoqaI/0hlA7rtrjkETk949BZ4bpLejoHmENifAAdBk0+h0oUv+BdVNtlMQ+AhRA==
+"@pulumi/pulumi@^3.0.0", "@pulumi/pulumi@^3.142.0", "@pulumi/pulumi@^3.269.0", "@pulumi/pulumi@^3.279.0", "@pulumi/pulumi@^3.37.0":
+  version "3.279.0"
+  resolved "https://registry.yarnpkg.com/@pulumi/pulumi/-/pulumi-3.279.0.tgz#c4dbd0f547fa4dcbb838c461fcf490419a27465a"
+  integrity sha512-KcUrOZUKIniGJd9vnJThDXSGW24HRW2AexquhXeJLdRNz+GXwB0C/C1wtSVh2Xzjiway1DFgkpjmWrgTQUiozQ==
   dependencies:
     "@grpc/grpc-js" "^1.10.1"
     "@logdna/tail-file" "^2.0.6"

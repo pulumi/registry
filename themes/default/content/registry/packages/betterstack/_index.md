@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v2.1.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/BetterStackHQ/pulumi-betterstack/v3.0.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v2.1.0/docs/_index.md
+edit_url: https://github.com/BetterStackHQ/pulumi-betterstack/blob/v3.0.0/docs/_index.md
 title: Better Stack
 meta_desc: Provides an overview of the Better Stack provider for Pulumi.
 layout: package
@@ -33,7 +33,7 @@ The provider creates Cloud resources in the zone set in `betterstack:availabilit
 pulumi config set betterstack:availabilityZone us-west-2a
 ```
 
-A Cloud resource needs its own `teamId`, even when `betterstack:teamId` is set. This firewall allows SSH and HTTPS from anywhere. Pass `web.id` in a server's `firewallIds` to attach it:
+A Cloud resource is created in the team set in `betterstack:teamId`, unless you set `teamId` on the resource. One of the two is required. This firewall allows SSH and HTTPS from anywhere. Pass `web.id` in a server's `firewallIds` to attach it:
 
 {{< chooser language "typescript,python,yaml" >}}
 

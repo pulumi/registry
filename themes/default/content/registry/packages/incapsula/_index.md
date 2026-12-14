@@ -1,5 +1,5 @@
 ---
-# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/imperva/incapsula/4.0.0/index.md
+# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/imperva/incapsula/4.1.0/index.md
 # Do not edit by hand unless you're certain you know what you are doing!
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Incapsula Provider
@@ -244,3 +244,100 @@ The following configuration inputs are supported:
   specified with the `INCAPSULA_API_ID` shell environment variable.
 * `apiKey` - (Required) The Incapsula API key. This can also be specified with the
   `INCAPSULA_API_KEY` shell environment variable.
+* `abpSubAccountId` - (Optional) The sub-account ID (`caid`) for Advanced Bot Protection (ABP)
+  resources and functions. When set, every ABP request carries `?caid=<id>`, so a
+  parent-account API key can manage that sub-account's ABP objects. Use one aliased provider
+  per sub-account. This can also be specified with the `INCAPSULA_ABP_SUB_ACCOUNT_ID` shell
+  environment variable. Other resources are unaffected.
+
+{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{% choosable language typescript %}}
+```typescript
+import * as pulumi from "@pulumi/pulumi";
+import * as incapsula from "@pulumi/incapsula";
+
+const sub = incapsula.getAbpAccount({});
+```
+{{% /choosable %}}
+{{% choosable language python %}}
+```python
+import pulumi
+import pulumi_incapsula as incapsula
+
+sub = incapsula.get_abp_account()
+```
+{{% /choosable %}}
+{{% choosable language csharp %}}
+```csharp
+using System.Collections.Generic;
+using System.Linq;
+using Pulumi;
+using Incapsula = Pulumi.Incapsula;
+
+return await Deployment.RunAsync(() =>
+{
+    var sub = Incapsula.GetAbpAccount.Invoke();
+
+});
+
+```
+{{% /choosable %}}
+{{% choosable language go %}}
+```go
+package main
+
+import (
+	"github.com/pulumi/pulumi-pulumi-provider/sdks/go/incapsula/v4/incapsula"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+func main() {
+	pulumi.Run(func(ctx *pulumi.Context) error {
+		_, err := incapsula.GetAbpAccount(ctx, &incapsula.GetAbpAccountArgs{}, nil)
+		if err != nil {
+			return err
+		}
+		return nil
+	})
+}
+```
+{{% /choosable %}}
+{{% choosable language yaml %}}
+```yaml
+variables:
+  sub:
+    fn::invoke:
+      function: incapsula:getAbpAccount
+      arguments: {}
+```
+{{% /choosable %}}
+{{% choosable language java %}}
+```java
+package generated_program;
+
+import com.pulumi.Context;
+import com.pulumi.Pulumi;
+import com.pulumi.core.Output;
+import com.pulumi.incapsula.IncapsulaFunctions;
+import com.pulumi.incapsula.inputs.GetAbpAccountArgs;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+public class App {
+    public static void main(String[] args) {
+        Pulumi.run(App::stack);
+    }
+
+    public static void stack(Context ctx) {
+        final var sub = IncapsulaFunctions.getAbpAccount(GetAbpAccountArgs.builder()
+            .build());
+
+    }
+}
+```
+{{% /choosable %}}
+{{< /chooser >}}

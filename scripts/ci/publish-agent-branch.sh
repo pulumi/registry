@@ -20,6 +20,9 @@
 # Usage: publish-agent-branch.sh <bundle> <branch> <base-sha> <allow-regex> <remote> [<deny-regex>]
 # Prints the pushed commit SHA on stdout.
 set -euo pipefail
+# Under a UTF-8 locale, grep prints nothing for a path with an invalid byte, so
+# the allow and deny checks below would pass it.
+export LC_ALL=C
 
 if [ "$#" -lt 5 ] || [ "$#" -gt 6 ]; then
     echo "usage: $0 <bundle> <branch> <base-sha> <allow-regex> <remote> [<deny-regex>]" >&2
@@ -57,13 +60,13 @@ git -c core.quotePath=false diff -z --no-renames --name-only "$BASE" "$TIP" > "$
 
 # grep exits 1 when nothing is selected and 2 on a bad pattern.
 RC=0
-grep -zEv -- "$ALLOW" "$WORK/changed" > "$WORK/bad" || RC=$?
+grep -azEv -- "$ALLOW" "$WORK/changed" > "$WORK/bad" || RC=$?
 [ "$RC" -le 1 ] || fail "invalid allowlist pattern: $ALLOW"
 [ ! -s "$WORK/bad" ] || fail "branch touches paths outside the allowlist:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
 
 if [ -n "$DENY" ]; then
     RC=0
-    grep -zE -- "$DENY" "$WORK/changed" > "$WORK/bad" || RC=$?
+    grep -azE -- "$DENY" "$WORK/changed" > "$WORK/bad" || RC=$?
     [ "$RC" -le 1 ] || fail "invalid denylist pattern: $DENY"
     [ ! -s "$WORK/bad" ] || fail "branch touches denied paths:"$'\n'"$(tr '\0' '\n' < "$WORK/bad")"
 fi

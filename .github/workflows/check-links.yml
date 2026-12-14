@@ -272,7 +272,7 @@ jobs:
           # Only data that PR CI never runs: pull-request.yml lints and builds
           # the branch with write credentials, and Prettier, ESLint and Hugo
           # all execute config or template files they find beside the content.
-          ALLOW: '^themes/default/content/.*\.(md|png|jpe?g|gif|webp)$|^themes/default/static/.*\.(png|jpe?g|gif|webp)$|^scripts/redirects/[A-Za-z0-9_-]+\.txt$|^scripts/link-checker/check-links\.js$'
+          ALLOW: '^themes/default/content/[A-Za-z0-9._@+/-]*\.(md|png|jpe?g|gif|webp)$|^themes/default/static/[A-Za-z0-9._@+/-]*\.(png|jpe?g|gif|webp)$|^scripts/redirects/[A-Za-z0-9_-]+\.txt$|^scripts/link-checker/check-links\.js$'
           DENY: '(^|/)\.'
         run: |
           set -euo pipefail
@@ -290,7 +290,7 @@ jobs:
                 "https://github.com/$REPO.git" "$DENY"
             if [ -f "$H/.broken-links-pr.md" ]; then
               # A zero-width space after @ keeps the agent from pinging people or teams.
-              sed 's/@\([A-Za-z0-9]\)/@\xe2\x80\x8b\1/g' "$H/.broken-links-pr.md" > pr-body.md
+              sed -E 's/(^|[[:space:](\[])@([A-Za-z0-9])/\1@\xe2\x80\x8b\2/g' "$H/.broken-links-pr.md" > pr-body.md
             else
               echo "Automated broken-link fixes from the $DATE registry link check." > pr-body.md
             fi

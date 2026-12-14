@@ -335,10 +335,39 @@ test("commits as pulumi-bot, whatever identity the agent used", () => {
     );
 });
 
+test("refuses a path with an invalid UTF-8 byte under a UTF-8 locale", () => {
+    const env = setup();
+    git(env.agent, "checkout", "-q", "-b", "fix/x");
+    write(env.agent, "content/a.md", "b\n");
+    fs.writeFileSync(
+        Buffer.concat([
+            Buffer.from(path.join(env.agent, ".github/workflows/")),
+            Buffer.from([0xff]),
+            Buffer.from(".yml"),
+        ]),
+        "on: push\n",
+    );
+    git(env.agent, "add", "-A");
+    git(env.agent, "commit", "-q", "-m", "change");
+    const r = publish(
+        env,
+        bundle(env, "fix/x"),
+        "fix/x",
+        env.base,
+        ALLOW,
+        DENY,
+        { ...ENV, LC_ALL: "C.UTF-8", LANG: "C.UTF-8" },
+    );
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /outside the allowlist/);
+    assertNotPushed(env);
+});
+
 const ACCEPTED = [
     "themes/default/content/registry/packages/aws/_index.md",
     "themes/default/content/registry/packages/aws/guides/shot.png",
     "themes/default/static/images/registry/pic.webp",
+    "themes/default/static/images/infographics@2x.jpg",
     "scripts/redirects/aws-v6-redirects.txt",
     "scripts/link-checker/check-links.js",
 ];
@@ -356,6 +385,8 @@ const REFUSED = [
     "themes/default/static/js/x.js",
     "themes/default/layouts/partials/x.html",
     "package.json",
+    "themes/default/content/registry/a\nb.md",
+    "themes/default/content/registry/caf\u00e9.md",
 ];
 
 for (const rel of ACCEPTED) {

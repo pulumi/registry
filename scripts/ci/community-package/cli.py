@@ -7,6 +7,8 @@ import os
 import subprocess
 import sys
 import traceback
+import urllib.error
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -172,9 +174,41 @@ def _yaml_at(commit: str, path: Path) -> dict[str, Any] | None:
     return loaded if isinstance(loaded, dict) else {}
 
 
+REVIEW_VERDICTS = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
+WRITE_PERMISSIONS = {"admin", "maintain", "write"}
+
+
+def has_write_access(login: str) -> bool:
+    try:
+        permission = github_api.request(f"/repos/{github_api.repo()}/collaborators/{login}/permission")
+    except urllib.error.HTTPError as e:
+        print(f"cannot read the permission of {login}: {e}", file=sys.stderr)
+        return False
+    return (permission or {}).get("permission") in WRITE_PERMISSIONS
+
+
+def approvers(reviews: list[dict[str, Any]], head_sha: str,
+              can_write: Callable[[str], bool] = has_write_access) -> set[str]:
+    verdicts: dict[str, dict[str, Any]] = {}
+    for review in reviews:
+        login = (review.get("user") or {}).get("login")
+        if login and review.get("state") in REVIEW_VERDICTS:
+            verdicts[str(login)] = review
+    return {login for login, review in verdicts.items()
+            if review["state"] == "APPROVED" and review.get("commit_id") == head_sha and can_write(login)}
+
+
+def _load_reviews(path: str) -> list[dict[str, Any]]:
+    if not path:
+        return []
+    loaded = json.loads(Path(path).read_text())
+    return loaded if isinstance(loaded, list) else []
+
+
 def run_check_publish(args: argparse.Namespace) -> int:
     out = Path(args.out)
     automated = is_automated(args.author)
+    approvals = len(approvers(_load_reviews(args.reviews), args.head_sha))
     changed = _changed_package_yamls(args.diff)
     if not changed:
         print("no package YAML changed in this PR")
@@ -185,7 +219,7 @@ def run_check_publish(args: argparse.Namespace) -> int:
     failed = False
     for index, yaml_path in enumerate(sorted(changed)):
         before = _yaml_at(merge_base, yaml_path)
-        manifest = verify_entry.verify_package_yaml(yaml_path, repo_root, before, automated)
+        manifest = verify_entry.verify_package_yaml(yaml_path, repo_root, before, automated, approvals)
         if manifest.delisted:
             print(f"{manifest.providerName} is delisted; nothing to check")
             continue
@@ -214,6 +248,8 @@ def main(argv: list[str]) -> int:
     check_publish = sub.add_parser("check-publish")
     check_publish.add_argument("--diff", metavar="BASEREF", required=True)
     check_publish.add_argument("--author", default="", help="Login of the PR's author")
+    check_publish.add_argument("--reviews", default="", metavar="PATH", help="JSON array of the PR's reviews")
+    check_publish.add_argument("--head-sha", default="", help="Commit the reviews must approve")
     check_publish.add_argument("--out", default=".")
     check_publish.set_defaults(run=run_check_publish)
 

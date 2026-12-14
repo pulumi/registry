@@ -115,10 +115,16 @@ jobs:
 
       - name: Check the packages this PR publishes
         id: check
-        run: >-
-          python3 scripts/ci/community-package/cli.py check-publish
-          --diff "origin/${{ github.base_ref || 'master' }}"
-          --out "${{ runner.temp }}/factsheets"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          BASE_REF: ${{ github.base_ref || 'master' }}
+        run: |
+          author="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.user.login')"
+          python3 scripts/ci/community-package/cli.py check-publish \
+            --diff "origin/$BASE_REF" \
+            --author "$author" \
+            --out "$RUNNER_TEMP/factsheets"
 
       - name: Post the fact-sheet
         if: always() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
@@ -308,7 +314,7 @@ jobs:
     name: Send slack notification
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [preview]
+    needs: [preview, check-publish]
     steps:
       - name: Authenticate to Pulumi Cloud
         id: pulumi-auth

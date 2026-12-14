@@ -1,0 +1,47 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["github>pulumi/renovate-config//default.json5"],
+  packageRules: [
+    {
+      matchManagers: ["github-actions"],
+      groupName: "GitHub Actions",
+      groupSlug: "github-actions",
+      dependencyDashboardApproval: false,
+      automerge: false,
+    },
+    {
+      matchFileNames: ["tools/resourcedocsgen/go.mod"],
+      matchDepTypes: ["golang"],
+      rangeStrategy: "bump",
+    },
+    {
+      matchDepNames: ["go", "golang"],
+      matchFileNames: ["mise.toml", "tools/resourcedocsgen/go.mod"],
+      groupName: "Go",
+      groupSlug: "go",
+      dependencyDashboardApproval: false,
+      automerge: true,
+    },
+    {
+      matchDepNames: ["node", "@types/node"],
+      groupName: "Node.js",
+      groupSlug: "node",
+      dependencyDashboardApproval: false,
+      automerge: true,
+    },
+    {
+      matchDepNames: ["golangci-lint", "golangci/golangci-lint"],
+      groupName: "golangci-lint",
+      groupSlug: "golangci-lint",
+      dependencyDashboardApproval: false,
+      automerge: true,
+    },
+    {
+      matchDepNames: ["hugo"],
+      groupName: "Hugo",
+      groupSlug: "hugo",
+      dependencyDashboardApproval: false,
+      automerge: false,
+    },
+  ],
+}

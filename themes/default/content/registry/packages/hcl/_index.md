@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-hcl/4e7929fc48a7155ea7f9c387b04b268f4c7b7c50/registry/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-hcl/52a39b2913fee84789a3cc231b62dff2a6bd700d/registry/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-hcl/blob/4e7929fc48a7155ea7f9c387b04b268f4c7b7c50/registry/_index.md
+edit_url: https://github.com/pulumi/pulumi-hcl/blob/52a39b2913fee84789a3cc231b62dff2a6bd700d/registry/_index.md
 title: Any HCL Module
 meta_desc: Instantiate any Terraform or OpenTofu module as a Pulumi component resource
 layout: package

@@ -86,7 +86,11 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
                 # aws s3api head-bucket is a quick way to determine whether the bucket exists
                 # and we have access to it.
                 if aws s3api head-bucket --bucket "$pr_bucket_name" >/dev/null 2>&1; then
-                    ensure_s5cmd
+                    if ! ensure_s5cmd; then
+                        echo "Could not install s5cmd; skipping ${pr_bucket_name}."
+                        failed_buckets+=("$pr_bucket_name")
+                        continue
+                    fi
                     if delete_bucket "$pr_bucket_name"; then
                         remove_param_for_commit "$commit" "$(aws_region)"
                     else

@@ -37,6 +37,11 @@
       automerge: true,
     },
     {
+      matchUpdateTypes: ["lockFileMaintenance"],
+      dependencyDashboardApproval: false,
+      automerge: false,
+    },
+    {
       matchDepNames: ["hugo"],
       groupName: "Hugo",
       groupSlug: "hugo",

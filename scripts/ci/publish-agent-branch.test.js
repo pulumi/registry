@@ -442,6 +442,22 @@ const MENTIONS = [
     ["logo@2x.png", "logo@2x.png"],
 ];
 
+test("neutralize-mentions: invalid UTF-8 before @ under a UTF-8 locale", () => {
+    const out = execFileSync(path.join(__dirname, "neutralize-mentions.sh"), {
+        input: Buffer.from("a\xff@x\n\xc3@y\n", "latin1"),
+        env: { ...process.env, LC_ALL: "C.UTF-8", LANG: "C.UTF-8" },
+    });
+    assert.deepEqual(
+        out,
+        Buffer.concat([
+            Buffer.from("a\xff@", "latin1"),
+            Buffer.from(`${ZWSP}x\n`),
+            Buffer.from("\xc3@", "latin1"),
+            Buffer.from(`${ZWSP}y\n`),
+        ]),
+    );
+});
+
 for (const [input, want] of MENTIONS) {
     test(`neutralize-mentions: ${input}`, () => {
         const out = execFileSync(

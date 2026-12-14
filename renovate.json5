@@ -23,7 +23,7 @@
       automerge: true,
     },
     {
-      matchDepNames: ["node", "@types/node"],
+      matchDepNames: ["node"],
       groupName: "Node.js",
       groupSlug: "node",
       dependencyDashboardApproval: false,
@@ -35,6 +35,16 @@
       groupSlug: "golangci-lint",
       dependencyDashboardApproval: false,
       automerge: true,
+    },
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: ["github.com/pulumi/pulumi-terraform-bridge/v3"],
+      groupName: "first-party Pulumi dependencies",
+      groupSlug: "pulumi",
+      dependencyDashboardApproval: false,
+      postUpgradeTasks: {
+        commands: [],
+      },
     },
     {
       matchUpdateTypes: ["lockFileMaintenance"],

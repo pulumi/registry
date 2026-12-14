@@ -61,7 +61,7 @@ This document describes the build, test, and deployment system for the `pulumi/r
 | Local development server | `make serve` |
 | Full local dev (Hugo + asset watch) | `make serve-all` |
 | Generate API docs for one provider | `make api-docs/<package>` |
-| Run Go, infrastructure, preview-comment, and theme unit tests (needs `make ensure` first) | `make test` |
+| Run Go, infrastructure, preview-comment, publish-agent-branch, and theme unit tests (needs `make ensure` first) | `make test` |
 | Run all linters | `make lint` |
 | Run Markdown linter | `make lint-markdown` |
 | Run Go linter | `make lint-go` |
@@ -546,7 +546,7 @@ PR opened / committed
         │       └── yarn install → make lint-markdown
         │
         ├── lint-scripts
-        │       └── yarn install → yarn run lint → make test-preview-comment → theme yarn install → make test-theme
+        │       └── yarn install → yarn run lint → make test-preview-comment → make test-publish-agent-branch → theme yarn install → make test-theme
         │
         ├── lint-dark-logos
         │       └── make lint-dark-logos
@@ -701,9 +701,13 @@ Jobs:
 
 Runs `make check_links` which calls `yarn run check-links`, which runs `node scripts/link-checker/check-links.js "https://www.pulumi.com/registry" 2` (2 retries on failure). The checker writes its filtered results to `.broken-links.json` (git-ignored; `internal` and `external` lists) and no longer posts to Slack itself.
 
-If that file lists anything, the workflow hands it to `anthropics/claude-code-action`, which follows `.claude/commands/fix-broken-links/SKILL.md`: re-verify each link (the crawler has false positives), skip anything already covered by an open PR, then triage the rest -- source edit (for pages maintained in this repo), S3 redirect, or exclusion-list entry -- and open a ready PR on `fix/broken-links-<date>` whose description audits every decision. Breakage on pages fetched from a provider repo is listed in the PR, grouped by first-party and third-party packages, but never filed as an issue: those links can't be fixed from here, and a weekly issue per provider would only pile up. The action writes the PR link to `.broken-links-pr.txt`, and the last step posts that to `#registry-ops`. If the fix step fails, the Slack step still posts the broken-link count and a link to the run, and a checker that fails outright gets its own warning, so a failed week is never silent. On a clean run both steps are skipped, so nothing is posted.
+If that file lists anything, the workflow hands it to `anthropics/claude-code-action`, which follows `.claude/commands/fix-broken-links/SKILL.md`: re-verify each link (the crawler has false positives), skip anything already covered by an open PR, then triage the rest -- source edit (for pages maintained in this repo), S3 redirect, or exclusion-list entry -- and commit the fixes to a local `fix/broken-links-<date>` branch, with a PR description that audits every decision. Breakage on pages fetched from a provider repo is listed in the PR, grouped by first-party and third-party packages, but never filed as an issue: those links can't be fixed from here, and a weekly issue per provider would only pile up. The agent writes a one-line summary to `.broken-links-pr.txt`, and the `publish` job posts it to `#registry-ops` with the PR link. If the fix step fails, the Slack step still posts the broken-link count and a link to the run, and a checker that fails outright gets its own warning, so a failed week is never silent. On a clean run both steps are skipped, so nothing is posted.
 
-The ESC step runs before checkout and the checkout and Claude steps use `PULUMI_BOT_TOKEN`, so the PR is opened by `pulumi-bot` and triggers `pull-request.yml` like a human-authored PR would.
+The workflow runs as three jobs so the agent never holds a write credential:
+
+- **`check`** runs the crawler with a read-only `GITHUB_TOKEN` and uploads `.broken-links.json`.
+- **`fix`** runs the agent with only the Anthropic key and a read-only `GITHUB_TOKEN`. It hands its branch to `publish` as a git bundle, with the PR description and Slack summary, in the `broken-links-handoff` artifact.
+- **`publish`** is the only job that reads `PULUMI_BOT_TOKEN` from ESC. `scripts/ci/publish-agent-branch.sh` re-checks the bundle (one ref, descends from the agent's base commit, every path on the allowlist and none on the denylist, no symlinks or submodules) and pushes the validated tree as one `pulumi-bot` commit, so the PR is opened by `pulumi-bot` and triggers `pull-request.yml` like a human-authored PR would. Because `pull-request.yml` then lints and builds that branch with write credentials, the allowlist in `check-links.yml` only admits data those jobs don't execute: Markdown and images, redirect `.txt` files and `check-links.js`, with no dot-prefixed path parts. `make test-publish-agent-branch` covers the script and the workflow's patterns.
 
 Node version: 24.x; Hugo 0.169.0 installed (required by `scripts/ensure.sh`, which `make check_links` depends on).
 
@@ -954,12 +958,12 @@ There are two publishers, a primary and a fallback.
 
 ```bash
 make test
-# Runs: make test-infra test-preview-comment test-theme, then cd tools/resourcedocsgen && go test ./...
+# Runs: make test-infra test-preview-comment test-publish-agent-branch test-theme, then cd tools/resourcedocsgen && go test ./...
 ```
 
 `test-theme` runs the theme's TypeScript unit tests (the OneTrust consent bridge, consent-gated YouTube embeds, and the Algolia insights gate). It needs both the root `yarn install` (for `jsdom`) and the theme `yarn install` (for `tsc`), so run `make ensure` before `make test`.
 
-The Go tests also run in CI via `check-go.yml` for `tools/resourcedocsgen/`; `test-preview-comment` and `test-theme` run in the `lint-scripts` PR job.
+The Go tests also run in CI via `check-go.yml` for `tools/resourcedocsgen/`; `test-preview-comment`, `test-publish-agent-branch` and `test-theme` run in the `lint-scripts` PR job.
 
 ### 8.2 Go Linting
 
@@ -1064,7 +1068,7 @@ make check_links
 - Uses `broken-link-checker` with `filterLevel: 1` and GET requests.
 - Up to 2 retries if broken links are found.
 - Filters transient and bot-protection failures (`excludeAcceptable()`): all `429`s, `502`/`503`, and `401`/`403` on external hosts, among others. Known-noisy hosts (Maven Central, npm, Docker Hub, status pages, GitHub's own chrome on `github.com/pulumi/pulumi`) are in `getDefaultExcludedKeywords()`.
-- Writes `.broken-links.json` (`{ generated, internal, external }`) at the repo root. In CI, `check-links.yml` feeds that file to the `fix-broken-links` skill, which opens a fix PR; see the workflow section above.
+- Writes `.broken-links.json` (`{ generated, internal, external }`) at the repo root. In CI, `check-links.yml` feeds that file to the `fix-broken-links` skill, whose fixes become a PR; see the workflow section above.
 - Many known-flaky domains are excluded (LinkedIn, YouTube, Twitter, etc.).
 
 Runs every Monday at 3:00 PM UTC in CI.

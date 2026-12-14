@@ -142,10 +142,12 @@ jobs:
                `.broken-links-pr.txt` and stop. Otherwise, for the actionable
                links:
             4. Create a local branch `fix/broken-links-${{ needs.check.outputs.date }}`
-               and commit every fix to it. Only changes under
-               `themes/default/content/`, `themes/default/static/`,
-               `scripts/redirects/` and `scripts/link-checker/check-links.js`
-               are accepted; a branch touching anything else is discarded.
+               and commit every fix to it. Only Markdown and images under
+               `themes/default/content/`, images under `themes/default/static/`,
+               `.txt` files in `scripts/redirects/` and
+               `scripts/link-checker/check-links.js` are accepted (see the
+               skill's "Editing guardrails"); a branch touching anything else
+               is discarded.
             5. Triage and fix each broken link using the strategies in the skill
                (source edit for pages maintained in this repo, S3 redirect, or
                exclusion). Links on pages fetched from a provider repo are
@@ -214,6 +216,8 @@ jobs:
           for f in .broken-links-pr.txt .broken-links-pr.md; do
             if [ -f "$f" ]; then cp "$f" .handoff/; fi
           done
+          # Keeps the artifact non-empty, so publish can always download it.
+          echo "$BASE" > .handoff/base
           ls -la .handoff
       - name: Upload the result
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -265,7 +269,11 @@ jobs:
           REPO: ${{ github.repository }}
           BASE: ${{ needs.fix.outputs.base }}
           DATE: ${{ needs.check.outputs.date }}
-          ALLOW: '^(themes/default/(content|static)|scripts/redirects)/|^scripts/link-checker/check-links\.js$'
+          # Only data that PR CI never runs: pull-request.yml lints and builds
+          # the branch with write credentials, and Prettier, ESLint and Hugo
+          # all execute config or template files they find beside the content.
+          ALLOW: '^themes/default/content/.*\.(md|png|jpe?g|gif|webp)$|^themes/default/static/.*\.(png|jpe?g|gif|webp)$|^scripts/redirects/[A-Za-z0-9_-]+\.txt$|^scripts/link-checker/check-links\.js$'
+          DENY: '(^|/)\.'
         run: |
           set -euo pipefail
           H=.handoff
@@ -279,9 +287,10 @@ jobs:
             GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH" \
             COMMIT_MESSAGE="Fix broken links found $DATE" \
               ./scripts/ci/publish-agent-branch.sh "$H/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" \
-                "https://github.com/$REPO.git"
+                "https://github.com/$REPO.git" "$DENY"
             if [ -f "$H/.broken-links-pr.md" ]; then
-              cp "$H/.broken-links-pr.md" pr-body.md
+              # A zero-width space after @ keeps the agent from pinging people or teams.
+              sed 's/@\([A-Za-z0-9]\)/@\xe2\x80\x8b\1/g' "$H/.broken-links-pr.md" > pr-body.md
             else
               echo "Automated broken-link fixes from the $DATE registry link check." > pr-body.md
             fi
@@ -331,5 +340,5 @@ jobs:
             -H "Authorization: Bearer ${SLACK_ACCESS_TOKEN}" \
             -H "Content-type: application/json; charset=utf-8" \
             --data "$(jq -n --arg ch "#registry-ops" --arg txt "$TEXT" \
-              '{channel: $ch, text: $txt, unfurl_links: true}')" \
+              '{channel: $ch, text: $txt, unfurl_links: false}')" \
             | jq -e '.ok' > /dev/null

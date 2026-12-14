@@ -130,7 +130,7 @@ How BLC matches a keyword: if the URL contains it as a literal substring, it's e
 
 - **Never edit** a file that carries the `# WARNING: this file was fetched from` header, and never edit `themes/default/data/registry/packages/*.yaml` to fix a link. Those are generated.
 - **Never file, comment on, or edit issues or PRs** in any repository, this one included.
-- Commit only under `themes/default/content/`, `themes/default/static/`, `scripts/redirects/`, and `scripts/link-checker/check-links.js`. The publish job discards a branch that touches any other path.
+- Commit only these paths: Markdown and images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`) under `themes/default/content/`, images under `themes/default/static/`, `.txt` files directly in `scripts/redirects/`, and `scripts/link-checker/check-links.js`. No path may have a part that starts with a dot. The publish job discards a branch that touches anything else.
 - `yarn run lint` (eslint + prettier over `scripts/`) and `make lint-markdown` must both pass before you finish. Run each exactly as written, as its own command, from the repo root (it's already the working directory). The workflow's tool grant matches commands by prefix, so another spelling of the same check, such as `npx eslint` or `node scripts/lint/lint-markdown.js`, is refused. Do not run `make build`: it needs every provider and 32 GB+ of RAM.
 - Keep the PR to link fixes. Don't refactor the checker, the redirect files, or anything else you pass through.
 

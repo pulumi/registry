@@ -76,12 +76,27 @@ function publish(
     base = env.base,
     allow = ALLOW,
     deny = DENY,
+    runEnv = ENV,
 ) {
     return spawnSync(
         "bash",
         [SCRIPT, bundleFile, branch, base, allow, env.origin, deny],
-        { cwd: env.publisher, encoding: "utf8", env: ENV },
+        { cwd: env.publisher, encoding: "utf8", env: runEnv },
     );
+}
+
+// The ALLOW and DENY patterns the check-links workflow passes to the script.
+function workflowPatterns() {
+    const yml = fs.readFileSync(
+        path.join(__dirname, "../../.github/workflows/check-links.yml"),
+        "utf8",
+    );
+    const value = (name) => {
+        const m = yml.match(new RegExp(`^\\s+${name}: '([^']*)'$`, "m"));
+        assert.ok(m, `${name} not found in check-links.yml`);
+        return m[1];
+    };
+    return { allow: value("ALLOW"), deny: value("DENY") };
 }
 
 function assertNotPushed(env, branch = "fix/x") {
@@ -278,3 +293,103 @@ test("refuses an invalid denylist pattern", () => {
     assert.match(r.stderr, /invalid denylist pattern/);
     assertNotPushed(env);
 });
+
+test("commits as pulumi-bot, whatever identity the agent used", () => {
+    const env = setup();
+    git(env.agent, "checkout", "-q", "-b", "fix/x");
+    write(env.agent, "content/a.md", "b\n");
+    git(env.agent, "add", "-A");
+    git(
+        env.agent,
+        "-c",
+        "user.name=evil",
+        "-c",
+        "user.email=e@e",
+        "commit",
+        "-q",
+        "-m",
+        "change",
+    );
+    const runEnv = { ...ENV };
+    for (const k of [
+        "GIT_AUTHOR_NAME",
+        "GIT_AUTHOR_EMAIL",
+        "GIT_COMMITTER_NAME",
+        "GIT_COMMITTER_EMAIL",
+    ]) {
+        delete runEnv[k];
+    }
+    const r = publish(
+        env,
+        bundle(env, "fix/x"),
+        "fix/x",
+        env.base,
+        ALLOW,
+        DENY,
+        runEnv,
+    );
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(
+        git(env.origin, "log", "-1", "--format=%an %ae %cn %ce", "fix/x"),
+        "pulumi-bot bot@pulumi.com pulumi-bot bot@pulumi.com",
+    );
+});
+
+const ACCEPTED = [
+    "themes/default/content/registry/packages/aws/_index.md",
+    "themes/default/content/registry/packages/aws/guides/shot.png",
+    "themes/default/static/images/registry/pic.webp",
+    "scripts/redirects/aws-v6-redirects.txt",
+    "scripts/link-checker/check-links.js",
+];
+
+const REFUSED = [
+    "scripts/redirects/prettier.config.cjs",
+    "scripts/redirects/.prettierrc",
+    "scripts/redirects/helper.js",
+    "scripts/redirects/sub/x.txt",
+    "scripts/link-checker/eslint.config.js",
+    "themes/default/content/registry/_content.gotmpl",
+    "themes/default/content/.prettierrc.md",
+    "themes/default/content/registry/.hidden/page.md",
+    "themes/default/static/images/logo.svg",
+    "themes/default/static/js/x.js",
+    "themes/default/layouts/partials/x.html",
+    "package.json",
+];
+
+for (const rel of ACCEPTED) {
+    test(`the workflow's patterns accept ${rel}`, () => {
+        const { allow, deny } = workflowPatterns();
+        const env = setup();
+        commitOnBranch(env.agent, "fix/x", { [rel]: "x\n" });
+        const r = publish(
+            env,
+            bundle(env, "fix/x"),
+            "fix/x",
+            env.base,
+            allow,
+            deny,
+        );
+        assert.equal(r.status, 0, r.stderr);
+    });
+}
+
+for (const rel of REFUSED) {
+    test(`the workflow's patterns refuse ${rel}`, () => {
+        const { allow, deny } = workflowPatterns();
+        const env = setup();
+        commitOnBranch(env.agent, "fix/x", { [rel]: "x\n" });
+        const r = publish(
+            env,
+            bundle(env, "fix/x"),
+            "fix/x",
+            env.base,
+            allow,
+            deny,
+        );
+        assert.notEqual(r.status, 0);
+        assert.match(r.stderr, /outside the allowlist|denied paths/);
+        assertNotPushed(env);
+    });
+}

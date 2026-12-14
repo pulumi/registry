@@ -289,8 +289,7 @@ jobs:
               ./scripts/ci/publish-agent-branch.sh "$H/branch.bundle" "$BRANCH" "$BASE" "$ALLOW" \
                 "https://github.com/$REPO.git" "$DENY"
             if [ -f "$H/.broken-links-pr.md" ]; then
-              # A zero-width space after @ keeps the agent from pinging people or teams.
-              sed -E 's/(^|[[:space:](\[])@([A-Za-z0-9])/\1@\xe2\x80\x8b\2/g' "$H/.broken-links-pr.md" > pr-body.md
+              ./scripts/ci/neutralize-mentions.sh < "$H/.broken-links-pr.md" > pr-body.md
             else
               echo "Automated broken-link fixes from the $DATE registry link check." > pr-body.md
             fi

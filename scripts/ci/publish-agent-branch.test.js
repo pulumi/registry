@@ -424,3 +424,30 @@ for (const rel of REFUSED) {
         assertNotPushed(env);
     });
 }
+
+const ZWSP = "\u200b";
+const MENTIONS = [
+    ["@x leads", `@${ZWSP}x leads`],
+    ["see **@x**", `see **@${ZWSP}x**`],
+    ['"@x"', `"@${ZWSP}x"`],
+    [">@x", `>@${ZWSP}x`],
+    ["(@x)", `(@${ZWSP}x)`],
+    ["cc @pulumi/docs", `cc @${ZWSP}pulumi/docs`],
+    ["a@b.com", "a@b.com"],
+    ["https://medium.com/@user/post", "https://medium.com/@user/post"],
+    [
+        "https://www.npmjs.com/package/@pulumi/aws",
+        "https://www.npmjs.com/package/@pulumi/aws",
+    ],
+    ["logo@2x.png", "logo@2x.png"],
+];
+
+for (const [input, want] of MENTIONS) {
+    test(`neutralize-mentions: ${input}`, () => {
+        const out = execFileSync(
+            path.join(__dirname, "neutralize-mentions.sh"),
+            { input: `${input}\n`, encoding: "utf8" },
+        );
+        assert.equal(out, `${want}\n`);
+    });
+}

@@ -9,11 +9,12 @@ import urllib.error
 import urllib.request
 from typing import Any, Callable
 
+import plugin_archive
 from models import InstallResult
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9._@/-]+$")
 SAFE_VERSION = re.compile(r"^[A-Za-z0-9._+-]+$")
-SAFE_URL = re.compile(r"^(https|github|gitlab)://[A-Za-z0-9._~:/?#@!$&()*+,;=-]+$")
+SAFE_URL = re.compile(r"^(https|github|gitlab)://[A-Za-z0-9._~:/?#@!$&()*+,;={}-]+$")
 
 
 def _run(cmd: list[str], cwd: str | None = None, env: dict[str, str] | None = None) -> tuple[bool, str]:
@@ -47,13 +48,16 @@ def _python_resolves(package: str, version: str) -> tuple[bool, str]:
     return False, err
 
 
+MODULE_PROXY_ONLY = {"GOPROXY": "https://proxy.golang.org", "GOVCS": "*:off"}
+
+
 def _go_module_resolves(import_path: str, tag: str) -> tuple[bool, str]:
     with tempfile.TemporaryDirectory() as td:
         ok, err = _run(["go", "mod", "init", "probe"], cwd=td)
         if not ok:
             return False, err
         return _run(["go", "get", "--", f"{import_path}@{tag}"], cwd=td,
-                    env={**os.environ, "GOFLAGS": "-mod=mod"})
+                    env={**os.environ, "GOFLAGS": "-mod=mod", **MODULE_PROXY_ONLY})
 
 
 def _echo_to_the_run_log(heading: str, body: str) -> None:
@@ -89,12 +93,18 @@ def probe_installs(name: str, tag: str, schema: dict[str, Any]) -> list[InstallR
                                      error="" if ok else error[-600:], blocking=blocking))
 
     if SAFE_NAME.match(name):
-        command = ["pulumi", "plugin", "install", "resource", name, tag]
-        url = schema.get("pluginDownloadURL", "")
-        if url and SAFE_URL.match(url):
-            command += ["--server", url]
-        ok, error = _run(command)
-        record("plugin", f"pulumi plugin install resource {name} {tag}", ok, error, blocking=True)
+        url = str(schema.get("pluginDownloadURL") or "")
+        command = f"download {plugin_archive.asset_name(name, version)}"
+        if url and not SAFE_URL.fullmatch(url):
+            results.append(_rejected("plugin", "the pluginDownloadURL", url,
+                                     "an https://, github:// or gitlab:// URL without spaces or "
+                                     "percent-escapes", blocking=True))
+        else:
+            outcome, error = plugin_archive.probe(name, version, url)
+            if outcome == "unverified":
+                results.append(InstallResult("plugin", command, "rejected", error=error))
+            else:
+                record("plugin", command, outcome == "pass", error, blocking=True)
     else:
         results.append(_rejected("plugin", "the provider name", name,
                                  "letters, digits, and . _ @ / -", blocking=True))

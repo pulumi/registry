@@ -1,5 +1,5 @@
 ---
-description: Fix broken links reported by the weekly registry link checker. Reads .broken-links.json, triages each entry to a fix strategy (source edit, S3 redirect, exclusion, or upstream-owned/not actioned), commits the fixes to a local branch, and writes the PR description, report, and Slack summary for the workflow to publish. Invoked by the check-links workflow; not user-invocable.
+description: Fix broken links reported by the weekly registry link checker. Reads .broken-links.json, triages each entry to a fix strategy (source edit, S3 redirect, proposed exclusion, or upstream-owned/not actioned), commits the fixes to a local branch, and writes the PR description, report, and Slack summary for the workflow to publish. Invoked by the check-links workflow; not user-invocable.
 user-invocable: false
 ---
 
@@ -38,7 +38,7 @@ For **every** reported link, confirm it's genuinely broken before touching anyth
 
 1. **Re-check the destination** with `WebFetch`. If the real page comes back, it's a false positive. A missing pulumi.com page still returns a full page of content: the site's 404 template, titled `404 Page not found | Pulumi` with a `Page not found` heading. Judge by the title and heading, not by whether content came back. That page means the link is broken.
 2. **Weigh the reason code.** Internal `HTTP_404`/`HTTP_410` on a `pulumi.com` path is almost always real. External failures, and codes like `HTTP_400`, `HTTP_403`, `HTTP_401`, `HTTP_429`, `HTTP_503`, or connection/timeout errors, are frequently bot protection or transient — treat as suspect until confirmed.
-3. **If it's a false positive, do not edit, redirect, or exclude it.** Leave the link as-is and record it in the PR audit trail under a **False positives / not actioned** section, with the URL, the reason code, and one line on why it's fine (e.g. "resolves in browser; 403 is Cloudflare bot protection"). Optionally suggest it as a future exclusion-list candidate, but don't add it unless it's a recurring offender.
+3. **If it's a false positive, do not edit, redirect, or exclude it.** Leave the link as-is and record it in the PR audit trail under a **False positives / not actioned** section, with the URL, the reason code, and one line on why it's fine (e.g. "resolves in browser; 403 is Cloudflare bot protection"). Propose it for the exclusion list (see "Exclusion list" below) only if it's a recurring offender.
 
 An internal destination that 404s live can still exist in this repo. If its source file is under `themes/default/content/` (find it with "Mapping a live URL back to its source", which works the same for a `destination` as for a `source`), the page isn't being built or served, which is a build or deploy problem, not a bad link. Don't redirect or rewrite links around it, whichever page links to it: list it under **Needs a human** as "exists in source, 404 in production", with the source path. List each such destination once, with the pages that link to it, rather than once per link.
 
@@ -79,7 +79,7 @@ Classify each confirmed-broken link as **actionable** (no open PR covers it) or 
    - any other sub-path → the matching `.md` or `_index.md` below it (for example `aws/guides/7-0-migration.md`, `azure-native/guides/from-v2-to-v3/resource-versions.md`, `gcp/guides/10-0-migration.md`). Images a page links relatively live next to it or under `themes/default/static/`.
    - `/registry/packages/<name>/api-docs/...` → generated from the provider schema by `resourcedocsgen`; nothing here to edit.
    - `/registry/` and any other non-package page → Grep under `themes/default/layouts/`, `themes/default/content/`, and `themes/default/data/` for the link text.
-   - `https://github.com/pulumi/pulumi` → the checker crawls this page directly as an additional route; links on it are GitHub's own chrome, not ours. An exclusion-list entry at most.
+   - `https://github.com/pulumi/pulumi` → the checker crawls this page directly as an additional route; links on it are GitHub's own chrome, not ours. A proposed exclusion at most.
 4. **Decide who owns that file.** Apply the first rule that matches:
    - It starts with a `# WARNING: this file was fetched from <raw URL>` comment and has an `edit_url:` key → **upstream-owned**. The publish workflow overwrites it on every release. Never edit it here.
    - It's a guide-style sub-page (anything other than `_index.md` and `installation-configuration.md`: migration guides, FAQs, version tables) → **maintained in this repo**. Fix it at source.
@@ -97,7 +97,7 @@ Apply the first row that matches.
 | Broken link on a page **maintained in this repo** (see step 4 of the mapping above) | **Edit at source** | Fix it in place |
 | Broken link in a layout (`themes/default/layouts/`) or data file (`themes/default/data/`) | **Needs a human** | List it under **Needs a human** with the file and the broken URL; the workflow won't publish edits there |
 | Broken link on an **upstream-owned** page | **Upstream-owned / not actioned** | Record it in the PR description's **Upstream-owned pages** section. No edit, no issue |
-| Dead / transient / bot-protected **external** link that recurs | **Exclusion list** | Add the URL to `getDefaultExcludedKeywords()` in `check-links.js` with an inline `//` comment naming the reason + package |
+| Dead / transient / bot-protected **external** link that recurs | **Propose an exclusion** | List the line to add to `getDefaultExcludedKeywords()` in `check-links.js` under **Proposed exclusions** in the PR description. Don't edit the checker |
 | Redirect **loop** or a redirect line pointing at a dead target | **Repair** | Fix or remove the stale line in `scripts/redirects/` |
 
 A retired-path redirect can fix a link on an upstream-owned page too: if the upstream page links to a registry path that moved, the redirect is the right fix even though the page itself is untouchable.
@@ -118,7 +118,7 @@ Redirects are applied to the S3 bucket by `scripts/ci/make-s3-redirects.sh` on t
 
 **Edit at source.** Only for files this repo maintains. Internal links use full root-relative paths (`/registry/packages/aws/`); never `../`. A relative image or page link that resolves to a missing path (for example `./azure-deprecation-cli.png` on the azure-native v1-to-v2 guide) is fixed by pointing it at wherever the asset or page lives now. If the asset is gone from the repo entirely, don't delete the reference or reword the prose: list it in the PR under **Needs a human** with what's missing, and move on.
 
-**Exclusion list.** Add the URL to the array returned by `getDefaultExcludedKeywords()` in `scripts/link-checker/check-links.js`, grouped with similar entries, with an inline comment naming the reason and the package, matching the existing style:
+**Exclusion list.** The checker is code, and the workflow only publishes content and redirect data, so a person adds exclusions. Don't edit `scripts/link-checker/check-links.js`. Under **Proposed exclusions**, give the exact line to add to the array returned by `getDefaultExcludedKeywords()`, with an inline comment naming the reason and the package, matching the existing style:
 
 ```js
 "https://example.com/gone", // <package>: 404, no replacement
@@ -130,17 +130,17 @@ How BLC matches a keyword: if the URL contains it as a literal substring, it's e
 
 - **Never edit** a file that carries the `# WARNING: this file was fetched from` header, and never edit `themes/default/data/registry/packages/*.yaml` to fix a link. Those are generated.
 - **Never file, comment on, or edit issues or PRs** in any repository, this one included.
-- Commit only these paths: Markdown and images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`) under `themes/default/content/`, images under `themes/default/static/`, `.txt` files directly in `scripts/redirects/`, and `scripts/link-checker/check-links.js`. No path may have a part that starts with a dot. The publish job discards a branch that touches anything else.
+- Commit only these paths: Markdown and images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`) under `themes/default/content/`, images under `themes/default/static/`, and `.txt` files directly in `scripts/redirects/`. No path may have a part that starts with a dot. The publish job discards a branch that touches anything else.
 - `yarn run lint` (eslint + prettier over `scripts/`) and `make lint-markdown` must both pass before you finish. Run each exactly as written, as its own command, from the repo root (it's already the working directory). The workflow's tool grant matches commands by prefix, so another spelling of the same check, such as `npx eslint` or `node scripts/lint/lint-markdown.js`, is refused. Do not run `make build`: it needs every provider and 32 GB+ of RAM.
 - Keep the PR to link fixes. Don't refactor the checker, the redirect files, or anything else you pass through.
 
 ## Output
 
-Whatever happens below, PR or no PR, first write `.broken-links-report.md` at the repo root. The workflow publishes it as the run's summary page, and every Slack post links to that page, so it is the only place a reader can see the per-link detail when no PR is opened. Use the same sections as the PR description (see "PR description contract" below): the links you fixed, if any, then **Upstream-owned pages**, **False positives / not actioned**, **Needs a human**, and **Already tracked**, each listing every link with its source page and one line of reasoning. Don't collapse it in `<details>`: the summary page is the report. Start it with a `# Broken links: <date>` heading and the one-line summary you write to `.broken-links-pr.txt`.
+Whatever happens below, PR or no PR, first write `.broken-links-report.md` at the repo root. The workflow publishes it as the run's summary page, and every Slack post links to that page, so it is the only place a reader can see the per-link detail when no PR is opened. Use the same sections as the PR description (see "PR description contract" below): the links you fixed, if any, then **Upstream-owned pages**, **False positives / not actioned**, **Proposed exclusions**, **Needs a human**, and **Already tracked**, each listing every link with its source page and one line of reasoning. Don't collapse it in `<details>`: the summary page is the report. Start it with a `# Broken links: <date>` heading and the one-line summary you write to `.broken-links-pr.txt`.
 
 If every confirmed-broken link is a duplicate (see deduplication above), skip all of the below: make no branch or commits, write the "all already tracked" Slack summary to `.broken-links-pr.txt`, and stop.
 
-If nothing is fixable in this repo (every confirmed-broken link is upstream-owned or needs a human), make no branch either. Write a summary to `.broken-links-pr.txt` that counts the upstream-owned links, grouped first-party and third-party with the package names, lists anything that needs a human, and gives the false-positive count, so the Slack post still says what happened.
+If nothing is fixable in this repo (every confirmed-broken link is upstream-owned, needs a human, or only warrants a proposed exclusion), make no branch either. Write a summary to `.broken-links-pr.txt` that counts the upstream-owned links, grouped first-party and third-party with the package names, lists anything that needs a human, counts the proposed exclusions, and gives the false-positive count, so the Slack post still says what happened.
 
 Otherwise:
 
@@ -148,15 +148,16 @@ Otherwise:
 2. Make the fixes, grouping related changes into clear commits. Leave nothing uncommitted: only commits on that branch are published.
 3. Run `yarn run lint` and `make lint-markdown`; fix anything they surface.
 4. Write the PR description (see the contract below) to `.broken-links-pr.md`. The workflow opens it as a **ready** (non-draft) PR to `master` titled `Fix broken links found <date>`.
-5. Write a one-line summary to `.broken-links-pr.txt` for the workflow's Slack step, with the literal placeholder `{PR_URL}` where the PR link goes, e.g.: `:link: Fixed 4 broken links — {PR_URL} (2 source edits, 1 redirect, 1 exclusion; 6 upstream-owned, 5 false positives)`
+5. Write a one-line summary to `.broken-links-pr.txt` for the workflow's Slack step, with the literal placeholder `{PR_URL}` where the PR link goes, e.g.: `:link: Fixed 4 broken links — {PR_URL} (3 source edits, 1 redirect; 1 proposed exclusion, 6 upstream-owned, 5 false positives)`
 
 ## PR description contract (auditability)
 
 The reviewer must be able to audit every decision without re-deriving it. Include:
 
-- **A table or list of every broken link you fixed** → the strategy applied → one line of non-obvious reasoning (why a redirect vs. a source edit, why excluded, etc.).
+- **A table or list of every broken link you fixed** → the strategy applied → one line of non-obvious reasoning (why a redirect vs. a source edit, etc.).
 - A **Verification** section: confirm `yarn run lint` and `make lint-markdown` passed, and note that each link was re-checked before fixing.
 - A **False positives / not actioned** section listing every reported link you confirmed was actually fine, with its reason code and why (so the reviewer knows it was checked, not missed).
 - An **Upstream-owned pages** section: every confirmed-broken link on a fetched page, grouped into **First-party** and **Third-party**, one line each with the package, the broken URL, and the page's `edit_url` (or the package's `repo_url` for a landing page that has none). Collapse it in a `<details>` block when it runs long.
+- A **Proposed exclusions** section, when any link should be added to the checker's exclusion list: one paste-ready line each, in the format under "Exclusion list" above.
 - A **Needs a human** section, when any link on a page this repo maintains couldn't be fixed mechanically (a missing asset, a target with no clear successor), or when an internal destination exists in source but 404s in production (whichever page links to it): one line each saying what's missing.
 - An **Already tracked** section, when any link was skipped as a duplicate: one succinct line per link linking the existing PR.

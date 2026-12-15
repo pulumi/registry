@@ -12,11 +12,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   buildSite:
+    cache-mode: none
     env:
       GOPATH: ${{ github.workspace }}/go
     name: Install deps and build site
     runs-on: pulumi-service-ubuntu-24.04-16core
-    timeout-minutes: 60
+    timeout-minutes: 90
     environment: testing
     steps:
       - name: Authenticate to Pulumi Cloud
@@ -39,19 +40,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26.15.0"
-          cache: 'yarn'
-          cache-dependency-path: |
-            yarn.lock
-            infrastructure/yarn.lock
-            themes/default/yarn.lock
-            themes/default/theme/yarn.lock
-            themes/default/theme/stencil/yarn.lock
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        id: setup-go
         with:
           go-version-file: tools/resourcedocsgen/go.mod
-          cache-dependency-path: tools/resourcedocsgen/go.sum
+          cache: false
 
       - uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
         with:
@@ -79,26 +72,6 @@ jobs:
 
       - name: Configure git for private Go modules
         run: git config --global url."https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools".insteadOf "https://github.com/pulumi/registry-mirror-tools"
-
-      - name: Cache provider schemas and generated docs
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            .cache/schemas
-            .cache/versioned-docs
-            .cache/api-docs
-          key: docs-cache-${{ github.run_id }}
-          restore-keys: docs-cache-
-
-      - name: Get registry-mirror-discover version
-        id: mirror-version
-        run: echo "hash=$(grep 'REGISTRY_MIRROR_TOOLS_COMMIT=' scripts/generate-versioned-docs.sh | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache registry-mirror-discover binary
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: bin/registry-mirror-discover
-          key: registry-mirror-discover-${{ steps.mirror-version.outputs.hash }}-go${{ steps.setup-go.outputs.go-version }}
 
       - name: Build and deploy
         run: make ci_push

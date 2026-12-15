@@ -94,7 +94,7 @@ The canonical tool versions are tracked in `mise.toml`:
 | golangci-lint | 2.10.1 |
 | yq | latest |
 
-Go and Node.js are pinned to exact patch releases, in `mise.toml` and in every `setup-go` / `setup-node` step, since the eMudhra CA incident (#13055). Renovate opens a PR for each new Go or Node.js release, after its 3-day release-age delay, and merges it once CI passes, so security releases arrive without anyone bumping a pin by hand. The Go PR moves `mise.toml` and the `go` line in `tools/resourcedocsgen/go.mod` together, since `setup-go` reads that line; the Node.js PR moves `mise.toml` and every `node-version` input. The `registry-mirror-*` binary caches are keyed on the resolved Go version, so they rebuild with it.
+Go and Node.js are pinned to exact patch releases, in `mise.toml` and in every `setup-go` / `setup-node` step, since the eMudhra CA incident (#13055). Renovate opens a PR for each new Go or Node.js release, after its 3-day release-age delay, and merges it once CI passes, so security releases arrive without anyone bumping a pin by hand. The Go PR moves `mise.toml` and the `go` line in `tools/resourcedocsgen/go.mod` together, since `setup-go` reads that line; the Node.js PR moves `mise.toml` and every `node-version` input. The `registry-mirror-*` binary caches in `test-ci-scripts.yml` and the preview build are keyed on the resolved Go version, so they rebuild with it.
 
 Dependency updates come from Renovate only. Its configuration is `renovate.json5` at the repo root, which extends Pulumi's shared preset and adds this repo's rules on top. First-party Pulumi packages and security fixes open PRs and automerge on their own. Go, Node.js and golangci-lint open grouped PRs and automerge once CI passes, majors included. GitHub Actions and Hugo open grouped PRs without approval but are merged by a reviewer: Hugo is still 0.x and can change rendered output with only build warnings, so check the preview first. A weekly lockfile-maintenance PR also opens without approval and is merged by a reviewer: it refreshes every `yarn.lock` within the existing version ranges, which is how fixes for indirect npm dependencies arrive, since Renovate can't target those individually in Yarn 1 lockfiles. Every other update waits on the Dependency Dashboard ([#7525](https://github.com/pulumi/registry/issues/7525)) until someone approves it. Third-party actions are pinned to a commit SHA with the release in a trailing comment (`@<sha> # v7.0.1`), and Docker actions as `docker://<image>:<tag>@sha256:<digest>`; Renovate reads both forms and bumps the pins. Dependabot is only an alert feed, which Renovate reads: don't add a `.github/dependabot.yml` or turn on Dependabot security updates, since both open PRs that duplicate Renovate's and skip its approval and release-age rules.
 
@@ -433,7 +433,7 @@ Blessed packages (first-party Pulumi providers listed in [ci-mgmt](https://githu
 
 **Dependencies**:
 
-- `registry-mirror-discover`: built via `go install` from `github.com/pulumi/registry-mirror-tools` at a pinned commit. Production and `/preview` builds cache the binary in GitHub Actions to avoid rebuilding on every run (see section 4.7); PR previews build it fresh in the `preview-mirror-tools` job.
+- `registry-mirror-discover`: built via `go install` from `github.com/pulumi/registry-mirror-tools` at a pinned commit. PR previews build it in the `preview-mirror-tools` job and `/preview` restores it from the GitHub Actions cache; the production, test-deploy and publish jobs build it on every run (see section 4.7).
 
 **Hugo template handling**:
 
@@ -449,7 +449,15 @@ The version selector dropdown appears on package pages when multiple versions ex
 
 ### 4.7 Build Caching
 
-CI builds use multiple cache layers to avoid redundant work. All caches are stored in GitHub Actions cache and restored at the start of each build.
+Pull request previews use multiple cache layers to avoid redundant work, stored in the GitHub Actions cache and restored at the start of each build. The production build (`push.yml`), the test deploy (`testing-deploy.yml`) and publishing (`publish.yml`) restore no cache and build everything from scratch. Each job's access is set with the `cache-mode` workflow or job key:
+
+| Workflow or job | `cache-mode` |
+|---|---|
+| `push.yml` `build` | `write-only`: restores nothing, and saves the Yarn and Go caches and `docs-cache-<run_id>` after a successful build, for previews to restore |
+| `publish.yml`, `testing-deploy.yml` | `none` |
+| `community-package-check.yml` `check`, `check-links.yml` `fix`, `generate-package-metadata.yml`, `publish-provider-update.yml` | `none` |
+| `community-package-preview-command.yml` | `read` |
+| Everything else | GitHub's default for the trigger |
 
 #### GitHub Actions–level caches
 
@@ -458,9 +466,9 @@ CI builds use multiple cache layers to avoid redundant work. All caches are stor
 | Node/Yarn | `node-cache-Linux-x64-yarn-<yarn.lock hash>` | `~/.cache/yarn/v6` | Yarn package cache |
 | Go (resourcedocsgen) | `setup-go-...-<tools/resourcedocsgen/go.sum hash>` | `GOMODCACHE`, `GOCACHE` | Go module and build cache |
 | Docs + schemas | `docs-cache-<run_id>` (restore key: `docs-cache-`) | `.cache/schemas`, `.cache/versioned-docs`, `.cache/api-docs` | API docs output, versioned docs, provider schemas, LLM docs JSON |
-| registry-mirror-discover | `registry-mirror-discover-<commit hash>` | `bin/registry-mirror-discover` | Pre-built binary for versioned docs discovery (production and `/preview`; PR previews build it in `preview-mirror-tools` instead) |
+| registry-mirror-discover | `registry-mirror-discover-<commit hash>` | `bin/registry-mirror-discover` | Pre-built binary for versioned docs discovery (`/preview` only; PR previews build it in `preview-mirror-tools`) |
 
-The docs cache uses `restore-keys: docs-cache-` so it falls back to the most recent previous run's cache when an exact match isn't found (the key includes `run_id`, so it's always unique).
+The preview build's docs cache uses `restore-keys: docs-cache-` so it falls back to the most recent previous run's cache when an exact match isn't found (the key includes `run_id`, so it's always unique). On a branch with no cache of its own, that is the latest production build's.
 
 The `resourcedocsgen` Go job keys on the `go.sum` of the module it compiles, via `cache-dependency-path`. `setup-go` restores on an exact primary-key match and exposes no `restore-keys`. Jobs that compile no Go module set `cache: false` rather than falling back to the repo-root `go.mod`, which describes the Hugo theme module and never changes.
 
@@ -499,7 +507,7 @@ Provider schemas themselves are cached separately in `.cache/schemas/` (keyed by
 | Go source in `tools/resourcedocsgen/` changes | All API docs regenerate (source hash changes) |
 | Go toolchain upgrade | All API docs regenerate |
 | Schema URL changes for a versioned package | That specific versioned package regenerates |
-| `registry-mirror-discover` commit hash changes | Binary is rebuilt and re-cached (PR previews rebuild it every run) |
+| `registry-mirror-discover` commit hash changes | `/preview` rebuilds and re-caches the binary; PR previews and the production, test-deploy and publish jobs build it on every run |
 | `yarn.lock` changes | Yarn cache miss, full `yarn install` |
 
 ---
@@ -565,7 +573,7 @@ PR opened / committed
         │
         ├── check-publish
         │       └── look up the PR author → python3 scripts/ci/community-package/cli.py check-publish
-        │           (fails an automated PR that changes a package's publisher or repo_url, and any other PR that does so without two approvals of its latest commit from people with write access) → post fact-sheet
+        │           (fails an automated PR that changes a package's publisher or repo_url, and any other PR that does so without two approvals of its latest commit from people with write access; fails an automated PR that adds a package until a person with write access approves its latest commit) → post fact-sheet
         │
         ├── preview-mirror-tools  (skipped for fork PRs; skipped for automation/tfgen-provider-docs label)
         │       ├── Sparse checkout: scripts/generate-versioned-docs.sh, tools/resourcedocsgen/go.mod
@@ -687,7 +695,7 @@ Push to master
 
 #### `testing-deploy.yml` — Manual Test Environment Deploy
 
-Identical to `push.yml` but triggered manually via `workflow_dispatch` and deploys to the testing environment (account `571684982431`, role `arn:aws:iam::571684982431:role/ContinuousDelivery`). Reads its Go version from `tools/resourcedocsgen/go.mod`, like production.
+Same build as `push.yml`, triggered manually via `workflow_dispatch`, and deploys to the testing environment (account `571684982431`, role `arn:aws:iam::571684982431:role/ContinuousDelivery`). Reads its Go version from `tools/resourcedocsgen/go.mod`, like production. Unlike production it has `cache-mode: none`, so it neither restores nor saves any cache.
 
 Both this deploy and production build with `hugo -e production`, and both load OneTrust, but the output differs in one way: production uses the pulumi.com domain script id from `config/production/config.yaml`, while for `DEPLOYMENT_ENVIRONMENT=testing` `scripts/ci/build.sh` exports `HUGO_PARAMS_ONETRUSTDOMAINSCRIPT` (the OneTrust test domain script id, ending in `-test`), so www.pulumi-test.io loads the test script. PR previews (`-e preview`) and local builds use the test id from `config/_default/config.yml`. `layouts/partials/head.html` fails the build if no domain script id is set.
 
@@ -719,13 +727,13 @@ Jobs:
 
 Runs `make check_links` which calls `yarn run check-links`, which runs `node scripts/link-checker/check-links.js "https://www.pulumi.com/registry" 2` (2 retries on failure). The checker writes its filtered results to `.broken-links.json` (git-ignored; `internal` and `external` lists) and no longer posts to Slack itself.
 
-If that file lists anything, the workflow hands it to `anthropics/claude-code-action`, which follows `.claude/commands/fix-broken-links/SKILL.md`: re-verify each link (the crawler has false positives), skip anything already covered by an open PR, then triage the rest -- source edit (for pages maintained in this repo), S3 redirect, or exclusion-list entry -- and commit the fixes to a local `fix/broken-links-<date>` branch, with a PR description that audits every decision. Breakage on pages fetched from a provider repo is listed in the PR, grouped by first-party and third-party packages, but never filed as an issue: those links can't be fixed from here, and a weekly issue per provider would only pile up. The agent writes a one-line summary to `.broken-links-pr.txt`, and the `publish` job posts it to `#registry-ops` with the PR link. If the fix step fails, the Slack step still posts the broken-link count and a link to the run, and a checker that fails outright gets its own warning, so a failed week is never silent. On a clean run both steps are skipped, so nothing is posted.
+If that file lists anything, the workflow hands it to `anthropics/claude-code-action`, which follows `.claude/commands/fix-broken-links/SKILL.md`: re-verify each link (the crawler has false positives), skip anything already covered by an open PR, then triage the rest -- source edit (for pages maintained in this repo) or S3 redirect -- and commit the fixes to a local `fix/broken-links-<date>` branch, with a PR description that audits every decision. Checker exclusions are proposed in that description for a person to add. Breakage on pages fetched from a provider repo is listed in the PR, grouped by first-party and third-party packages, but never filed as an issue: those links can't be fixed from here, and a weekly issue per provider would only pile up. The agent writes a one-line summary to `.broken-links-pr.txt`, and the `publish` job posts it to `#registry-ops` with the PR link. If the fix step fails, the Slack step still posts the broken-link count and a link to the run, and a checker that fails outright gets its own warning, so a failed week is never silent. On a clean run both steps are skipped, so nothing is posted.
 
 The workflow runs as three jobs so the agent never holds a write credential:
 
 - **`check`** runs the crawler with a read-only `GITHUB_TOKEN` and uploads `.broken-links.json`.
-- **`fix`** runs the agent with only the Anthropic key and a read-only `GITHUB_TOKEN`. It hands its branch to `publish` as a git bundle, with the PR description and Slack summary, in the `broken-links-handoff` artifact.
-- **`publish`** is the only job that reads `PULUMI_BOT_TOKEN` from ESC. `scripts/ci/publish-agent-branch.sh` re-checks the bundle (one ref, descends from the agent's base commit, every path on the allowlist and none on the denylist, no symlinks or submodules) and pushes the validated tree as one `pulumi-bot` commit, so the PR is opened by `pulumi-bot` and triggers `pull-request.yml` like a human-authored PR would. Because `pull-request.yml` then lints and builds that branch with write credentials, the allowlist in `check-links.yml` only admits data those jobs don't execute: Markdown and images, redirect `.txt` files and `check-links.js`, with no dot-prefixed path parts. `make test-publish-agent-branch` covers the script and the workflow's patterns.
+- **`fix`** runs the agent with only the Anthropic key and a read-only `GITHUB_TOKEN`, and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` keeps the key out of the commands the agent runs. It hands its branch to `publish` as a git bundle, with the PR description and Slack summary, in the `broken-links-handoff` artifact.
+- **`publish`** is the only job that reads `PULUMI_BOT_TOKEN` from ESC. It checks out the commit the run started on, and that commit's `scripts/ci/publish-agent-branch.sh` re-checks the bundle (one ref, descends from that commit, every path on the allowlist and none on the denylist, no symlinks or submodules) and pushes the validated tree as one `pulumi-bot` commit, so the PR is opened by `pulumi-bot` and triggers `pull-request.yml` like a human-authored PR would. Because `pull-request.yml` then lints and builds that branch with write credentials, the allowlist in `check-links.yml` only admits data, never code or config: Markdown and images and redirect `.txt` files, with no dot-prefixed path parts. `make test-publish-agent-branch` covers the script and the workflow's patterns.
 
 Node version: 24.x; Hugo 0.169.0 installed (required by `scripts/ensure.sh`, which `make check_links` depends on).
 
@@ -751,8 +759,8 @@ Node version: 24.x; Hugo 0.169.0 installed.
 
 The check pipeline gives a contributor who adds one entry to `community-packages/package-list.json` an automated, security-reviewed fact-sheet before a maintainer approves. It runs in two planes that never share a job: a secret-free plane that touches contributor input, and a privileged plane that never runs contributor code. `community-package-policy.yml` fails CI if any workflow mixes the two (`SecretCodeSeparationTests`).
 
-- **`community-package-check.yml`** (`workflow_dispatch`, two jobs): its `check` job is the secret-free plane. It fetches the PR's file list with a read-only token, refuses the PR outright if it touches anything outside the allowlist, then reads the package's schema and docs at its latest GitHub release and probes without executing the package's code — installs the plugin (blocking), resolves the npm/PyPI/Go SDKs and lints the docs (advisory). It writes a fact-sheet artifact and a one-word verdict. The plugin install is the only blocking check, alongside successful docs generation and a present `docs/_index.md`.
-- Its `report` job (write token, no secrets, no contributor code) downloads that artifact and does two things: it edits the pinned fact-sheet comment in place, stamping it with the head it checked, and it posts the verdict as a new comment. Editing notifies nobody, so without that second comment a contributor has to keep refreshing the page to learn the result.
+- **`community-package-check.yml`** (`workflow_dispatch`, two jobs): its `check` job is the secret-free plane. It fetches the PR's file list with a read-only token, refuses the PR outright if it touches anything outside the allowlist, then reads the package's schema and docs at its latest GitHub release and probes without executing the package's code — downloads the plugin's release archive from where the CLI would look and lists it without unpacking or installing it (blocking), resolves the npm/PyPI/Go SDKs and lints the docs (advisory). An archive with a `PulumiPlugin` manifest at its top level gets an advisory row asking the maintainer to install it by hand. It writes a fact-sheet artifact and a one-word verdict. The plugin archive download is the only blocking probe, alongside successful docs generation and a present `docs/_index.md`.
+- Its `report` job (write token, no secrets, no contributor code) downloads that artifact into `$RUNNER_TEMP/handoff`, outside its checkout, and does two things: it edits the pinned fact-sheet comment in place, stamping it with the head it checked, and it posts the verdict as a new comment. Editing notifies nobody, so without that second comment a contributor has to keep refreshing the page to learn the result.
 - **`community-package-check-command.yml`** (`issue_comment`): dispatches a fresh check run when the author or a maintainer comments `/check` on its own line, authorized and rate-limited. It dispatches rather than re-runs, so the check also reaches a pull request whose own run GitHub parked.
 - **`community-package-sweep.yml`** (schedule, every 5 minutes): the check has no `pull_request` trigger, because a fork PR from a first-time contributor parks such a run in `action_required` until a maintainer approves it, leaving the contributor with no fact-sheet and nothing for `/check` to re-run. The sweep is the automatic trigger instead: it dispatches a check for every open fork PR that changes the package list, once per head commit. It skips a PR whose branch lives in this repo: those are maintainer changes, such as a rename or a delist, that hand-edit package YAML the check would reject as generated, and a maintainer who wants the check on one can still run `/check`. It claims a head the moment it dispatches, by stamping the fact-sheet comment with it and leaving `⏳ Checking <head>` there until the check reports, and it skips a head that is already stamped. The claim lives on the pull request, which answers consistently. The Actions run list does not: while the sweep used that list as its record, matched by run title, it dropped a dispatched run often enough to re-check the same head hours later and post a second and third verdict comment. A dispatched run starts in the base repo, so GitHub does not gate it. The sweep only dispatches: it never runs a contributor's code. If the sweep itself fails, no community package pull request is checked and contributors get no fact-sheet until it recovers; the failed run is filed in Linear as a workflow failure like any other.
 - **`community-package-preview-command.yml`** (`issue_comment`): builds an on-demand site preview when a maintainer comments `/preview`. A fork's own `pull_request` build gets no secrets, so this maintainer-triggered run stands in for it: it materializes the fork's entry as data and reuses the `build-and-deploy-preview` action, never running the fork's code.

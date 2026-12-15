@@ -107,8 +107,8 @@ derive_index_url() {
 
 mkdir -p "$CONTENT_DIR" "$STATIC_DIR/navs" "$PACKAGE_VERSIONS_DIR"
 
-# Persistent cache for versioned docs output. In CI, this directory is preserved between
-# runs by actions/cache. On cache hit, the sentinel-based skip logic avoids regenerating
+# Persistent cache for versioned docs output. Pull request previews restore this directory
+# from the Actions cache; production builds start without it. On cache hit, the sentinel-based skip logic avoids regenerating
 # unchanged packages entirely. The cache stores only versioned (@-suffixed) content.
 VERSIONED_DOCS_CACHE="$REPO_ROOT/.cache/versioned-docs"
 mkdir -p "$VERSIONED_DOCS_CACHE/content" "$VERSIONED_DOCS_CACHE/navs" "$VERSIONED_DOCS_CACHE/metadata"

@@ -166,12 +166,17 @@ def _verdict_notice(verdict: str, head: str, sheet_url: str) -> str:
     return " ".join(template.format(head=head, sheet=sheet, run=_run_url()).split())
 
 
-def report() -> int:
+def _handed_over(path: Path) -> bool:
+    return path.is_file() and not path.is_symlink()
+
+
+def report(handoff: Path = Path(".")) -> int:
     pr, head = int(os.environ["PR"]), os.environ.get("HEAD_SHA", "")
-    sheets = [f.read_text() for f in sorted(Path(".").glob("*.factsheet.md"))]
+    sheets = [f.read_text() for f in sorted(handoff.glob("*.factsheet.md")) if _handed_over(f)]
     sheet_url = _upsert_fact_sheet(pr, fact_sheet_body(sheets, head))
     print(f"posted fact-sheet to PR #{pr}")
 
-    verdict = Path(VERDICT_FILE).read_text().strip() if Path(VERDICT_FILE).exists() else ""
+    verdict_file = handoff / VERDICT_FILE
+    verdict = verdict_file.read_text().strip() if _handed_over(verdict_file) else ""
     github_api.post_comment(pr, _verdict_notice(verdict, head[:12], sheet_url))
     return 0

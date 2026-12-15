@@ -29,11 +29,15 @@ def _verdict(manifest: Manifest) -> tuple[str, str]:
         return "❌", ("**Not ready.** A required check failed (see below). Fix upstream, then comment "
                      "`/check` to re-run.")
     if manifest.warnings:
-        return "🟡", ("**Passes the required checks, but review the warnings.** The plugin installs and "
+        return "🟡", ("**Passes the required checks, but review the warnings.** The plugin downloads and "
                      "docs generate, but one or more advisory checks did not pass — see the SDK installs "
                      "and doc-lint below before approving.")
     return "✅", ("**Ready for approval.** All checks passed; a maintainer's review is still "
                  "required to merge.")
+
+
+def _failure_title(language: str) -> str:
+    return "plugin archive check failed" if language == "plugin" else f"{language} install failed"
 
 
 def _stamp_lines() -> list[str]:
@@ -80,7 +84,7 @@ def render(manifest: Manifest) -> str:
     ]
     for result in manifest.installMatrix:
         if result.language == "plugin":
-            label = "plugin install"
+            label = "plugin archive"
         elif result.language == "package add":
             label = "package add"
         else:
@@ -174,7 +178,7 @@ def render(manifest: Manifest) -> str:
         escaped = result.error.replace("```", "ˋˋˋ")
         lines += [
             "",
-            f"<details><summary>❌ {result.language} install failed</summary>",
+            f"<details><summary>❌ {_failure_title(result.language)}</summary>",
             "",
             f"`{result.command}`",
             "",

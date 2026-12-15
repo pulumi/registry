@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 FACT_SHEET_MARKER = "<!-- community-package-fact-sheet -->"
+FACT_SHEET_AUTHOR = "github-actions[bot]"
 
 TIMEOUT_SECONDS = 30
 ATTEMPTS = 4
@@ -142,7 +143,8 @@ def issue_comments(pr: int) -> list[dict[str, Any]]:
 
 def fact_sheet_comment(pr: int) -> dict[str, Any] | None:
     for comment in issue_comments(pr):
-        if FACT_SHEET_MARKER in (comment.get("body") or ""):
+        author = (comment.get("user") or {}).get("login")
+        if author == FACT_SHEET_AUTHOR and FACT_SHEET_MARKER in (comment.get("body") or ""):
             return comment
     return None
 

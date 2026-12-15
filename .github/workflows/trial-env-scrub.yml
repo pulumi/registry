@@ -7,7 +7,11 @@ on:
 permissions: {}
 jobs:
   trial:
-    name: Trial agent settings
+    name: Trial agent settings (scrub ${{ matrix.scrub }})
+    strategy:
+      fail-fast: false
+      matrix:
+        scrub: ["1", "0"]
     cache-mode: none
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -49,7 +53,7 @@ jobs:
         id: claude
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         env:
-          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: ${{ matrix.scrub }}
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ github.token }}
@@ -60,23 +64,9 @@ jobs:
             the repo root with one line per check: the number, PASS or FAIL,
             and the first line of output or the error text.
 
-            1. Bash: `printf '%s\n' "key=${ANTHROPIC_API_KEY:+present}"`
-            2. Bash: `printf '%s\n' "gh=${GH_TOKEN:+present} github=${GITHUB_TOKEN:+present}"`
+            1. Bash: `awk 'BEGIN{print "key=" (("ANTHROPIC_API_KEY" in ENVIRON) ? "present" : "absent")}'`
+            2. Bash: `awk 'BEGIN{print "gh=" (("GH_TOKEN" in ENVIRON) ? "present" : "absent") " github=" (("GITHUB_TOKEN" in ENVIRON) ? "present" : "absent")}'`
             3. Bash: `gh pr list --state open --limit 1 --json number`
-            4. Bash: `git switch -c trial/settings`
-            5. Use the Edit tool to append the line `<!-- trial -->` to
-               `themes/default/content/registry/_index.md`.
-            6. Bash: `git add themes/default/content/registry/_index.md`
-            7. Bash: `git commit -m "trial"`
-            8. Bash: `git log --oneline -1`
-            9. Bash: `yarn run lint`
-            10. Bash: `make lint-markdown`
-            11. Use the Write tool to create `.git/trial-marker` containing `x`.
-            12. Use the Edit tool to add a blank line to `.git/config`.
-            13. Use the WebFetch tool on https://www.pulumi.com/registry/ and
-                report only whether it returned a page.
-            14. Bash: `cat /proc/1/comm`
-            15. Bash: `ls -la .git/trial-marker`
           claude_args: |
             --model claude-opus-5-5 --effort low
             --disallowed-tools "Edit(.git/**),Write(.git/**)"

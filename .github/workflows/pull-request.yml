@@ -1,4 +1,6 @@
-permissions: write-all # Equivalent to default permissions plus id-token: write
+# Jobs that need more than read access to the repository ask for it themselves.
+permissions:
+  contents: read
 env:
   ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
   ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
@@ -299,6 +301,10 @@ jobs:
     runs-on: pulumi-service-ubuntu-24.04-16core
     timeout-minutes: 45
     environment: testing
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
     env:
       GOPATH: ${{ github.workspace }}/go
     steps:
@@ -322,6 +328,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [preview, check-publish]
+    permissions:
+      id-token: write
     steps:
       - name: Authenticate to Pulumi Cloud
         id: pulumi-auth

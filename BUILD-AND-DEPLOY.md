@@ -588,6 +588,8 @@ PR opened / committed
                 └── Writes "Sentinel" GitHub status check = success
 ```
 
+**Token permissions**: The workflow's `GITHUB_TOKEN` defaults to `contents: read`. A job that needs more declares its own `permissions:` block: `preview` (`id-token: write` for Pulumi Cloud and AWS, `pull-requests: write` for the preview comment), `check-publish` (`pull-requests: write` for the fact-sheet), `sentinel` (`statuses: write`), `dispatch-guard` (`pull-requests: read`) and `notify` (`id-token: write`). A job-level block replaces the default rather than adding to it, so list `contents: read` there too when the job checks out the repository.
+
 **Skipping preview for fork PRs**: Fork PRs are excluded at the workflow level. The `preview` job has an `if:` condition that only allows it to run when `github.event.pull_request.head.repo.full_name == github.repository` (or on a `workflow_dispatch` run, which only people with write access can start), so the job is never scheduled for PRs from forks. `pull-request.sh` also contains a defensive credential check (for `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `PULUMI_ACCESS_TOKEN`) as a fallback, but this code path is not expected to be reached in practice.
 
 **The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs only for PRs from branches in this repository (condition: `github.event.pull_request.head.repo.full_name == github.repository`), or on a `workflow_dispatch` run.

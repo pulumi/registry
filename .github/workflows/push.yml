@@ -41,7 +41,7 @@ jobs:
           tools: registry-mirror-discover
 
   build:
-    # Builds from scratch, then saves the generated docs for pull request previews to start from.
+    # Builds from scratch, then saves its Yarn, Go and generated-docs caches for pull request previews to start from.
     cache-mode: write-only
     name: Build
     needs: [prepare]
@@ -62,12 +62,19 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26.15.0"
+          cache: 'yarn'
+          cache-dependency-path: |
+            yarn.lock
+            infrastructure/yarn.lock
+            themes/default/yarn.lock
+            themes/default/theme/yarn.lock
+            themes/default/theme/stencil/yarn.lock
 
       - name: Install Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: tools/resourcedocsgen/go.mod
-          cache: false
+          cache-dependency-path: tools/resourcedocsgen/go.sum
 
       - name: Install Hugo
         uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0

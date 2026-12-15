@@ -433,7 +433,7 @@ Blessed packages (first-party Pulumi providers listed in [ci-mgmt](https://githu
 
 **Dependencies**:
 
-- `registry-mirror-discover`: built via `go install` from `github.com/pulumi/registry-mirror-tools` at a pinned commit. PR previews build it in the `preview-mirror-tools` job and `/preview` restores it from the GitHub Actions cache; the production, test-deploy and publish jobs build it on every run (see section 4.7).
+- `registry-mirror-discover`: built via `go install` from `github.com/pulumi/registry-mirror-tools` at a pinned commit. PR previews and the `/preview` command build it in their `preview-mirror-tools` job, and the production, test-deploy and publish jobs build it on every run (see section 4.7). No job caches it.
 
 **Hugo template handling**:
 
@@ -466,7 +466,6 @@ Pull request previews use multiple cache layers to avoid redundant work, stored 
 | Node/Yarn | `node-cache-Linux-x64-yarn-<yarn.lock hash>` | `~/.cache/yarn/v6` | Yarn package cache |
 | Go (resourcedocsgen) | `setup-go-...-<tools/resourcedocsgen/go.sum hash>` | `GOMODCACHE`, `GOCACHE` | Go module and build cache |
 | Docs + schemas | `docs-cache-<run_id>` (restore key: `docs-cache-`) | `.cache/schemas`, `.cache/versioned-docs`, `.cache/api-docs` | API docs output, versioned docs, provider schemas, LLM docs JSON |
-| registry-mirror-discover | `registry-mirror-discover-<commit hash>` | `bin/registry-mirror-discover` | Pre-built binary for versioned docs discovery (`/preview` only; PR previews build it in `preview-mirror-tools`) |
 
 The preview build's docs cache uses `restore-keys: docs-cache-` so it falls back to the most recent previous run's cache when an exact match isn't found (the key includes `run_id`, so it's always unique). On a branch with no cache of its own, that is the latest production build's.
 
@@ -507,7 +506,7 @@ Provider schemas themselves are cached separately in `.cache/schemas/` (keyed by
 | Go source in `tools/resourcedocsgen/` changes | All API docs regenerate (source hash changes) |
 | Go toolchain upgrade | All API docs regenerate |
 | Schema URL changes for a versioned package | That specific versioned package regenerates |
-| `registry-mirror-discover` commit hash changes | `/preview` rebuilds and re-caches the binary; PR previews and the production, test-deploy and publish jobs build it on every run |
+| `registry-mirror-discover` commit hash changes | Nothing cached: every job that needs the binary builds it on every run |
 | `yarn.lock` changes | Yarn cache miss, full `yarn install` |
 
 ---
@@ -609,7 +608,7 @@ PR opened / committed
                 └── Writes "Sentinel" GitHub status check = success
 ```
 
-**What the preview split covers**: Only `preview-build` and `preview-test` install the PR's npm dependencies, and they hold no secrets and a read-only token, with install scripts off. Keep it that way: don't add a credential to those jobs, and don't run `yarn install`, `make` or other repo tooling in `preview-mirror-tools` or `preview-deploy`. `preview-deploy` still runs `scripts/ci/` from the PR branch, so the split protects against dependencies and content, not against someone who can push a branch here. The community-package `/preview` command still builds and deploys in one job through `.github/actions/build-and-deploy-preview`.
+**What the preview split covers**: Only `preview-build` and `preview-test` install the PR's npm dependencies, and they hold no secrets and a read-only token, with install scripts off. Keep it that way: don't add a credential to those jobs, and don't run `yarn install`, `make` or other repo tooling in `preview-mirror-tools` or `preview-deploy`. `preview-deploy` still runs `scripts/ci/` from the PR branch, so the split protects against dependencies and content, not against someone who can push a branch here. The community-package `/preview` command (`community-package-preview-command.yml`) runs the same four jobs against `master`'s code, after an `ack` job that answers the comment, and its `report-failure` job comments on the PR when any of them fails.
 
 **Token permissions**: The workflow sets `permissions: {}`, so every job lists the `GITHUB_TOKEN` scopes it needs: `contents: read` for the lint, test, `resourcedocsgen`, `preview-build` and `preview-test` jobs; `contents: read` and `id-token: write` (Pulumi Cloud) for `preview-mirror-tools`; `contents: read`, `id-token: write` (AWS) and `pull-requests: write` (preview comment) for `preview-deploy`; `contents: read` and `pull-requests: write` (fact-sheet) for `check-publish`; `statuses: write` for `sentinel`; `pull-requests: read` for `dispatch-guard`; and `id-token: write` for `notify`. Give a new job a `permissions:` block of its own; without one it gets no scopes, so any API call or write it makes fails with a 403.
 
@@ -764,7 +763,7 @@ The check pipeline gives a contributor who adds one entry to `community-packages
 - Its `report` job (write token, no secrets, no contributor code) downloads that artifact into `$RUNNER_TEMP/handoff`, outside its checkout, and does two things: it edits the pinned fact-sheet comment in place, stamping it with the head it checked, and it posts the verdict as a new comment. Editing notifies nobody, so without that second comment a contributor has to keep refreshing the page to learn the result.
 - **`community-package-check-command.yml`** (`issue_comment`): dispatches a fresh check run when the author or a maintainer comments `/check` on its own line, authorized and rate-limited. It dispatches rather than re-runs, so the check also reaches a pull request whose own run GitHub parked.
 - **`community-package-sweep.yml`** (schedule, every 5 minutes): the check has no `pull_request` trigger, because a fork PR from a first-time contributor parks such a run in `action_required` until a maintainer approves it, leaving the contributor with no fact-sheet and nothing for `/check` to re-run. The sweep is the automatic trigger instead: it dispatches a check for every open fork PR that changes the package list, once per head commit. It skips a PR whose branch lives in this repo: those are maintainer changes, such as a rename or a delist, that hand-edit package YAML the check would reject as generated, and a maintainer who wants the check on one can still run `/check`. It claims a head the moment it dispatches, by stamping the fact-sheet comment with it and leaving `⏳ Checking <head>` there until the check reports, and it skips a head that is already stamped. The claim lives on the pull request, which answers consistently. The Actions run list does not: while the sweep used that list as its record, matched by run title, it dropped a dispatched run often enough to re-check the same head hours later and post a second and third verdict comment. A dispatched run starts in the base repo, so GitHub does not gate it. The sweep only dispatches: it never runs a contributor's code. If the sweep itself fails, no community package pull request is checked and contributors get no fact-sheet until it recovers; the failed run is filed in Linear as a workflow failure like any other.
-- **`community-package-preview-command.yml`** (`issue_comment`): builds an on-demand site preview when a maintainer comments `/preview`. A fork's own `pull_request` build gets no secrets, so this maintainer-triggered run stands in for it: it materializes the fork's entry as data and reuses the `build-and-deploy-preview` action, never running the fork's code.
+- **`community-package-preview-command.yml`** (`issue_comment`): builds an on-demand site preview when a maintainer comments `/preview`. A fork's own `pull_request` build gets no secrets, so this maintainer-triggered run stands in for it: it materializes the fork's entry as data and runs the same build, deploy and test jobs as a PR preview, from `master`'s code, never running the fork's code. Only `preview-mirror-tools` and `preview-deploy` hold credentials; the job that builds the package holds a read-only token and restores, but never saves, the docs cache (`cache-mode: read`).
 - **`community-package-policy.yml`**: runs the toolchain's unit tests and `mypy --strict`, including the plane-separation test, on any PR touching the pipeline sources. It is not among `Sentinel Tower`'s `needs`, so it does not gate a merge today.
 
 After merge, `generate-package-metadata.yml` (above) generates and publishes the package's docs metadata.
@@ -1067,7 +1066,7 @@ Node version in CI: 23.x. Go version: stable (latest).
 
 | Spec | Runs in | Against |
 |---|---|---|
-| `site.cy.js`, `structured-data.cy.js` | The `preview-test` PR job after each PR preview deploy, and the smoke test in `scripts/ci/sync.sh` after each production and `/preview` deploy | The deployed S3 website URL |
+| `site.cy.js`, `structured-data.cy.js` | The `preview-test` PR job after each PR preview deploy, the same job in `community-package-preview-command.yml` after each `/preview` deploy, and the smoke test in `scripts/ci/sync.sh` after each production deploy | The deployed S3 website URL |
 | `test-provider-api-docs.cy.js` | The `test-provider-api-docs` PR job (`make test_provider_api_docs`, see 8.6) | A local Hugo server |
 | `opentofu-contract.cy.js` | `run-browser-tests.yml`, daily at 2:00 PM UTC | The live OpenTofu search API (the specs in `site.cy.js` stub it) |
 
@@ -1140,12 +1139,12 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 
 | Variable | Source | Used in | Purpose |
 |---|---|---|---|
-| `PULUMI_ACCESS_TOKEN` | ESC | build, `/preview`, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
+| `PULUMI_ACCESS_TOKEN` | ESC | build, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
 | `AWS_ACCESS_KEY_ID` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_SECRET_ACCESS_KEY` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_CI_ROLE_ARN` | ESC | preview | IAM role to assume in testing account |
 | `GITHUB_TOKEN` | GitHub Actions | build, preview, PR-closed cleanup, metadata | GitHub API access |
-| `PULUMI_BOT_TOKEN` | ESC | mirror-tools build step (push, test deploy, publish, `preview-mirror-tools`, `test-ci-scripts.yml`, `/preview`), publish step, metadata PRs | Private module access and PR creation |
+| `PULUMI_BOT_TOKEN` | ESC | mirror-tools build step (push, test deploy, publish, `preview-mirror-tools` in PR previews and `/preview`, `test-ci-scripts.yml`), publish step, metadata PRs | Private module access and PR creation |
 | `ALGOLIA_APP_ID` | GitHub var | build, preview | Algolia application ID |
 | `ALGOLIA_APP_SEARCH_KEY` | GitHub var | build, preview | Algolia public search key |
 | `ALGOLIA_APP_ADMIN_KEY` | ESC | production build | Algolia admin key (index writes) |

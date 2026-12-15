@@ -87,7 +87,7 @@ def _preview_reply(first_party: bool) -> tuple[str, str, str]:
     if first_party:
         return ("confused",
                 "ℹ️ This PR already builds a preview automatically, because its branch lives in this "
-                "repo. So `/preview` is not needed here; watch for the URL from the `Build and deploy "
+                "repo. So `/preview` is not needed here; watch for the URL from the `Deploy "
                 "preview` check. The command is for fork PRs, whose automatic preview is skipped for "
                 "lack of secrets.",
                 "false")

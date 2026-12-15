@@ -384,4 +384,5 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.issue.number || inputs.pr }}
           COMMENT_ID: ${{ github.event.comment.id }}
+          DEPLOY_RESULT: ${{ needs.preview-deploy.result }}
         run: python3 scripts/ci/community-package/cli.py preview-failed

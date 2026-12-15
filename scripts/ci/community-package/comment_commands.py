@@ -111,7 +111,11 @@ def _run_url() -> str:
 
 def preview_failed() -> int:
     pr = int(os.environ["PR"])
-    github_api.post_comment(pr, f"❌ The preview build failed. See the [run log]({_run_url()}) for details.")
+    if os.environ.get("DEPLOY_RESULT") == "success":
+        message = "❌ The preview is up, but its browser tests failed."
+    else:
+        message = "❌ The preview build failed."
+    github_api.post_comment(pr, f"{message} See the [run log]({_run_url()}) for details.")
     comment_id = os.environ.get("COMMENT_ID")
     if comment_id:
         github_api.add_reaction(comment_id, "-1")

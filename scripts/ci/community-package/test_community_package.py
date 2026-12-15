@@ -259,6 +259,27 @@ class CliNoticeTests(unittest.TestCase):
         self.assertIn("actions/runs/999", posted[0][1])
         self.assertIn("failed", posted[0][1])
 
+    def test_preview_test_failure_says_the_preview_is_up(self) -> None:
+        posted: list[str] = []
+        real = github_api.post_comment
+
+        def fake(pr: int, body: str) -> dict[str, Any]:
+            posted.append(body)
+            return {}
+
+        github_api.post_comment = fake
+        os.environ.update(PR="11661", GITHUB_SERVER_URL="https://github.com",
+                          GITHUB_REPOSITORY="pulumi/registry", GITHUB_RUN_ID="999",
+                          DEPLOY_RESULT="success")
+        os.environ.pop("COMMENT_ID", None)
+        try:
+            comment_commands.preview_failed()
+        finally:
+            github_api.post_comment = real
+            os.environ.pop("DEPLOY_RESULT", None)
+        self.assertTrue(posted[0].startswith("❌ The preview is up, but its browser tests failed."))
+        self.assertIn("actions/runs/999", posted[0])
+
     def test_package_list_and_publisher_allowlist_are_permitted(self) -> None:
         changed = ["community-packages/package-list.json",
                    "tools/resourcedocsgen/pkg/publishers/publisher-names.json"]

@@ -30,14 +30,14 @@ def _verdict(manifest: Manifest) -> tuple[str, str]:
                      "`/check` to re-run.")
     if manifest.warnings:
         return "🟡", ("**Passes the required checks, but review the warnings.** The plugin downloads and "
-                     "docs generate, but one or more advisory checks did not pass — see the SDK installs "
+                     "docs generate, but one or more advisory checks did not pass — see the SDK rows "
                      "and doc-lint below before approving.")
     return "✅", ("**Ready for approval.** All checks passed; a maintainer's review is still "
                  "required to merge.")
 
 
 def _failure_title(language: str) -> str:
-    return "plugin archive check failed" if language == "plugin" else f"{language} install failed"
+    return "plugin archive check failed" if language == "plugin" else f"{language} SDK check failed"
 
 
 def _stamp_lines() -> list[str]:

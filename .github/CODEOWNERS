@@ -13,6 +13,6 @@ CODEOWNERS @pulumi/cloud-platform
 
 # CI, build and deploy
 /.github/ @pulumi/cloud-platform
-/scripts/ci/ @pulumi/cloud-platform
+/scripts/ @pulumi/cloud-platform
 /Makefile @pulumi/cloud-platform
 /infrastructure/ @pulumi/cloud-platform

@@ -18,7 +18,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       endsWith(github.event.pull_request.head.ref, '/publish-metadata')
     steps:
-      # From the base branch, so a PR can't change the check that judges it.
+      # The file check script comes from the base branch; CODEOWNERS covers edits to this workflow.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}

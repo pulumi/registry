@@ -1049,6 +1049,8 @@ class AutoApproveTests(unittest.TestCase):
         approve = next(i for i, r in enumerate(runs) if "event=APPROVE" in r)
         self.assertLess(check, approve)
         self.assertIn("commit_id=", runs[approve])
+        self.assertIn("endsWith(github.event.pull_request.head.ref, '/publish-metadata')",
+                      workflow["jobs"]["auto-approve"]["if"])
 
 
 class HasWriteAccessTests(unittest.TestCase):

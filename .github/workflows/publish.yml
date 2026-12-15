@@ -56,6 +56,8 @@ jobs:
           cache: false
 
       - name: Build registry-mirror tools
+        # A failed build still has to reach the legacy fallback below.
+        continue-on-error: true
         run: ./scripts/ci/install-mirror-tools.sh registry-mirror-discover registry-mirror-publish
         env:
           GIT_CONFIG_COUNT: "1"

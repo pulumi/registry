@@ -257,7 +257,10 @@ def main(argv: list[str]) -> int:
     preview.add_argument("--pr", type=int, required=True)
     preview.set_defaults(run=run_preview)
 
-    sub.add_parser("report").set_defaults(run=lambda _: comment_commands.report())
+    report = sub.add_parser("report")
+    report.add_argument("--from", dest="handoff", default=".", metavar="DIR",
+                        help="Directory holding the check's fact-sheets and verdict")
+    report.set_defaults(run=lambda args: comment_commands.report(Path(args.handoff)))
     sub.add_parser("sweep").set_defaults(run=lambda _: comment_commands.sweep())
     sub.add_parser("check-command").set_defaults(run=lambda _: comment_commands.check_command())
     sub.add_parser("preview-command").set_defaults(run=lambda _: comment_commands.preview_command())

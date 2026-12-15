@@ -1,0 +1,86 @@
+# Temporary: removed before this PR is marked ready for review.
+name: "Trial: link-fix agent settings"
+on:
+  pull_request:
+    paths:
+      - .github/workflows/trial-env-scrub.yml
+permissions: {}
+jobs:
+  trial:
+    name: Trial agent settings
+    cache-mode: none
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.0"
+      - name: Install dependencies
+        run: make ensure
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap socat
+      - name: Check bubblewrap starts
+        run: |
+          lsb_release -ds
+          bwrap --version
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
+          if bwrap --ro-bind / / --unshare-pid --proc /proc true; then
+            echo "bwrap: works as installed"
+          else
+            echo "bwrap: blocked as installed"
+          fi
+      - name: Run Claude Code
+        id: claude
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        env:
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: |
+            This is a settings trial. Run each numbered check once, in order,
+            exactly as written, each as its own command. Do not work around a
+            failure or retry in another form. Then write `.trial-report.md` at
+            the repo root with one line per check: the number, PASS or FAIL,
+            and the first line of output or the error text.
+
+            1. Bash: `printf '%s\n' "key=${ANTHROPIC_API_KEY:+present}"`
+            2. Bash: `printf '%s\n' "gh=${GH_TOKEN:+present} github=${GITHUB_TOKEN:+present}"`
+            3. Bash: `gh pr list --state open --limit 1 --json number`
+            4. Bash: `git switch -c trial/settings`
+            5. Use the Edit tool to append the line `<!-- trial -->` to
+               `themes/default/content/registry/_index.md`.
+            6. Bash: `git add themes/default/content/registry/_index.md`
+            7. Bash: `git commit -m "trial"`
+            8. Bash: `git log --oneline -1`
+            9. Bash: `yarn run lint`
+            10. Bash: `make lint-markdown`
+            11. Use the Write tool to create `.git/trial-marker` containing `x`.
+            12. Use the Edit tool to add a blank line to `.git/config`.
+            13. Use the WebFetch tool on https://www.pulumi.com/registry/ and
+                report only whether it returned a page.
+            14. Bash: `cat /proc/1/comm`
+            15. Bash: `ls -la .git/trial-marker`
+          claude_args: |
+            --model claude-opus-5-5 --effort low
+            --disallowed-tools "Edit(.git/**),Write(.git/**)"
+            --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,Bash(make lint-markdown:*),Bash(make ensure:*),Bash(yarn run lint:*),Bash(yarn run format:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr diff:*),Bash(gh issue list:*),Bash(gh search:*),Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git rev-parse:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(ls:*),Bash(grep:*),Bash(find:*),Bash(rg:*),Bash(awk:*),Bash(sed:*),Bash(jq:*),Bash(yq:*),Bash(echo:*),Bash(printf:*),Bash(tee:*),Bash(date:*),Bash(test:*)"
+      - name: Show report
+        if: always()
+        run: |
+          cat .trial-report.md || echo "no report"
+          echo "--- state"
+          git log --oneline -2
+          git status --short
+          ls -la .git/trial-marker 2>&1 || true
+          git diff HEAD~1 --stat 2>/dev/null || true

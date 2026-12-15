@@ -14,6 +14,8 @@ permissions:
   pull-requests: write
   id-token: write
 
+cache-mode: read
+
 env:
   ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
 

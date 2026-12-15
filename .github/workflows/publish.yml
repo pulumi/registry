@@ -18,6 +18,7 @@ permissions:
   contents: read
 jobs:
   publish:
+    cache-mode: none
     name: Publish
     # A dispatch can pick any branch; only run master's reviewed publish code with production credentials.
     if: github.ref == 'refs/heads/master'
@@ -53,22 +54,10 @@ jobs:
         id: setup-go
         with:
           go-version-file: tools/resourcedocsgen/go.mod
-          cache-dependency-path: tools/resourcedocsgen/go.sum
+          cache: false
 
       - name: Configure git for private Go modules
         run: git config --global url."https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools".insteadOf "https://github.com/pulumi/registry-mirror-tools"
-
-      - name: Get registry-mirror-discover version
-        id: mirror-version
-        run: echo "hash=$(grep 'REGISTRY_MIRROR_TOOLS_COMMIT=' scripts/generate-versioned-docs.sh | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache registry-mirror binaries
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            bin/registry-mirror-discover
-            bin/registry-mirror-publish
-          key: registry-mirror-tools-${{ steps.mirror-version.outputs.hash }}-go${{ steps.setup-go.outputs.go-version }}
 
       - name: Install Pulumi CLI for the legacy fallback
         uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7

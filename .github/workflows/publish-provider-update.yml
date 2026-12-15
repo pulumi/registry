@@ -1,4 +1,5 @@
 permissions: write-all # Equivalent to default permissions plus id-token: write
+cache-mode: none
 env:
   # The path within the Pulumi provider repo to the schema file.
   PROVIDER_SCHEMA_PATH: ${{ github.event.client_payload.schema-path }}

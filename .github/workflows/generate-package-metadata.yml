@@ -1,4 +1,5 @@
 permissions: write-all # Equivalent to default permissions plus id-token: write
+cache-mode: none
 name: Check for Community Package Updates
 on:
   workflow_dispatch: null

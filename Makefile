@@ -37,7 +37,7 @@ lint-resourcedocsgen:
 	cd tools/resourcedocsgen/ && golangci-lint run --config ../../.golangci.yml
 
 .PHONY: test
-test: test-infra test-preview-comment test-publish-agent-branch test-theme
+test: test-infra test-preview-comment test-publish-agent-branch test-unpack-preview-site test-theme
 	cd ./tools/resourcedocsgen && go test ./...
 
 .PHONY: test-infra
@@ -55,6 +55,11 @@ test-theme:
 .PHONY: test-preview-comment
 test-preview-comment:
 	./scripts/ci/test-preview-comment.sh
+
+# Covers the archive checks the PR preview deploy job runs before it unpacks the built site.
+.PHONY: test-unpack-preview-site
+test-unpack-preview-site:
+	./scripts/ci/test-unpack-preview-site.sh
 
 # Covers the checks the check-links workflow applies before pushing the agent's branch.
 .PHONY: test-publish-agent-branch
@@ -121,8 +126,14 @@ api-docs/%: .make/content/registry/packages/$$*/api-docs ;
 serve:
 	${HUGO_SERVE}
 
+# pull-request.yml runs the build in a job with no credentials, then ci-pull-request with
+# them on the public/ the build produced.
+.PHONY: ci-pull-request-build
+ci-pull-request-build: ensure
+	./scripts/ci/pull-request-build.sh
+
 .PHONY: ci-pull-request
-ci-pull-request: ensure
+ci-pull-request:
 	./scripts/ci/pull-request.sh
 
 .PHONY: ci-pull-request-closed

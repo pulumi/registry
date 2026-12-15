@@ -8,7 +8,8 @@ set -o errexit -o pipefail
 #   - we'll use to produce proper 301s later.
 #   - pushes the content of the website into the new S3 bucket.
 #   - tests the built website, first for broken links, then with Cypress to ensure pages
-#   - render and behave properly.
+#   - render and behave properly (skipped when SKIP_BROWSER_TESTS=true; those workflows run
+#   - Cypress in a job of their own).
 #   - emits a metadata file containing information about the commit and bucket, which
 #   - Pulumi will use to process its update.
 #   - writes a record to AWS Parameter Store relating the generated bucket to the commit
@@ -126,8 +127,8 @@ else
     log "Skipping LLM docs compression smoke test: $llm_docs_dir/registry/packages/random/api-docs/llm-docs.json not found."
 fi
 
-# Smoke test the deployed website. The production and testing deploys run these tests in a
-# job of their own, between the upload and the origin swap.
+# Smoke test the deployed website. The production, testing and PR preview deploys run these
+# tests in a job of their own, so they set SKIP_BROWSER_TESTS.
 if [[ "${SKIP_BROWSER_TESTS:-}" == "true" ]]; then
     log "Skipping browser tests; the workflow runs them in a separate job."
 else

@@ -4,22 +4,49 @@ on:
     paths:
       - 'scripts/ci/*.py'
       - 'scripts/*.py'
+      - '.github/workflows/test-ci-scripts.yml'
   push:
     branches:
       - master
     paths:
       - 'scripts/ci/*.py'
       - 'scripts/*.py'
+      - '.github/workflows/test-ci-scripts.yml'
 
-permissions:
-  id-token: write
-  contents: read
+permissions: {}
 
 jobs:
-  test:
+  # Fetching the private registry-mirror-tools module needs the bot token, so it happens in
+  # its own job that runs none of the branch's scripts. The tests then run without it.
+  mirror-tools:
+    name: Build registry-mirror tools
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     steps:
+      # Only the two files this job reads: the pinned commit and the Go version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/generate-versioned-docs.sh
+            tools/resourcedocsgen/go.mod
+          sparse-checkout-cone-mode: false
+      - name: Read the pinned registry-mirror-tools commit
+        id: pin
+        run: |
+          commit="$(grep -oE '^REGISTRY_MIRROR_TOOLS_COMMIT="[0-9a-f]{40}"$' scripts/generate-versioned-docs.sh | cut -d'"' -f2)"
+          [ -n "$commit" ] || { echo "::error::no REGISTRY_MIRROR_TOOLS_COMMIT in scripts/generate-versioned-docs.sh" >&2; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      # No module or build cache: a job that holds credentials shouldn't restore files
+      # that other runs wrote.
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tools/resourcedocsgen/go.mod
+          cache: false
       - name: Authenticate to Pulumi Cloud
         id: pulumi-auth
         uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
@@ -34,45 +61,47 @@ jobs:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
           environment: pulumi/github-secrets/pulumi-registry
           export-environment-variables: false
+      # The token reaches git through this step's environment only.
+      - name: Install registry-mirror-tools
+        env:
+          COMMIT: ${{ steps.pin.outputs.commit }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/pulumi/registry-mirror-tools
+          GOPRIVATE: github.com/pulumi/registry-mirror-tools
+        run: |
+          for cmd in registry-mirror-discover registry-mirror-publish; do
+            GOBIN="$RUNNER_TEMP/bin" go install "github.com/pulumi/registry-mirror-tools/cmd/$cmd@$COMMIT"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: registry-mirror-tools
+          path: ${{ runner.temp }}/bin/
+          overwrite: true
+          retention-days: 1
+          if-no-files-found: error
+
+  test:
+    needs: mirror-tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - name: Set up Go, opting out of the repo-root module cache key
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        id: setup-go
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          go-version-file: tools/resourcedocsgen/go.mod
-          cache: false
-      - name: Get registry-mirror-tools version
-        id: mirror-version
-        run: |
-          hash="$(grep 'REGISTRY_MIRROR_TOOLS_COMMIT=' scripts/generate-versioned-docs.sh | cut -d'"' -f2)"
-          if [ -z "$hash" ]; then
-            echo "Could not read REGISTRY_MIRROR_TOOLS_COMMIT from scripts/generate-versioned-docs.sh" >&2
-            exit 1
-          fi
-          echo "hash=$hash" >> "$GITHUB_OUTPUT"
-      - name: Cache the registry-mirror-tools binaries
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            bin/registry-mirror-discover
-            bin/registry-mirror-publish
-          key: registry-mirror-tools-bins-${{ runner.os }}-${{ steps.mirror-version.outputs.hash }}-go${{ steps.setup-go.outputs.go-version }}
-      - name: Configure git for private Go modules
-        run: git config --global url."https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools".insteadOf "https://github.com/pulumi/registry-mirror-tools"
-      - name: Install registry-mirror-tools
-        env:
-          GOPRIVATE: github.com/pulumi/registry-mirror-tools
-        run: |
-          COMMIT="${{ steps.mirror-version.outputs.hash }}"
-          for cmd in registry-mirror-discover registry-mirror-publish; do
-            [ -x "bin/$cmd" ] || GOBIN="$PWD/bin" go install "github.com/pulumi/registry-mirror-tools/cmd/$cmd@$COMMIT"
-          done
+          name: registry-mirror-tools
+          path: bin
+      - name: Make the tools executable
+        run: chmod +x bin/registry-mirror-discover bin/registry-mirror-publish
       - name: Install dependencies
         run: pip install pyyaml requests
       - name: Run tests

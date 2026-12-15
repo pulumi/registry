@@ -61,7 +61,7 @@ This document describes the build, test, and deployment system for the `pulumi/r
 | Local development server | `make serve` |
 | Full local dev (Hugo + asset watch) | `make serve-all` |
 | Generate API docs for one provider | `make api-docs/<package>` |
-| Run Go, infrastructure, preview-comment, publish-agent-branch, and theme unit tests (needs `make ensure` first) | `make test` |
+| Run Go, infrastructure, preview-comment, publish-agent-branch, preview site archive, and theme unit tests (needs `make ensure` first) | `make test` |
 | Run all linters | `make lint` |
 | Run Markdown linter | `make lint-markdown` |
 | Run Go linter | `make lint-go` |
@@ -69,7 +69,8 @@ This document describes the build, test, and deployment system for the `pulumi/r
 | Run browser tests | `make run-browser-tests` |
 | Check links | `make check_links` |
 | Full CI site build (production) | `make ci-build-site` |
-| Full CI pull request | `make ci-pull-request` |
+| CI pull request preview, build half (no credentials) | `make ci-pull-request-build` |
+| CI pull request preview, deploy half | `make ci-pull-request` |
 | Bucket cleanup | `make ci_bucket_cleanup` |
 | Clean build artifacts | `make clean` |
 
@@ -87,7 +88,7 @@ The canonical tool versions are tracked in `mise.toml`:
 | Tool | Version |
 |---|---|
 | Go | 1.26.10 |
-| Node.js | 24.22.1 |
+| Node.js | 26.15.0 |
 | Yarn | 1.22.22 |
 | Hugo | 0.169 (extended) |
 | golangci-lint | 2.10.1 |
@@ -294,7 +295,8 @@ All targets are defined in the repository root `Makefile`.
 | `test_provider_api_docs` | `ensure` + `build-assets` + `bin/resourcedocsgen` → `scripts/ci/run-provider-tests.sh` |
 | `run-browser-tests` | `ensure` → `scripts/run-api-docs-tests.sh` |
 | `check_links` | `ensure` → `yarn run check-links` |
-| `ci-pull-request` | `ensure` → `scripts/ci/pull-request.sh` |
+| `ci-pull-request-build` | `ensure` → `scripts/ci/pull-request-build.sh` (validate packages, `build.sh preview`) |
+| `ci-pull-request` | `scripts/ci/pull-request.sh` (`sync.sh preview` on an already-built `public/`) |
 | `ci-pull-request-closed` | `scripts/ci/pull-request-closed.sh` |
 | `ci-scheduled` | `scripts/ci/scheduled.sh` |
 | `ci-build-site` | `ensure` → `scripts/ci/build-site.sh` |
@@ -431,7 +433,7 @@ Blessed packages (first-party Pulumi providers listed in [ci-mgmt](https://githu
 
 **Dependencies**:
 
-- `registry-mirror-discover`: built via `go install` from `github.com/pulumi/registry-mirror-tools` at a pinned commit. Pull request previews restore the binary from the GitHub Actions cache; the production, test-deploy and publish jobs build it on every run (see section 4.7).
+- `registry-mirror-discover`: built via `go install` from `github.com/pulumi/registry-mirror-tools` at a pinned commit. PR previews build it in the `preview-mirror-tools` job and `/preview` restores it from the GitHub Actions cache; the production, test-deploy and publish jobs build it on every run (see section 4.7).
 
 **Hugo template handling**:
 
@@ -463,9 +465,8 @@ Pull request previews use multiple cache layers to avoid redundant work, stored 
 |---|---|---|---|
 | Node/Yarn | `node-cache-Linux-x64-yarn-<yarn.lock hash>` | `~/.cache/yarn/v6` | Yarn package cache |
 | Go (resourcedocsgen) | `setup-go-...-<tools/resourcedocsgen/go.sum hash>` | `GOMODCACHE`, `GOCACHE` | Go module and build cache |
-| registry-mirror-tools binaries | `registry-mirror-tools-bins-<os>-<commit hash>` | `bin/registry-mirror-discover`, `bin/registry-mirror-publish` | Pre-built binaries for `test-ci-scripts.yml` |
 | Docs + schemas | `docs-cache-<run_id>` (restore key: `docs-cache-`) | `.cache/schemas`, `.cache/versioned-docs`, `.cache/api-docs` | API docs output, versioned docs, provider schemas, LLM docs JSON |
-| registry-mirror-discover | `registry-mirror-discover-<commit hash>` | `bin/registry-mirror-discover` | Pre-built binary for versioned docs discovery |
+| registry-mirror-discover | `registry-mirror-discover-<commit hash>` | `bin/registry-mirror-discover` | Pre-built binary for versioned docs discovery (`/preview` only; PR previews build it in `preview-mirror-tools`) |
 
 The preview build's docs cache uses `restore-keys: docs-cache-` so it falls back to the most recent previous run's cache when an exact match isn't found (the key includes `run_id`, so it's always unique). On a branch with no cache of its own, that is the latest production build's.
 
@@ -506,7 +507,7 @@ Provider schemas themselves are cached separately in `.cache/schemas/` (keyed by
 | Go source in `tools/resourcedocsgen/` changes | All API docs regenerate (source hash changes) |
 | Go toolchain upgrade | All API docs regenerate |
 | Schema URL changes for a versioned package | That specific versioned package regenerates |
-| `registry-mirror-discover` commit hash changes | PR previews rebuild and re-cache the binary; the production, test-deploy and publish jobs build it on every run |
+| `registry-mirror-discover` commit hash changes | `/preview` rebuilds and re-caches the binary; PR previews and the production, test-deploy and publish jobs build it on every run |
 | `yarn.lock` changes | Yarn cache miss, full `yarn install` |
 
 ---
@@ -556,7 +557,7 @@ PR opened / committed
         │       └── yarn install → make lint-markdown
         │
         ├── lint-scripts
-        │       └── yarn install → yarn run lint → make test-preview-comment → make test-publish-agent-branch → theme yarn install → make test-theme
+        │       └── yarn install → yarn run lint → make test-preview-comment → make test-publish-agent-branch → make test-unpack-preview-site → theme yarn install → make test-theme
         │
         ├── lint-dark-logos
         │       └── make lint-dark-logos
@@ -574,48 +575,61 @@ PR opened / committed
         │       └── look up the PR author → python3 scripts/ci/community-package/cli.py check-publish
         │           (fails an automated PR that changes a package's publisher or repo_url, and any other PR that does so without two approvals of its latest commit from people with write access; fails an automated PR that adds a package until a person with write access approves its latest commit) → post fact-sheet
         │
-        ├── preview  (skipped for fork PRs; skipped for automation/tfgen-provider-docs label)
-        │       ├── Fetch ESC secrets
-        │       ├── Install Node 24, Go 1.26, Hugo 0.169
+        ├── preview-mirror-tools  (skipped for fork PRs; skipped for automation/tfgen-provider-docs label)
+        │       ├── Sparse checkout: scripts/generate-versioned-docs.sh, tools/resourcedocsgen/go.mod
+        │       ├── Fetch ESC secrets (pulumi-bot token, for the private module only)
+        │       └── go install registry-mirror-discover@<pinned commit> → upload artifact
+        │
+        ├── preview-build  (no secrets, no AWS, no OIDC; install scripts off)
+        │       ├── Install Node 26, Go 1.26, Hugo 0.169
+        │       ├── Download registry-mirror-discover
+        │       ├── Materialize the PR's community-package entry
         │       ├── Validate community-packages/package-list.json
+        │       ├── make ci-pull-request-build
+        │       │       ├── scripts/ci/validate-packages.sh
+        │       │       └── scripts/ci/build.sh preview
+        │       └── Upload public/ and llm-docs-out/ as one zstd archive
+        │
+        ├── preview-deploy  (testing environment; runs no dependency code)
         │       ├── Configure AWS credentials → assume testing account role
         │       ├── Install s5cmd v2.3.0
-        │       └── make ci-pull-request
-        │               ├── scripts/ci/validate-packages.sh
-        │               ├── scripts/ci/build.sh preview
-        │               └── scripts/ci/sync.sh preview
-        │                       ├── Create / reuse S3 bucket
-        │                       ├── s5cmd sync public/ → bucket
-        │                       ├── gzip -9 llm-docs-out/ (parallel pre-compress)
-        │                       ├── s5cmd sync llm-docs-out/ → bucket (Content-Encoding: gzip)
-        │                       ├── Run browser tests (Cypress smoke test)
-        │                       ├── Write origin-bucket-metadata.json
-        │                       └── Update the pinned PR comment (preview URL + changed pages)
+        │       ├── Download the archive outside the checkout; scripts/ci/unpack-preview-site.sh refuses links, special files and paths outside public/ and llm-docs-out/
+        │       └── scripts/ci/pull-request.sh → scripts/ci/sync.sh preview (SKIP_BROWSER_TESTS=true)
+        │               ├── Create / reuse S3 bucket
+        │               ├── s5cmd sync public/ → bucket
+        │               ├── gzip -9 llm-docs-out/ (parallel pre-compress)
+        │               ├── s5cmd sync llm-docs-out/ → bucket (Content-Encoding: gzip)
+        │               ├── Write origin-bucket-metadata.json
+        │               └── Update the pinned PR comment (preview URL + changed pages)
+        │
+        ├── preview-test  (no secrets)
+        │       └── yarn install (scripts off) → cypress install → run-browser-tests.sh against the preview URL
         │
         └── sentinel (depends on all jobs above)
                 └── Writes "Sentinel" GitHub status check = success
 ```
 
-**Token permissions**: The workflow sets `permissions: {}`, so every job lists the `GITHUB_TOKEN` scopes it needs: `contents: read` for the lint, test and `resourcedocsgen` jobs; `contents: read`, `id-token: write` (Pulumi Cloud and AWS) and `pull-requests: write` (preview comment) for `preview`; `contents: read` and `pull-requests: write` (fact-sheet) for `check-publish`; `statuses: write` for `sentinel`; `pull-requests: read` for `dispatch-guard`; and `id-token: write` for `notify`. Give a new job a `permissions:` block of its own; without one it gets no scopes, so any API call or write it makes fails with a 403.
+**What the preview split covers**: Only `preview-build` and `preview-test` install the PR's npm dependencies, and they hold no secrets and a read-only token, with install scripts off. Keep it that way: don't add a credential to those jobs, and don't run `yarn install`, `make` or other repo tooling in `preview-mirror-tools` or `preview-deploy`. `preview-deploy` still runs `scripts/ci/` from the PR branch, so the split protects against dependencies and content, not against someone who can push a branch here. The community-package `/preview` command still builds and deploys in one job through `.github/actions/build-and-deploy-preview`.
 
-**Skipping preview for fork PRs**: Fork PRs are excluded at the workflow level. The `preview` job has an `if:` condition that only allows it to run when `github.event.pull_request.head.repo.full_name == github.repository` (or on a `workflow_dispatch` run, which only people with write access can start), so the job is never scheduled for PRs from forks. `pull-request.sh` also contains a defensive credential check (for `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `PULUMI_ACCESS_TOKEN`) as a fallback, but this code path is not expected to be reached in practice.
+**Token permissions**: The workflow sets `permissions: {}`, so every job lists the `GITHUB_TOKEN` scopes it needs: `contents: read` for the lint, test, `resourcedocsgen`, `preview-build` and `preview-test` jobs; `contents: read` and `id-token: write` (Pulumi Cloud) for `preview-mirror-tools`; `contents: read`, `id-token: write` (AWS) and `pull-requests: write` (preview comment) for `preview-deploy`; `contents: read` and `pull-requests: write` (fact-sheet) for `check-publish`; `statuses: write` for `sentinel`; `pull-requests: read` for `dispatch-guard`; and `id-token: write` for `notify`. Give a new job a `permissions:` block of its own; without one it gets no scopes, so any API call or write it makes fails with a 403.
+
+**Skipping preview for fork PRs**: Fork PRs are excluded at the workflow level. `preview-mirror-tools` has an `if:` condition that only allows it to run when `github.event.pull_request.head.repo.full_name == github.repository` (or on a `workflow_dispatch` run, which only people with write access can start), and the other preview jobs need it, so none of them is scheduled for PRs from forks. `pull-request.sh` also contains a defensive credential check (for `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`) as a fallback, but this code path is not expected to be reached in practice.
 
 **The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs only for PRs from branches in this repository (condition: `github.event.pull_request.head.repo.full_name == github.repository`), or on a `workflow_dispatch` run.
 
 **Runs dispatched by `@claude`**: `claude.yml` passes the workflow `GITHUB_TOKEN` to `claude-code-action`, and a push made with that token doesn't start a `pull_request` run, so the required `Sentinel` check would never report. When Claude moves a same-repository PR's head, a separate `dispatch-ci` job in `claude.yml` (the only one with `actions: write`) runs `gh workflow run pull-request.yml --ref <branch> -f pr=<number>`. A dispatched run checks out the branch head rather than a merge commit, diffs against `origin/master`, and writes `Sentinel` on that head SHA. It also skips the `automation/tfgen-provider-docs` label check, which only the `pull_request` payload carries. A `dispatch-guard` job first checks that the `pr` input names an open, same-repository PR into `master` whose branch is the dispatched ref; if not, the preview, fact-sheet and `Sentinel` are skipped. A branch created before this trigger existed can't be dispatched, so `dispatch-ci` fails with a hint: merge `master` into the branch or push a commit.
 
-**Key environment variables in `preview` job**:
+**Key environment variables in `preview-build`**:
 
 | Variable | Source |
 |---|---|
-| `PULUMI_ACCESS_TOKEN` | ESC output |
-| `GITHUB_TOKEN` | GitHub Actions default |
-| `PULUMI_STACK_NAME` | GitHub Actions variable |
+| `GITHUB_TOKEN` | GitHub Actions default (`contents: read`) |
+| `PREVIEW_PR`, `PREVIEW_HEAD_SHA` | The PR number and its head SHA; they name the preview bucket, and `preview-deploy` gets the same values from the job outputs |
 | `NODE_OPTIONS` | Hardcoded: `--max_old_space_size=8192` |
 | `ALGOLIA_APP_ID` | GitHub Actions variable |
 | `ALGOLIA_APP_SEARCH_KEY` | GitHub Actions variable |
 
-**Runner**: `pulumi-service-ubuntu-24.04-16core` (large runner required for the full build)
+**Runner**: `pulumi-service-ubuntu-24.04-16core` for `preview-build` (large runner required for the full build) and `preview-deploy`
 
 ### 5.2 `push.yml` — Production Build + Deploy
 
@@ -648,7 +662,7 @@ Push to master
         │               └── Upload bin/registry-mirror-* as the registry-mirror-tools artifact
         │
         ├── build job
-        │       ├── Install Node 24, Go 1.26, Hugo 0.169
+        │       ├── Install Node 26, Go 1.26, Hugo 0.169
         │       ├── Download the registry-mirror-tools artifact into bin/
         │       ├── make ci-build-site
         │       │       ├── scripts/ci/build.sh update
@@ -889,7 +903,7 @@ scripts/ci/sync.sh preview
   3. s5cmd sync public/ → bucket (--delete)
   3a. gzip -9 llm-docs.json files in llm-docs-out/ (parallel)
   3b. s5cmd sync llm-docs-out/ → bucket (Content-Encoding: gzip)
-  4. Run Cypress smoke tests
+  4. Run Cypress smoke tests (skipped when SKIP_BROWSER_TESTS=true: the PR deploy job sets it, and preview-test runs them instead)
   5. Write origin-bucket-metadata.json
   6. aws ssm put-parameter /registry/commits/<sha>/bucket = <bucket-name>
   7. Create or update the pinned PR comment with the preview URL and changed pages
@@ -928,7 +942,7 @@ Each preview build maintains a **single** comment on the PR rather than adding o
 
 The YAML rule is the one that matters most here: the generated `api-docs/` content is gitignored and never appears in a PR diff, so without it the list would be empty on most registry PRs. Results are de-duplicated, then filtered to URLs that actually rendered (`public/<url>index.html` exists), which drops removed files and `url:`/alias overrides rather than linking them as dead URLs. The list is capped at 50 entries with an "…and N more" line.
 
-The whole block is reporting, not deployment: it is invoked as `post_preview_comment || log …` so a GitHub API hiccup can never fail an otherwise-good build. Conversely, because `sync.sh` runs under `set -o errexit` after the Cypress smoke test, a **failed** build posts nothing.
+The whole block is reporting, not deployment: it is invoked as `post_preview_comment || log …` so a GitHub API hiccup can never fail an otherwise-good build. Conversely, because `sync.sh` runs under `set -o errexit`, a **failed** build or upload posts nothing. On PR previews the Cypress smoke test runs afterwards in the `preview-test` job, so the comment can appear before the tests finish, and a preview that then fails them still has its comment; the `Sentinel` status reports the failure.
 
 `make test-preview-comment` (`scripts/ci/test-preview-comment.sh`) covers the mapping, the de-duplication, and the existence gate offline; it runs in the `Lint Scripts` PR job.
 
@@ -1007,12 +1021,12 @@ There are two publishers, a primary and a fallback.
 
 ```bash
 make test
-# Runs: make test-infra test-preview-comment test-publish-agent-branch test-theme, then cd tools/resourcedocsgen && go test ./...
+# Runs: make test-infra test-preview-comment test-publish-agent-branch test-unpack-preview-site test-theme, then cd tools/resourcedocsgen && go test ./...
 ```
 
 `test-theme` runs the theme's TypeScript unit tests (the OneTrust consent bridge, consent-gated YouTube embeds, and the Algolia insights gate). It needs both the root `yarn install` (for `jsdom`) and the theme `yarn install` (for `tsc`), so run `make ensure` before `make test`.
 
-The Go tests also run in CI via `check-go.yml` for `tools/resourcedocsgen/`; `test-preview-comment`, `test-publish-agent-branch` and `test-theme` run in the `lint-scripts` PR job.
+The Go tests also run in CI via `check-go.yml` for `tools/resourcedocsgen/`; `test-preview-comment`, `test-publish-agent-branch`, `test-unpack-preview-site` and `test-theme` run in the `lint-scripts` PR job.
 
 ### 8.2 Go Linting
 
@@ -1089,7 +1103,7 @@ Node version in CI: 23.x. Go version: stable (latest).
 
 | Spec | Runs in | Against |
 |---|---|---|
-| `site.cy.js`, `structured-data.cy.js` | The smoke test after each S3 upload: in `scripts/ci/sync.sh` for previews, in the `smoke-test` job for production and testing deploys | The deployed S3 website URL |
+| `site.cy.js`, `structured-data.cy.js` | The smoke test after each S3 upload: the `preview-test` PR job for PR previews, the `smoke-test` job for production and testing deploys, and `scripts/ci/sync.sh` for `/preview` | The deployed S3 website URL |
 | `test-provider-api-docs.cy.js` | The `test-provider-api-docs` PR job (`make test_provider_api_docs`, see 8.6) | A local Hugo server |
 | `opentofu-contract.cy.js` | `run-browser-tests.yml`, daily at 2:00 PM UTC | The live OpenTofu search API (the specs in `site.cy.js` stub it) |
 
@@ -1162,12 +1176,12 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 
 | Variable | Source | Used in | Purpose |
 |---|---|---|---|
-| `PULUMI_ACCESS_TOKEN` | ESC | release, preview, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
+| `PULUMI_ACCESS_TOKEN` | ESC | release, `/preview`, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
 | `AWS_ACCESS_KEY_ID` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_SECRET_ACCESS_KEY` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_CI_ROLE_ARN` | ESC | preview | IAM role to assume in testing account |
 | `GITHUB_TOKEN` | GitHub Actions | build, preview, PR-closed cleanup, metadata | GitHub API access |
-| `PULUMI_BOT_TOKEN` | ESC | registry-mirror tools build, publish, metadata PRs | Bot token for the private tools module and PR creation |
+| `PULUMI_BOT_TOKEN` | ESC | registry-mirror tools build (prepare, test deploy, publish, `preview-mirror-tools`, `test-ci-scripts.yml`, `/preview`), publish, metadata PRs | Bot token for the private tools module and PR creation |
 | `ALGOLIA_APP_ID` | GitHub var | build, preview | Algolia application ID |
 | `ALGOLIA_APP_SEARCH_KEY` | GitHub var | build, preview | Algolia public search key |
 | `PULUMI_STACK_NAME` | GitHub var | release, scheduled bucket cleanup | Pulumi stack to select (e.g., `pulumi/registry/production`) |
@@ -1183,13 +1197,13 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 
 | Tool | `mise.toml` | `pull-request.yml` (preview) | `push.yml` (production) | `testing-deploy.yml` |
 |---|---|---|---|---|
-| Node.js | 24.22.1 | 24.22.1 | 24.22.1 | 24.22.1 |
+| Node.js | 26.15.0 | 26.15.0 | 26.15.0 | 26.15.0 |
 | Go | 1.26.10 | `tools/resourcedocsgen/go.mod` | `tools/resourcedocsgen/go.mod` | `tools/resourcedocsgen/go.mod` |
 | Hugo | 0.169 | 0.169.0 | 0.169.0 | 0.169.0 |
 | golangci-lint | 2.10.1 | v2.10.1 (check-go.yml) | — | — |
 | s5cmd | — | v2.3.0 | v2.3.0 | v2.3.0 |
 
-Note: `mise.toml` and the CI workflows use Node 24, including `bucket-cleanup.yml` and every job in `pull-request.yml`.
+Note: `mise.toml` and every CI workflow use Node 26.15.0.
 
 ---
 
@@ -1228,9 +1242,9 @@ This is set automatically in CI. If local builds still fail, consider increasing
 
 ### PR preview not posting
 
-**Symptom**: PR has no preview comment; the `preview` job shows "Missing secret tokens, possibly due to a forked PR."
+**Symptom**: PR has no preview comment; no preview jobs ran.
 
-**Cause**: PRs from forks do not have access to repository secrets. `scripts/ci/pull-request.sh` detects the absence of `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, or `PULUMI_ACCESS_TOKEN` and skips the S3 sync. The build still runs; only the deployment is skipped.
+**Cause**: PRs from forks do not have access to repository secrets. The preview jobs are skipped for them.
 
 **Fix**: This is expected behavior for fork PRs. If you need a full preview, merge the fork into a branch on the upstream repo.
 

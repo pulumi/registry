@@ -72,7 +72,7 @@
         ".github/workflows/generate-package-metadata.yml",
         ".github/actions/new-provider-version-pr/*",
         "infrastructure/*",
-        "scripts/ci/*"
+        "scripts/*"
       ],
       "lines": ["\\S"],
       "why": "a push to master deploys the live site and publishes packages to the registry service through these files, so a person reviews any edit to them"

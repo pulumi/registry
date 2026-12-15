@@ -451,7 +451,7 @@ Pull request previews use multiple cache layers to avoid redundant work, stored 
 
 | Workflow or job | `cache-mode` |
 |---|---|
-| `push.yml` `build` | `write-only`: saves `docs-cache-<run_id>` after a successful build, for previews to restore |
+| `push.yml` `build` | `write-only`: restores nothing, and saves the Yarn and Go caches and `docs-cache-<run_id>` after a successful build, for previews to restore |
 | `publish.yml`, `testing-deploy.yml` | `none` |
 | `community-package-check.yml` `check`, `check-links.yml` `fix`, `generate-package-metadata.yml`, `publish-provider-update.yml` | `none` |
 | `community-package-preview-command.yml` | `read` |

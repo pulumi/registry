@@ -21,7 +21,7 @@
     "reviewability": false,
     "docs": {
       "title": "Docs review",
-      "purpose": "Does the documentation this change adds or edits state true facts, render correctly, link to targets that will last, and leave generated pages to their source? And what would make it clearer for a reader?",
+      "purpose": "Does the documentation this change adds or edits meet the pulumi/docs standard (true facts, current product names, neutral positioning), render correctly, link to targets that will last, and leave generated pages to their source? And what would bring its voice, headings and terms in line with the brand guide?",
       "gates": {
         "docs": "defect",
         "docs-polish": "advisory"
@@ -30,6 +30,20 @@
         "docs": "seats/docs.md",
         "docs-polish": "seats/docs-polish.md"
       },
+      "references": [
+        "https://brand.pulumi.com/voice/names-and-terminology.md",
+        "https://brand.pulumi.com/voice/writing-style.md",
+        "https://brand.pulumi.com/voice/voice-and-tone.md",
+        "github:pulumi/docs/STYLE-GUIDE.md",
+        "github:pulumi/docs/AGENTS.md#Code & Content Rules",
+        "github:pulumi/docs/AGENTS.md#AI and agent positioning",
+        "github:pulumi/docs/AGENTS.md#HCL as a Pulumi language",
+        "github:pulumi/docs/REVIEW.md#What counts as Important",
+        "github:pulumi/docs/.claude/commands/docs-review/references/docs.md#Priority 1 — Fact-check first",
+        "github:pulumi/docs/.claude/commands/docs-review/references/docs.md#Priority 4 — Terminology and product accuracy",
+        "github:pulumi/docs/.claude/commands/docs-review/references/prose-patterns.md",
+        "github:pulumi/docs/.claude/commands/docs-review/references/spelling-grammar.md"
+      ],
       "model": "sonnet@medium",
       "adaptations": [
         "docs, docs-polish: you cannot open the rendered site or the live registry. Judge rendering from the Markdown source and facts from this checkout (package YAML under themes/default/data/registry/packages/, docs/, tools/resourcedocsgen/), and say in not_checked anything only the PR's preview site would settle."

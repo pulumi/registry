@@ -24,14 +24,16 @@
       "title": "Docs review",
       "purpose": "Does the documentation this change adds or edits state true facts, render correctly, link to targets that will last, and leave generated pages to their source? And what would make it clearer for a reader?",
       "gates": {
-        "docs": "defect"
+        "docs": "defect",
+        "docs-polish": "advisory"
       },
       "gate_texts": {
-        "docs": "seats/docs.md"
+        "docs": "seats/docs.md",
+        "docs-polish": "seats/docs-polish.md"
       },
       "model": "sonnet@medium",
       "adaptations": [
-        "docs: you cannot open the rendered site or the live registry. Judge rendering from the Markdown source and facts from this checkout (package YAML under themes/default/data/registry/packages/, docs/, tools/resourcedocsgen/), and say in not_checked anything only the PR's preview site would settle."
+        "docs, docs-polish: you cannot open the rendered site or the live registry. Judge rendering from the Markdown source and facts from this checkout (package YAML under themes/default/data/registry/packages/, docs/, tools/resourcedocsgen/), and say in not_checked anything only the PR's preview site would settle."
       ],
       "when": {
         "paths": [
@@ -45,7 +47,7 @@
   "bright_lines": [
     {
       "name": "Review rules changed",
-      "paths": [".ultra-review/*", "REVIEW.md", "AGENTS.md", "CLAUDE.md"],
+      "paths": [".ultra-review/*", ".claude/*", "REVIEW.md", "AGENTS.md", "CLAUDE.md"],
       "lines": ["\\S"],
       "why": "a change to the review's own rules goes to a person, never the review itself"
     },

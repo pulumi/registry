@@ -8,7 +8,7 @@
 set -o errexit -o nounset -o pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-COMMIT="$(grep -m1 '^REGISTRY_MIRROR_TOOLS_COMMIT=' "$REPO_ROOT/scripts/generate-versioned-docs.sh" | cut -d'"' -f2)"
+COMMIT="$(grep -m1 '^REGISTRY_MIRROR_TOOLS_COMMIT=' "$REPO_ROOT/scripts/generate-versioned-docs.sh" | cut -d'"' -f2 || true)"
 if [[ -z "$COMMIT" ]]; then
     echo "Could not read REGISTRY_MIRROR_TOOLS_COMMIT from scripts/generate-versioned-docs.sh" >&2
     exit 1

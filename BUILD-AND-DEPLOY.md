@@ -633,7 +633,7 @@ PR opened / committed
 | `build` | `pulumi-service-ubuntu-24.04-16core` | none | `make ci-build-site`, then packs `public/`, `llm-docs-out/`, and `search-index.json` into the `site` artifact |
 | `upload` | `pulumi-service-ubuntu-24.04-16core` | AWS role | Unpacks the `site` artifact and syncs it to a new origin bucket |
 | `smoke-test` | `ubuntu-latest` | none | Runs the Cypress smoke tests against the new bucket's website URL |
-| `release` | `ubuntu-latest` | ESC, AWS role | Writes `origin-bucket-metadata.json` from the `upload` job's output, then `pulumi up` to point CloudFront at the new bucket, CDN invalidation, S3 redirects. On a re-run it first fails if `master` has moved past the commit `prepare` recorded ("Re-run failed jobs" keeps the first attempt's `prepare`), so re-run all jobs to deploy the tip |
+| `release` | `ubuntu-latest` | ESC, AWS role | Writes `origin-bucket-metadata.json` from the `upload` job's output, then `pulumi up` to point CloudFront at the new bucket, CDN invalidation, S3 redirects. When `prepare` comes from an earlier attempt ("Re-run failed jobs" doesn't run it again), it first fails if `master` has moved past the commit `prepare` recorded, so re-run all jobs to deploy the tip |
 
 **Flow**:
 

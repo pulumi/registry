@@ -20,6 +20,7 @@ jobs:
       id-token: write
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
+      run-attempt: ${{ github.run_attempt }}
       algolia-app-id: ${{ vars.ALGOLIA_APP_ID }}
       algolia-app-search-key: ${{ vars.ALGOLIA_APP_SEARCH_KEY }}
       deployment-environment: ${{ vars.DEPLOYMENT_ENVIRONMENT }}
@@ -227,8 +228,8 @@ jobs:
       id-token: write
     steps:
       - name: Stop a re-run that would release an older commit
-        # "Re-run failed jobs" keeps the first attempt's prepare job, so its commit can be behind master.
-        if: github.run_attempt != '1'
+        # "Re-run failed jobs" keeps an earlier attempt's prepare job, so its commit can be behind master.
+        if: needs.prepare.outputs.run-attempt != github.run_attempt
         run: |
           tip="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/master | cut -f1)"
           if [[ "$tip" != "$SHA" ]]; then

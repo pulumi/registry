@@ -572,7 +572,7 @@ PR opened / committed
         │
         ├── check-publish
         │       └── look up the PR author → python3 scripts/ci/community-package/cli.py check-publish
-        │           (fails an automated PR that changes a package's publisher or repo_url, and any other PR that does so without two approvals of its latest commit from people with write access) → post fact-sheet
+        │           (fails an automated PR that changes a package's publisher or repo_url, and any other PR that does so without two approvals of its latest commit from people with write access; fails an automated PR that adds a package until a person with write access approves its latest commit) → post fact-sheet
         │
         ├── preview  (skipped for fork PRs; skipped for automation/tfgen-provider-docs label)
         │       ├── Fetch ESC secrets

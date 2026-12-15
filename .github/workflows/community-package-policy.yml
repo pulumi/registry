@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/community-package-*.yml
+      - .github/workflows/auto-approve-for-auto-merge.yml
       - scripts/ci/community-package/**
 
 permissions:

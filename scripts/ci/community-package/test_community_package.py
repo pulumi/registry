@@ -24,6 +24,7 @@ from unittest.mock import patch
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
+import bot_update  # noqa: E402
 import cli  # noqa: E402
 import comment_commands  # noqa: E402
 import doc_lint  # noqa: E402
@@ -948,9 +949,28 @@ class IdentityGuardTests(unittest.TestCase):
                                / ".github/workflows/pull-request.yml").read_text())["jobs"]
         self.assertIn("check-publish", jobs["notify"]["needs"])
 
-    def test_first_publish_has_nothing_to_compare(self) -> None:
+    def test_automated_new_package_needs_a_person(self) -> None:
         manifest = self._verify(STRIPE, before=None, automated=True)
+        self.assertFalse(manifest.green)
+        self.assertIn("isn't in the registry yet", manifest.error)
+        self.assertIn("it has 0", manifest.error)
+
+    def test_automated_new_package_passes_once_a_person_approves(self) -> None:
+        manifest = self._verify(STRIPE, before=None, automated=True, approvals=1)
         self.assertTrue(manifest.green)
+
+    def test_automated_update_of_an_empty_file_counts_as_new(self) -> None:
+        manifest = self._verify(STRIPE, before={}, automated=True)
+        self.assertFalse(manifest.green)
+
+    def test_human_new_package_needs_no_extra_approval(self) -> None:
+        manifest = self._verify(STRIPE, before=None, automated=False)
+        self.assertTrue(manifest.green)
+
+    def test_automated_new_package_still_blocks_when_delisting(self) -> None:
+        manifest = self._verify({**STRIPE, "deprecated": True}, before=None, automated=True)
+        self.assertFalse(manifest.green)
+        self.assertFalse(manifest.delisted)
 
     def test_spelling_of_the_same_repo_is_not_a_change(self) -> None:
         before = {**STRIPE, "repo_url": "https://github.com/Stripe/pulumi-stripe.git/"}
@@ -999,6 +1019,92 @@ class ApproversTests(unittest.TestCase):
     def test_reviewers_without_write_access_do_not_count(self) -> None:
         reviews = [_review("a", "APPROVED"), _review("b", "APPROVED")]
         self.assertEqual(cli.approvers(reviews, "head", _writers("a")), {"a"})
+
+    def test_bot_approvals_do_not_count(self) -> None:
+        reviews = [_review("github-actions[bot]", "APPROVED"), _review("pulumi-bot", "APPROVED")]
+        self.assertEqual(cli.approvers(reviews, "head", _writers("github-actions[bot]", "pulumi-bot")), set())
+
+
+def _file(filename: str, status: str = "modified") -> dict[str, Any]:
+    return {"filename": filename, "status": status}
+
+
+YAML = "themes/default/data/registry/packages/stripe.yaml"
+INDEX = "themes/default/content/registry/packages/stripe/_index.md"
+INSTALL = "themes/default/content/registry/packages/stripe/installation-configuration.md"
+
+
+class AutoApproveTests(unittest.TestCase):
+    refusal = staticmethod(bot_update.auto_approve_refusal)
+
+    def test_a_version_update_is_approved(self) -> None:
+        self.assertIsNone(self.refusal([_file(YAML), _file(INDEX), _file(INSTALL)]))
+        self.assertIsNone(self.refusal([_file(YAML), _file(INDEX)]))
+        self.assertIsNone(self.refusal([_file(YAML)]))
+
+    def test_an_update_may_add_an_install_page(self) -> None:
+        self.assertIsNone(self.refusal([_file(YAML), _file(INDEX), _file(INSTALL, "added")]))
+
+    def test_a_new_package_is_left_for_a_person(self) -> None:
+        refusal = self.refusal([_file(YAML, "added"), _file(INDEX, "added")])
+        self.assertIsNotNone(refusal)
+        self.assertIn("stripe.yaml", str(refusal))
+
+    def test_a_removed_or_renamed_file_is_left_for_a_person(self) -> None:
+        for status in ("removed", "renamed"):
+            self.assertIsNotNone(self.refusal([_file(YAML, status)]), status)
+            self.assertIsNotNone(self.refusal([_file(YAML), _file(INDEX, status)]), status)
+
+    def test_an_added_landing_page_is_left_for_a_person(self) -> None:
+        self.assertIsNotNone(self.refusal([_file(YAML), _file(INDEX, "added")]))
+
+    def test_any_other_file_is_left_for_a_person(self) -> None:
+        for other in (".github/workflows/push.yml", "scripts/ci/build.sh", "Makefile",
+                      "themes/default/content/registry/packages/stripe/guides/x.md",
+                      "themes/default/data/registry/packages/stripe.yml",
+                      "themes/default/data/registry/packages/Stripe.yaml",
+                      "themes/default/data/registry/packages/nested/stripe.yaml"):
+            self.assertIsNotNone(self.refusal([_file(YAML), _file(other)]), other)
+
+    def test_two_packages_are_left_for_a_person(self) -> None:
+        refusal = self.refusal([_file(YAML), _file("themes/default/data/registry/packages/aws.yaml")])
+        self.assertIn("more than one package", str(refusal))
+        self.assertIsNotNone(self.refusal([_file(YAML), _file(INDEX.replace("stripe", "aws"))]))
+
+    def test_a_page_without_its_yaml_is_left_for_a_person(self) -> None:
+        self.assertIsNotNone(self.refusal([_file(INDEX)]))
+
+    def test_no_files_or_too_many_are_left_for_a_person(self) -> None:
+        self.assertIsNotNone(self.refusal([]))
+        self.assertIsNotNone(self.refusal([_file(YAML), _file(INDEX), _file(INSTALL), _file(INDEX)]))
+
+    def test_the_cli_exits_nonzero_on_a_refusal(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            files = Path(scratch) / "files.json"
+            files.write_text(json.dumps([_file(YAML), _file(".github/workflows/push.yml")]))
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cli.main(["auto-approve-check", "--files", str(files)]), 1)
+            files.write_text(json.dumps([_file(YAML), _file(INDEX)]))
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cli.main(["auto-approve-check", "--files", str(files)]), 0)
+
+    def test_the_workflow_checks_files_from_the_base_branch_before_approving(self) -> None:
+        workflow = yaml.safe_load((Path(__file__).resolve().parents[3]
+                                   / ".github/workflows/auto-approve-for-auto-merge.yml").read_text())
+        steps = workflow["jobs"]["auto-approve"]["steps"]
+        checkout = next(s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@"))
+        self.assertEqual(checkout["with"]["ref"], "${{ github.event.pull_request.base.sha }}")
+        runs = [s.get("run", "") for s in steps]
+        check = next(i for i, r in enumerate(runs) if "auto-approve-check" in r)
+        approve = next(i for i, r in enumerate(runs) if "event=APPROVE" in r)
+        self.assertLess(check, approve)
+        self.assertEqual(steps[check].get("id"), "check")
+        self.assertEqual(steps[approve].get("if"), "steps.check.outputs.approve == 'true'")
+        self.assertIn("commit_id=", runs[approve])
+        job_if = workflow["jobs"]["auto-approve"]["if"]
+        self.assertIn("github.event.pull_request.user.login == 'pulumi-bot'", job_if)
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", job_if)
+        self.assertIn("endsWith(github.event.pull_request.head.ref, '/publish-metadata')", job_if)
 
 
 class HasWriteAccessTests(unittest.TestCase):

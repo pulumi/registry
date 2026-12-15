@@ -8,4 +8,3 @@ set -o errexit -o pipefail
 
 ./scripts/ci/run-pulumi.sh update
 ./scripts/ci/invalidate-docs-cdn.sh
-./scripts/ci/make-s3-redirects.sh

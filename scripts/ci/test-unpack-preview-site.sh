@@ -33,7 +33,7 @@ expect_ok() {
     fi
 }
 
-# Usage: expect_rejected <name> [<archive path> [<expected message>]]
+# Usage: expect_rejected <name> [<archive path, or "" for the named fixture> [<expected message>]]
 expect_rejected() {
     local out="$work/out-$1"
     if "$unpack" "${2:-$work/$1.tar.zst}" "$out" > "$work/log" 2>&1; then
@@ -52,11 +52,14 @@ expect_rejected() {
 }
 
 stage="$work/stage"
-mkdir -p "$stage/public/registry" "$stage/llm-docs-out/registry" "$stage/other" "$stage/public-other"
+mkdir -p "$stage/public/registry" "$stage/llm-docs-out/registry" "$stage/other" "$stage/public-other" "$stage/llm-docs-out2"
 echo page > "$stage/public/registry/index.html"
 echo doc > "$stage/llm-docs-out/registry/llm-docs.json"
 echo x > "$stage/other/file"
 echo x > "$stage/public-other/file"
+echo x > "$stage/llm-docs-out2/file"
+echo x > "$stage/public/registry/new
+line"
 ln -s ../../other/file "$stage/public/registry/link"
 ln "$stage/public/registry/index.html" "$stage/public/registry/hard"
 mkfifo "$stage/public/fifo"
@@ -68,6 +71,9 @@ pack hardlink public/registry/index.html public/registry/hard
 pack fifo public/fifo
 pack outside other
 pack sibling-prefix public-other/file
+pack sibling-prefix-llm llm-docs-out2/file
+pack newline-name public/registry/index.html "public/registry/new
+line"
 pack dot-prefix ./public/registry/index.html
 pack absolute -P "$stage/public/registry/index.html"
 pack dotdot -P public/registry/../../other/file
@@ -75,19 +81,21 @@ pack public-only public/registry/index.html
 
 expect_ok good
 expect_ok public-only
+expect_ok newline-name
 if [ "$(cat "$work/out-good/public/registry/index.html")" != page ] || [ ! -f "$work/out-good/llm-docs-out/registry/llm-docs.json" ]; then
     echo "FAIL - good archive did not unpack its files" >&2
     failures=$((failures + 1))
 fi
 
-expect_rejected symlink
-expect_rejected hardlink
-expect_rejected fifo
-expect_rejected outside
-expect_rejected sibling-prefix
-expect_rejected dot-prefix
-expect_rejected absolute
-expect_rejected dotdot
+expect_rejected symlink "" "aren't regular files"
+expect_rejected hardlink "" "aren't regular files"
+expect_rejected fifo "" "aren't regular files"
+expect_rejected outside "" "outside public/"
+expect_rejected sibling-prefix "" "outside public/"
+expect_rejected sibling-prefix-llm "" "outside public/"
+expect_rejected dot-prefix "" "outside public/"
+expect_rejected absolute "" "outside public/"
+expect_rejected dotdot "" "outside public/"
 
 size=$(wc -c < "$work/good.tar.zst")
 head -c $((size / 2)) "$work/good.tar.zst" > "$work/truncated.tar.zst"

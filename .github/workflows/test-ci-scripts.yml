@@ -77,6 +77,7 @@ jobs:
         with:
           name: registry-mirror-tools
           path: ${{ runner.temp }}/bin/
+          overwrite: true
           retention-days: 1
           if-no-files-found: error
 

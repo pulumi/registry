@@ -61,7 +61,7 @@ This document describes the build, test, and deployment system for the `pulumi/r
 | Local development server | `make serve` |
 | Full local dev (Hugo + asset watch) | `make serve-all` |
 | Generate API docs for one provider | `make api-docs/<package>` |
-| Run Go, infrastructure, preview-comment, publish-agent-branch, and theme unit tests (needs `make ensure` first) | `make test` |
+| Run Go, infrastructure, preview-comment, publish-agent-branch, preview site archive, and theme unit tests (needs `make ensure` first) | `make test` |
 | Run all linters | `make lint` |
 | Run Markdown linter | `make lint-markdown` |
 | Run Go linter | `make lint-go` |
@@ -433,7 +433,7 @@ Blessed packages (first-party Pulumi providers listed in [ci-mgmt](https://githu
 
 **Dependencies**:
 
-- `registry-mirror-discover`: built via `go install` from `github.com/pulumi/registry-mirror-tools` at a pinned commit. In CI, the binary is cached by GitHub Actions to avoid rebuilding on every run (see section 4.7).
+- `registry-mirror-discover`: built via `go install` from `github.com/pulumi/registry-mirror-tools` at a pinned commit. Production and `/preview` builds cache the binary in GitHub Actions to avoid rebuilding on every run (see section 4.7); PR previews build it fresh in the `preview-mirror-tools` job.
 
 **Hugo template handling**:
 
@@ -499,7 +499,7 @@ Provider schemas themselves are cached separately in `.cache/schemas/` (keyed by
 | Go source in `tools/resourcedocsgen/` changes | All API docs regenerate (source hash changes) |
 | Go toolchain upgrade | All API docs regenerate |
 | Schema URL changes for a versioned package | That specific versioned package regenerates |
-| `registry-mirror-discover` commit hash changes | Binary is rebuilt and re-cached |
+| `registry-mirror-discover` commit hash changes | Binary is rebuilt and re-cached (PR previews rebuild it every run) |
 | `yarn.lock` changes | Yarn cache miss, full `yarn install` |
 
 ---
@@ -603,7 +603,7 @@ PR opened / committed
 
 **What the preview split covers**: Only `preview-build` and `preview-test` install the PR's npm dependencies, and they hold no secrets and a read-only token, with install scripts off. Keep it that way: don't add a credential to those jobs, and don't run `yarn install`, `make` or other repo tooling in `preview-mirror-tools` or `preview-deploy`. `preview-deploy` still runs `scripts/ci/` from the PR branch, so the split protects against dependencies and content, not against someone who can push a branch here. The community-package `/preview` command still builds and deploys in one job through `.github/actions/build-and-deploy-preview`.
 
-**Skipping preview for fork PRs**: Fork PRs are excluded at the workflow level. The preview jobs have an `if:` condition that only allows it to run when `github.event.pull_request.head.repo.full_name == github.repository` (or on a `workflow_dispatch` run, which only people with write access can start), so they're never scheduled for PRs from forks. `pull-request.sh` also contains a defensive credential check (for `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`) as a fallback, but this code path is not expected to be reached in practice.
+**Skipping preview for fork PRs**: Fork PRs are excluded at the workflow level. `preview-mirror-tools` has an `if:` condition that only allows it to run when `github.event.pull_request.head.repo.full_name == github.repository` (or on a `workflow_dispatch` run, which only people with write access can start), and the other preview jobs need it, so none of them is scheduled for PRs from forks. `pull-request.sh` also contains a defensive credential check (for `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`) as a fallback, but this code path is not expected to be reached in practice.
 
 **The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs only for PRs from branches in this repository (condition: `github.event.pull_request.head.repo.full_name == github.repository`), or on a `workflow_dispatch` run.
 

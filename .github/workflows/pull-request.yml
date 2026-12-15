@@ -370,6 +370,7 @@ jobs:
         with:
           name: registry-mirror-discover
           path: ${{ runner.temp }}/bin/registry-mirror-discover
+          overwrite: true
           retention-days: 1
           if-no-files-found: error
 
@@ -497,6 +498,7 @@ jobs:
           name: preview-site
           path: ${{ runner.temp }}/site.tar.zst
           compression-level: 0
+          overwrite: true
           retention-days: 1
           if-no-files-found: error
 
@@ -603,8 +605,11 @@ jobs:
       # asked for.
       - name: Install the test dependencies
         run: |
-          yarn install --frozen-lockfile --network-timeout 300000
-          yarn run cypress install
+          for attempt in 1 2 3; do
+            yarn install --frozen-lockfile --network-timeout 300000 && yarn run cypress install && exit 0
+            sleep $((attempt * 10))
+          done
+          exit 1
 
       - name: Run browser tests
         env:

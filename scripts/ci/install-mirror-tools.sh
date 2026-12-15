@@ -7,6 +7,11 @@
 
 set -o errexit -o nounset -o pipefail
 
+if [[ $# -eq 0 ]]; then
+    echo "Usage: $0 <tool> [<tool>...]" >&2
+    exit 2
+fi
+
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 COMMIT="$(grep -m1 '^REGISTRY_MIRROR_TOOLS_COMMIT=' "$REPO_ROOT/scripts/generate-versioned-docs.sh" | cut -d'"' -f2 || true)"
 if [[ -z "$COMMIT" ]]; then

@@ -110,6 +110,9 @@ func getLatestVersion(client HTTPDoer, repoSlug string) (string, error) {
 	if release.TagName == "" {
 		return "", fmt.Errorf("latest release for %s has no tag_name", repoSlug)
 	}
+	if err := validateVersion(release.TagName); err != nil {
+		return "", fmt.Errorf("latest release for %s: %w", repoSlug, err)
+	}
 
 	return release.TagName, nil
 }

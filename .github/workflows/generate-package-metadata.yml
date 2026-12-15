@@ -129,7 +129,7 @@ jobs:
           exit 1
       - name: Display new version
         if: env.PROVIDER_VERSION
-        run: echo ${{ env.PROVIDER_VERSION}}
+        run: echo "$PROVIDER_VERSION"
       - name: Read package name at the release version
         # The read above resolves the name at HEAD, because the release
         # version isn't known yet at that point. Re-read it here pinned
@@ -155,10 +155,14 @@ jobs:
         if: env.PROVIDER_VERSION
         run: >-
           ./tools/resourcedocsgen/resourcedocsgen metadata from-github
-          --repoSlug     "${{ matrix.repoSlug                 }}"
-          --schemaFile   "${{ matrix.schemaFile               }}"
-          --providerName "${{ steps.package_at_version.outputs.name }}"
-          --version      "${{ env.PROVIDER_VERSION            }}"
+          --repoSlug     "$REPO_SLUG"
+          --schemaFile   "$SCHEMA_FILE"
+          --providerName "$PROVIDER_NAME"
+          --version      "$PROVIDER_VERSION"
+        env:
+          REPO_SLUG: ${{ matrix.repoSlug }}
+          SCHEMA_FILE: ${{ matrix.schemaFile }}
+          PROVIDER_NAME: ${{ steps.package_at_version.outputs.name }}
       - name: Create registry PR
         if: env.PROVIDER_VERSION
         uses: ./.github/actions/new-provider-version-pr

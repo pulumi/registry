@@ -85,7 +85,7 @@ jobs:
         uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
-      - run: echo "Building ${{ env.PROVIDER_SHORT_NAME }} docs @ ${{ env.PROVIDER_VERSION }}"
+      - run: echo "Building $PROVIDER_SHORT_NAME docs @ $PROVIDER_VERSION"
       - name: checkout registry repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Go
@@ -98,10 +98,10 @@ jobs:
       - name: Generate Package Metadata
         run: >-
           ./tools/resourcedocsgen/resourcedocsgen metadata from-github
-          --providerName=${{ env.PROVIDER_SHORT_NAME }}
-          --repoSlug pulumi/pulumi-${{ env.PROVIDER_SHORT_NAME }}
-          --schemaFile="${{ env.PROVIDER_SCHEMA_PATH }}"
-          --version="${{ env.PROVIDER_VERSION }}"
+          --providerName="$PROVIDER_SHORT_NAME"
+          --repoSlug="pulumi/pulumi-$PROVIDER_SHORT_NAME"
+          --schemaFile="$PROVIDER_SCHEMA_PATH"
+          --version="$PROVIDER_VERSION"
           --publisher Pulumi
       - name: git status
         run: git status && git diff
@@ -137,13 +137,18 @@ jobs:
                 exit 1
             fi
           }
-          PROVIDER_VERSION="${{ env.PROVIDER_VERSION }}"         should_not_set PROVIDER_VERSION
-          PROVIDER_SCHEMA_PATH="${{ env.PROVIDER_SCHEMA_PATH }}" should_not_set PROVIDER_SCHEMA_PATH
+          should_not_set PROVIDER_VERSION
+          should_not_set PROVIDER_SCHEMA_PATH
       - name: Fetch upstream schema
         run: |
-          curl "${{ env.PROVIDER_SCHEMA_URL }}" > ${{ runner.temp }}/schema.json
-          echo "PROVIDER_VERSION=$(jq .version --raw-output --exit-status ${{ runner.temp }}/schema.json)" >> "$GITHUB_ENV"
-      - run: echo "Building ${{ env.PROVIDER_SHORT_NAME }} docs @ ${{ env.PROVIDER_VERSION }}"
+          curl -- "$PROVIDER_SCHEMA_URL" > "$RUNNER_TEMP/schema.json"
+          version=$(jq .version --raw-output --exit-status "$RUNNER_TEMP/schema.json")
+          if ! [[ "$version" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]; then
+            printf 'Schema version is not valid semver: %q\n' "$version"
+            exit 1
+          fi
+          echo "PROVIDER_VERSION=$version" >> "$GITHUB_ENV"
+      - run: echo "Building $PROVIDER_SHORT_NAME docs @ $PROVIDER_VERSION"
       - name: checkout registry repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Go
@@ -170,9 +175,9 @@ jobs:
       - name: Generate Package Metadata
         run: >-
           ./tools/resourcedocsgen/resourcedocsgen metadata from-urls
-          --providerName  "${{ env.PROVIDER_SHORT_NAME }}"
-          --schemaFileURL "${{ env.PROVIDER_SCHEMA_URL }}"
-          --indexFileURL  "${{ env.PROVIDER_INDEX_URL  }}"
+          --providerName  "$PROVIDER_SHORT_NAME"
+          --schemaFileURL "$PROVIDER_SCHEMA_URL"
+          --indexFileURL  "$PROVIDER_INDEX_URL"
       - name: git status
         run: git status && git diff
       - name: Create registry PR

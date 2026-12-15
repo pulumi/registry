@@ -14,6 +14,7 @@ from typing import Any
 
 import yaml
 
+import bot_update
 import comment_commands
 import fact_sheet
 import github_api
@@ -119,8 +120,11 @@ def run_preview(args: argparse.Namespace) -> int:
         if tag is None:
             print(f"no published release for {entry.repoSlug}; skipping its preview metadata")
             continue
-        resourcedocsgen.generate_metadata(entry.repoSlug, entry.schemaFile, tag,
-                                          _schema_name(entry, tag))
+        name = _schema_name(entry, tag)
+        if not models.PACKAGE_NAME.fullmatch(name):
+            print(f"{entry.repoSlug} names its package {name[:80]!r}; skipping its preview metadata")
+            continue
+        resourcedocsgen.generate_metadata(entry.repoSlug, entry.schemaFile, tag, name)
     return 0
 
 
@@ -195,7 +199,8 @@ def approvers(reviews: list[dict[str, Any]], head_sha: str,
         if login and review.get("state") in REVIEW_VERDICTS:
             verdicts[str(login)] = review
     return {login for login, review in verdicts.items()
-            if review["state"] == "APPROVED" and review.get("commit_id") == head_sha and can_write(login)}
+            if review["state"] == "APPROVED" and review.get("commit_id") == head_sha
+            and not is_automated(login) and can_write(login)}
 
 
 def _load_reviews(path: str) -> list[dict[str, Any]]:
@@ -229,6 +234,17 @@ def run_check_publish(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def run_auto_approve_check(args: argparse.Namespace) -> int:
+    files = json.loads(Path(args.files).read_text())
+    refusal = bot_update.auto_approve_refusal(files if isinstance(files, list) else [])
+    if refusal:
+        print(f"Not approving: {refusal}.")
+        _write_step_summary(f"Left for a maintainer to approve: {refusal}.")
+        return 1
+    print("A version update of one existing package.")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="community-package")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -253,11 +269,19 @@ def main(argv: list[str]) -> int:
     check_publish.add_argument("--out", default=".")
     check_publish.set_defaults(run=run_check_publish)
 
+    auto_approve = sub.add_parser("auto-approve-check")
+    auto_approve.add_argument("--files", metavar="PATH", required=True,
+                              help="JSON array of the PR's changed files, as the GitHub compare API lists them")
+    auto_approve.set_defaults(run=run_auto_approve_check)
+
     preview = sub.add_parser("preview")
     preview.add_argument("--pr", type=int, required=True)
     preview.set_defaults(run=run_preview)
 
-    sub.add_parser("report").set_defaults(run=lambda _: comment_commands.report())
+    report = sub.add_parser("report")
+    report.add_argument("--from", dest="handoff", default=".", metavar="DIR",
+                        help="Directory holding the check's fact-sheets and verdict")
+    report.set_defaults(run=lambda args: comment_commands.report(Path(args.handoff)))
     sub.add_parser("sweep").set_defaults(run=lambda _: comment_commands.sweep())
     sub.add_parser("check-command").set_defaults(run=lambda _: comment_commands.check_command())
     sub.add_parser("preview-command").set_defaults(run=lambda _: comment_commands.preview_command())

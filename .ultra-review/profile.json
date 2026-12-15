@@ -1,0 +1,92 @@
+{
+  "repo": "pulumi/registry",
+  "pr_rules": {"binding": "intent", "what_breaks": true},
+  "generated": {
+    "globs": [
+      "yarn.lock",
+      "*/yarn.lock",
+      "go.sum",
+      "*/go.sum",
+      "themes/default/data/registry/external_logo_treatment.yaml",
+      "themes/default/assets/fingerprinted/logos/pkg/*-on-dark.svg"
+    ]
+  },
+  "sensitive": {
+    "migrations": [],
+    "dir_rules": {
+      "secrets": "^\\.github/",
+      "deploy": "^infrastructure/|^scripts/ci/"
+    }
+  },
+  "seats": {
+    "reviewability": false,
+    "docs": {
+      "title": "Docs review",
+      "purpose": "Does the documentation this change adds or edits state true facts, render correctly, link to targets that will last, and leave generated pages to their source? And what would make it clearer for a reader?",
+      "gates": {
+        "docs": "defect"
+      },
+      "gate_texts": {
+        "docs": "seats/docs.md"
+      },
+      "model": "sonnet@medium",
+      "adaptations": [
+        "docs: you cannot open the rendered site or the live registry. Judge rendering from the Markdown source and facts from this checkout (package YAML under themes/default/data/registry/packages/, docs/, tools/resourcedocsgen/), and say in not_checked anything only the PR's preview site would settle."
+      ],
+      "when": {
+        "paths": [
+          "*.md",
+          "themes/default/data/registry/packages/*.yaml"
+        ]
+      },
+      "round": "rerun-if-touched"
+    }
+  },
+  "bright_lines": [
+    {
+      "name": "Review rules changed",
+      "paths": [".ultra-review/*", "REVIEW.md", "AGENTS.md", "CLAUDE.md"],
+      "lines": ["\\S"],
+      "why": "a change to the review's own rules goes to a person, never the review itself"
+    },
+    {
+      "name": "Live deploy or publish path changed",
+      "paths": [
+        ".github/workflows/push.yml",
+        ".github/workflows/publish*.yml",
+        ".github/workflows/generate-package-metadata.yml",
+        "infrastructure/*",
+        "scripts/ci/*"
+      ],
+      "lines": ["\\S"],
+      "why": "a push to master deploys the live site and publishes packages to the registry service through these files, so a person reviews any edit to them"
+    },
+    {
+      "name": "Package publisher or repository changed",
+      "paths": ["themes/default/data/registry/packages/*.yaml"],
+      "lines": ["^\\s*(publisher|repo_url)\\s*:"],
+      "why": "re-pointing a package changes who users get it from; AGENTS.md asks for two approvals from people with write access on the latest commit"
+    }
+  ],
+  "routine": {
+    "on": true,
+    "skip": ["reviewability"],
+    "release": {
+      "bases": ["master"],
+      "heads": ["*/publish-metadata"],
+      "titles": ["Publish Package Metadata*"],
+      "authors": ["pulumi-bot"]
+    }
+  },
+  "risk_levels": {
+    "bounded/silent/recoverable": "MED",
+    "bounded/silent/revert": "MED",
+    "broad/loud/revert": "MED",
+    "broad/noticeable/revert": "MED",
+    "broad/silent/revert": "MED"
+  },
+  "ship_policy": {
+    "merge": "med-clean",
+    "shadow": {"merge": "med-clean", "plausible_should_fix": "advisory"}
+  }
+}

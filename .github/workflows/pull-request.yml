@@ -1,4 +1,5 @@
-permissions: write-all # Equivalent to default permissions plus id-token: write
+# Each job lists the permissions it needs.
+permissions: {}
 env:
   ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
   ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
@@ -154,6 +155,8 @@ jobs:
           gh pr comment "$PR" --edit-last --create-if-none --body-file "${RUNNER_TEMP}/comment.md"
 
   resourcedocsgen:
+    permissions:
+      contents: read
     uses: ./.github/workflows/check-go.yml
     with:
       path: tools/resourcedocsgen/
@@ -162,6 +165,8 @@ jobs:
     name: Lint Markdown
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -182,6 +187,8 @@ jobs:
     name: Lint Scripts
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -211,6 +218,8 @@ jobs:
     name: Lint Dark Logo Variants
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -226,6 +235,8 @@ jobs:
     name: Test Infrastructure Functions
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -242,6 +253,8 @@ jobs:
     name: Test Live Registry Publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -253,6 +266,8 @@ jobs:
     name: Test Provider API Docs
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -622,6 +637,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [preview-mirror-tools, preview-build, preview-deploy, preview-test, check-publish]
+    permissions:
+      id-token: write
     steps:
       - name: Authenticate to Pulumi Cloud
         id: pulumi-auth

@@ -17,7 +17,7 @@ This PR should add exactly one entry to `community-packages/package-list.json` a
 
 ### What happens next
 
-- Automated checks run on this PR and post a fact-sheet comment: they pin your latest release, install the SDKs you advertise, and validate your docs. They hold no secrets, so they run on your fork.
+- Automated checks run on this PR and post a fact-sheet comment: they pin your latest release, confirm that the SDKs you advertise are published, and validate your docs. They hold no secrets, so they run on your fork.
 - If something is red, fix it in your provider repo (cut a release, publish an SDK, correct the schema path), then comment `/check` to re-run. The checks read your live upstream, not this diff, so you do not push a new commit here to re-validate.
 - A Pulumi maintainer reads the fact-sheet and approves. Nothing merges automatically. After merge, your docs are generated and published for you, so you never commit generated files here.
 

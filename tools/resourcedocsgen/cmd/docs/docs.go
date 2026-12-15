@@ -55,7 +55,7 @@ func getPulumiPackageFromSchema(
 		return nil, nil, errors.Wrapf(err, "deleting provider directory %v", docsOutDir)
 	}
 
-	loader, closeLoader, err := newSchemaLoader(context.Background())
+	loader, closeLoader, err := newSchemaLoader(context.Background(), mainSpec.Name)
 	if err != nil {
 		return nil, nil, errors.Wrap(err, "creating schema loader")
 	}
@@ -90,7 +90,7 @@ func getPulumiPackageFromSchema(
 // since schema loading downloads referenced providers via plugins and never
 // exercises the registry resolver service. The returned close function releases
 // the plugin context and host once binding is done.
-func newSchemaLoader(ctx context.Context) (pschema.ReferenceLoader, func() error, error) {
+func newSchemaLoader(ctx context.Context, referencedBy string) (pschema.ReferenceLoader, func() error, error) {
 	sink := diag.DefaultSink(io.Discard, io.Discard, diag.FormatOptions{Color: colors.Never})
 	host, err := pkghost.New(ctx, sink, sink, nil, pkgWorkspace.EnsureLanguageInstalled,
 		pschema.NewLoaderServerFromContext, convert.NewMapperServerFromContext, nil)
@@ -105,7 +105,7 @@ func newSchemaLoader(ctx context.Context) (pschema.ReferenceLoader, func() error
 	if err != nil {
 		return nil, nil, stderrors.Join(err, host.Close())
 	}
-	return pschema.NewPluginLoader(pctx), func() error {
+	return &firstPartyLoader{inner: pschema.NewPluginLoader(pctx), referencedBy: referencedBy}, func() error {
 		return stderrors.Join(pctx.Close(), host.Close())
 	}, nil
 }

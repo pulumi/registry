@@ -144,9 +144,9 @@ ci-pull-request-closed:
 ci-scheduled:
 	./scripts/ci/scheduled.sh
 
-.PHONY: ci_push
-ci_push:: ensure
-	./scripts/ci/push.sh
+.PHONY: ci-build-site
+ci-build-site: ensure
+	./scripts/ci/build-site.sh
 
 .PHONY: serve-assets
 serve-assets:

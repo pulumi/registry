@@ -47,7 +47,7 @@ class _HttpsRedirectsOnly(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_HttpsRedirectsOnly)
 
 
-def _open(url: str, accept: str) -> http.client.HTTPResponse:
+def open_url(url: str, accept: str) -> http.client.HTTPResponse:
     request = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": "community-package-check"})
     response: http.client.HTTPResponse = _opener.open(request, timeout=TIMEOUT_SECONDS)
     return response
@@ -58,7 +58,7 @@ def _github_release_download(host: str, owner: str, repo: str, version: str, ass
         return f"https://github.com/{owner}/{repo}/releases/download/v{version}/{asset}"
     release_url = f"https://{host}/repos/{owner}/{repo}/releases/tags/v{version}"
     try:
-        with _open(release_url, "application/json") as response:
+        with open_url(release_url, "application/json") as response:
             release = json.loads(response.read(1 << 20))
     except (*UNREACHABLE, ValueError) as e:
         raise ArchiveError(f"{release_url}: {e!r}") from e
@@ -97,7 +97,7 @@ def _download(url: str, into: IO[bytes]) -> None:
     received = 0
     deadline = time.monotonic() + DOWNLOAD_SECONDS
     try:
-        with _open(url, "application/octet-stream") as response:
+        with open_url(url, "application/octet-stream") as response:
             while chunk := response.read1(1 << 16):
                 received += len(chunk)
                 if received > MAX_ARCHIVE_BYTES:

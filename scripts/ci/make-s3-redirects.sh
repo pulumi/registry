@@ -13,8 +13,11 @@ region="$(aws_region)"
 
 IFS="|"
 
-# Collect all redirects from all files, then apply them in parallel.
-pids=()
+# Apply the redirects from all files, a few at a time: one AWS CLI process per redirect all at once
+# needs more memory than a standard runner has.
+max_jobs=16
+running=0
+failed=0
 for redirect_file in ./scripts/redirects/*.txt; do
     [[ -f "$redirect_file" ]] || continue
     while read key location; do
@@ -26,16 +29,17 @@ for redirect_file in ./scripts/redirects/*.txt; do
             --bucket "$destination_bucket" \
             --acl public-read \
             --region "$region" > /dev/null &
-        pids+=($!)
+        running=$((running + 1))
+        if (( running >= max_jobs )); then
+            wait -n || failed=$((failed + 1))
+            running=$((running - 1))
+        fi
     done < "$redirect_file"
 done
 
-# Wait for all uploads and fail if any failed.
-failed=0
-for pid in "${pids[@]}"; do
-    if ! wait "$pid"; then
-        ((failed++)) || true
-    fi
+while (( running > 0 )); do
+    wait -n || failed=$((failed + 1))
+    running=$((running - 1))
 done
 
 if (( failed > 0 )); then

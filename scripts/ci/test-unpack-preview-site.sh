@@ -100,11 +100,24 @@ expect_rejected dotdot "" "outside public/"
 size=$(wc -c < "$work/good.tar.zst")
 head -c $((size / 2)) "$work/good.tar.zst" > "$work/truncated.tar.zst"
 expect_rejected truncated
+cat "$work/good.tar.zst" > "$work/trailing-junk.tar.zst"
+echo "not zstd" >> "$work/trailing-junk.tar.zst"
+expect_rejected trailing-junk
 echo "not zstd" > "$work/garbage.tar.zst"
 expect_rejected garbage
 expect_rejected missing "$work/missing.tar.zst" "is not a regular file"
 ln -s "$work/good.tar.zst" "$work/linked.tar.zst"
 expect_rejected linked-archive "$work/linked.tar.zst" "is not a regular file"
+
+# The workflow calls the script with no destination, so it unpacks into the working directory.
+mkdir -p "$work/default-dest"
+if (cd "$work/default-dest" && "$unpack" "$work/good.tar.zst" > "$work/log" 2>&1) && [ -f "$work/default-dest/public/registry/index.html" ]; then
+    echo "ok   - unpacks into the working directory by default"
+else
+    echo "FAIL - default destination:" >&2
+    cat "$work/log" >&2
+    failures=$((failures + 1))
+fi
 
 if [ "$failures" -gt 0 ]; then
     echo "$failures test(s) failed" >&2

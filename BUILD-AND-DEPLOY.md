@@ -88,7 +88,7 @@ The canonical tool versions are tracked in `mise.toml`:
 | Tool | Version |
 |---|---|
 | Go | 1.26.10 |
-| Node.js | 24.22.1 |
+| Node.js | 26.15.0 |
 | Yarn | 1.22.22 |
 | Hugo | 0.169 (extended) |
 | golangci-lint | 2.10.1 |
@@ -636,7 +636,7 @@ Push to master
         │
         └── build job
                 ├── Fetch ESC secrets (OIDC)
-                ├── Install Node 24, Go 1.26, Hugo 0.169
+                ├── Install Node 26, Go 1.26, Hugo 0.169
                 ├── Checkout (using PULUMI_BOT_TOKEN for private module access)
                 ├── Configure AWS credentials
                 │       └── Assume arn:aws:iam::388588623842:role/ContinuousDelivery

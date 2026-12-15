@@ -1,8 +1,9 @@
 name: Build and deploy registry preview
 description: >-
   Build the registry site and deploy a preview to S3 in one job, for the community-package
-  /preview command. pull-request.yml builds and deploys in separate jobs instead. Pass `pr` to first materialize that PR's
-  community-package entry (used for fork PRs, whose own pull_request build gets no secrets).
+  /preview command. pull-request.yml builds and deploys in separate jobs instead. Pass `pr`
+  to first materialize that PR's community-package entry (used for fork PRs, whose own
+  pull_request build gets no secrets).
 
 inputs:
   github_token:

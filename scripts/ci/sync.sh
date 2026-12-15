@@ -8,7 +8,8 @@ set -o errexit -o pipefail
 #   - we'll use to produce proper 301s later.
 #   - pushes the content of the website into the new S3 bucket.
 #   - tests the built website, first for broken links, then with Cypress to ensure pages
-#   - render and behave properly.
+#   - render and behave properly (skipped when SKIP_BROWSER_TESTS=true; PR previews run
+#   - Cypress in pull-request.yml's preview-test job instead).
 #   - emits a metadata file containing information about the commit and bucket, which
 #   - Pulumi will use to process its update.
 #   - writes a record to AWS Parameter Store relating the generated bucket to the commit

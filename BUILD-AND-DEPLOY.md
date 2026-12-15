@@ -613,9 +613,9 @@ PR opened / committed
 
 **Concurrency**: `registry-production-deploy`, `cancel-in-progress: false`. One deploy runs at a time; while it runs, GitHub keeps only the newest pending run and cancels older pending ones. Each deploy builds the whole site from `master`, so the newest commit covers the skipped ones. Package publishing is in `publish.yml`, which is not in this group.
 
-**ESC environment**: `github-secrets/pulumi-registry` (OIDC via `id-token: write`, granted only to the `prepare`, `upload`, and `release` jobs)
+**ESC environment**: `github-secrets/pulumi-registry` (OIDC via `id-token: write`, granted only to the `prepare`, `upload`, `release`, and `notify` jobs)
 
-**Jobs**: the deploy is five jobs in a row. Only `upload` and `release` assume the AWS role, and neither installs site dependencies or runs the site build. `build` and `smoke-test` have no cloud credentials and are not in the `production` environment.
+**Jobs**: the deploy is five jobs in a row, plus a `notify` job that posts to Slack when one of them fails. Only `upload` and `release` assume the AWS role, and neither installs site dependencies or runs the site build. `build` and `smoke-test` have no cloud credentials and are not in the `production` environment.
 
 | Job | Runner | Credentials | What it does |
 |---|---|---|---|
@@ -623,7 +623,7 @@ PR opened / committed
 | `build` | `pulumi-service-ubuntu-24.04-16core` | none | `make ci-build-site`, then packs `public/`, `llm-docs-out/`, and `search-index.json` into the `site` artifact |
 | `upload` | `pulumi-service-ubuntu-24.04-16core` | AWS role | Unpacks the `site` artifact and syncs it to a new origin bucket |
 | `smoke-test` | `ubuntu-latest` | none | Runs the Cypress smoke tests against the new bucket's website URL |
-| `release` | `ubuntu-latest` | ESC, AWS role | `pulumi up` to point CloudFront at the new bucket, CDN invalidation, S3 redirects |
+| `release` | `ubuntu-latest` | ESC, AWS role | Writes `origin-bucket-metadata.json` from the `upload` job's output, then `pulumi up` to point CloudFront at the new bucket, CDN invalidation, S3 redirects |
 
 **Flow**:
 
@@ -675,7 +675,7 @@ Push to master
                 ├── Fetch ESC secrets (OIDC)
                 ├── Install Pulumi CLI
                 ├── yarn --cwd infrastructure install --frozen-lockfile --ignore-scripts
-                ├── Download origin-bucket-metadata.json
+                ├── Write origin-bucket-metadata.json from the upload job's output
                 ├── Configure AWS credentials
                 └── scripts/ci/release.sh
                         ├── scripts/ci/login.sh
@@ -946,7 +946,7 @@ There are two publishers, a primary and a fallback.
 
 **Invoked**:
 
-- On every push to `master` (in `publish.yml`). The `plan` job runs it with `--plan-out` to turn the push into a list of specs, with no credentials. The `publish` job then runs it with `--plan-in` (`Publish to registry (primary)`) to publish that list, using the `registry-mirror-discover` and `registry-mirror-publish` binaries the `tools` job built. That workflow runs separately from `push.yml` and has no concurrency group, so every commit publishes its own package even when deploys are queued. `continue-on-error: true`, so its failure hands off to the fallback rather than failing the job.
+- On every push to `master` (in `publish.yml`). The `plan` job runs it with `--plan-out` to turn the push into a list of specs, with no credentials. The `publish` job then runs it with `--plan-in` (`Publish to registry (primary)`) to publish that list, using the `registry-mirror-discover` and `registry-mirror-publish` binaries the `tools` job built, after checking them against the checksums that job reported. If `plan` fails, `publish` still runs, its primary step fails on the missing plan, and the fallback takes over. That workflow runs separately from `push.yml` and has no concurrency group, so every commit publishes its own package even when deploys are queued. `continue-on-error: true`, so its failure hands off to the fallback rather than failing the job.
 - On demand, by running `publish.yml` from the Actions tab with a space-separated `specs` input (e.g. `pulumi/pulumi/meraki@0.5.3 pulumi/pulumi/sdwan@0.9.5`) and optionally `dry-run`. Use this to backfill versions a failed run never published. The legacy fallback does not run for a manual dispatch, because it would republish every package rather than the requested specs.
 - In `--validate-all` mode on every PR (in `pull-request.yml`, `test-live-publish` job). That mode only turns every package YAML into a publish spec and reports the ones it cannot; it publishes nothing.
 
@@ -1079,7 +1079,7 @@ Node version in CI: 23.x. Go version: stable (latest).
 
 | Spec | Runs in | Against |
 |---|---|---|
-| `site.cy.js`, `structured-data.cy.js` | The smoke test in `scripts/ci/sync.sh`, after each preview and production S3 deploy | The deployed S3 website URL |
+| `site.cy.js`, `structured-data.cy.js` | The smoke test after each S3 upload: in `scripts/ci/sync.sh` for previews, in the `smoke-test` job for production and testing deploys | The deployed S3 website URL |
 | `test-provider-api-docs.cy.js` | The `test-provider-api-docs` PR job (`make test_provider_api_docs`, see 8.6) | A local Hugo server |
 | `opentofu-contract.cy.js` | `run-browser-tests.yml`, daily at 2:00 PM UTC | The live OpenTofu search API (the specs in `site.cy.js` stub it) |
 

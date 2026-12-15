@@ -126,6 +126,7 @@ jobs:
       id-token: write
     outputs:
       url: ${{ steps.bucket.outputs.url }}
+      metadata: ${{ steps.bucket.outputs.metadata }}
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -167,9 +168,11 @@ jobs:
         env:
           DEPLOYMENT_ENVIRONMENT: ${{ vars.DEPLOYMENT_ENVIRONMENT }}
 
-      - name: Read the bucket website URL
+      - name: Read the bucket metadata
         id: bucket
-        run: echo "url=$(jq -r .url origin-bucket-metadata.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "url=$(jq -r .url origin-bucket-metadata.json)" >> "$GITHUB_OUTPUT"
+          echo "metadata=$(jq -c . origin-bucket-metadata.json)" >> "$GITHUB_OUTPUT"
 
       - name: Archive bucket metadata
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -247,10 +250,10 @@ jobs:
       - name: Install the infrastructure program's dependencies
         run: yarn --cwd infrastructure install --frozen-lockfile --ignore-scripts --network-timeout 300000
 
-      - name: Download bucket metadata
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: origin-bucket-metadata
+      - name: Write the bucket metadata from the upload job's output
+        run: jq . <<< "$METADATA" > origin-bucket-metadata.json
+        env:
+          METADATA: ${{ needs.upload.outputs.metadata }}
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2

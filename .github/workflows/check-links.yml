@@ -79,6 +79,7 @@ jobs:
   # and a read-only GITHUB_TOKEN. No id-token: without github_token,
   # claude-code-action would mint a writable app token via OIDC.
   fix:
+    cache-mode: none
     needs: check
     if: needs.check.outputs.has_broken == 'true'
     name: Fix broken links (agent, unprivileged)

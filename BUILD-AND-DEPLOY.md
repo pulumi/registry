@@ -93,7 +93,7 @@ The canonical tool versions are tracked in `mise.toml`:
 | golangci-lint | 2.10.1 |
 | yq | latest |
 
-Go and Node.js are pinned to exact patch releases, in `mise.toml` and in every `setup-go` / `setup-node` step, since the eMudhra CA incident (#13055). Renovate opens a PR for each new Go or Node.js release, after its 3-day release-age delay, and merges it once CI passes, so security releases arrive without anyone bumping a pin by hand. The Go PR moves `mise.toml` and the `go` line in `tools/resourcedocsgen/go.mod` together, since `setup-go` reads that line; the Node.js PR moves `mise.toml` and every `node-version` input. The `registry-mirror-*` binary caches are keyed on the resolved Go version, so they rebuild with it.
+Go and Node.js are pinned to exact patch releases, in `mise.toml` and in every `setup-go` / `setup-node` step, since the eMudhra CA incident (#13055). Renovate opens a PR for each new Go or Node.js release, after its 3-day release-age delay, and merges it once CI passes, so security releases arrive without anyone bumping a pin by hand. The Go PR moves `mise.toml` and the `go` line in `tools/resourcedocsgen/go.mod` together, since `setup-go` reads that line; the Node.js PR moves `mise.toml` and every `node-version` input. The `registry-mirror-*` binary caches in `test-ci-scripts.yml` and the preview build are keyed on the resolved Go version, so they rebuild with it.
 
 Dependency updates come from Renovate only. Its configuration is `renovate.json5` at the repo root, which extends Pulumi's shared preset and adds this repo's rules on top. First-party Pulumi packages and security fixes open PRs and automerge on their own. Go, Node.js and golangci-lint open grouped PRs and automerge once CI passes, majors included. GitHub Actions and Hugo open grouped PRs without approval but are merged by a reviewer: Hugo is still 0.x and can change rendered output with only build warnings, so check the preview first. A weekly lockfile-maintenance PR also opens without approval and is merged by a reviewer: it refreshes every `yarn.lock` within the existing version ranges, which is how fixes for indirect npm dependencies arrive, since Renovate can't target those individually in Yarn 1 lockfiles. Every other update waits on the Dependency Dashboard ([#7525](https://github.com/pulumi/registry/issues/7525)) until someone approves it. Third-party actions are pinned to a commit SHA with the release in a trailing comment (`@<sha> # v7.0.1`), and Docker actions as `docker://<image>:<tag>@sha256:<digest>`; Renovate reads both forms and bumps the pins. Dependabot is only an alert feed, which Renovate reads: don't add a `.github/dependabot.yml` or turn on Dependabot security updates, since both open PRs that duplicate Renovate's and skip its approval and release-age rules.
 
@@ -431,7 +431,7 @@ Blessed packages (first-party Pulumi providers listed in [ci-mgmt](https://githu
 
 **Dependencies**:
 
-- `registry-mirror-discover`: built via `go install` from `github.com/pulumi/registry-mirror-tools` at a pinned commit. In CI, the binary is cached by GitHub Actions to avoid rebuilding on every run (see section 4.7).
+- `registry-mirror-discover`: built via `go install` from `github.com/pulumi/registry-mirror-tools` at a pinned commit. Pull request previews restore the binary from the GitHub Actions cache; the production, test-deploy and publish jobs build it on every run (see section 4.7).
 
 **Hugo template handling**:
 
@@ -447,7 +447,15 @@ The version selector dropdown appears on package pages when multiple versions ex
 
 ### 4.7 Build Caching
 
-CI builds use multiple cache layers to avoid redundant work. All caches are stored in GitHub Actions cache and restored at the start of each build.
+Pull request previews use multiple cache layers to avoid redundant work, stored in the GitHub Actions cache and restored at the start of each build. The production build (`push.yml`), the test deploy (`testing-deploy.yml`) and publishing (`publish.yml`) restore no cache and build everything from scratch. Each job's access is set with the `cache-mode` workflow or job key:
+
+| Workflow or job | `cache-mode` |
+|---|---|
+| `push.yml` `build` | `write-only`: restores nothing, and saves the Yarn and Go caches and `docs-cache-<run_id>` after a successful build, for previews to restore |
+| `publish.yml`, `testing-deploy.yml` | `none` |
+| `community-package-check.yml` `check`, `check-links.yml` `fix`, `generate-package-metadata.yml`, `publish-provider-update.yml` | `none` |
+| `community-package-preview-command.yml` | `read` |
+| Everything else | GitHub's default for the trigger |
 
 #### GitHub Actions–level caches
 
@@ -459,7 +467,7 @@ CI builds use multiple cache layers to avoid redundant work. All caches are stor
 | Docs + schemas | `docs-cache-<run_id>` (restore key: `docs-cache-`) | `.cache/schemas`, `.cache/versioned-docs`, `.cache/api-docs` | API docs output, versioned docs, provider schemas, LLM docs JSON |
 | registry-mirror-discover | `registry-mirror-discover-<commit hash>` | `bin/registry-mirror-discover` | Pre-built binary for versioned docs discovery |
 
-The docs cache uses `restore-keys: docs-cache-` so it falls back to the most recent previous run's cache when an exact match isn't found (the key includes `run_id`, so it's always unique).
+The preview build's docs cache uses `restore-keys: docs-cache-` so it falls back to the most recent previous run's cache when an exact match isn't found (the key includes `run_id`, so it's always unique). On a branch with no cache of its own, that is the latest production build's.
 
 The `resourcedocsgen` Go job keys on the `go.sum` of the module it compiles, via `cache-dependency-path`. `setup-go` restores on an exact primary-key match and exposes no `restore-keys`. Jobs that compile no Go module set `cache: false` rather than falling back to the repo-root `go.mod`, which describes the Hugo theme module and never changes.
 
@@ -498,7 +506,7 @@ Provider schemas themselves are cached separately in `.cache/schemas/` (keyed by
 | Go source in `tools/resourcedocsgen/` changes | All API docs regenerate (source hash changes) |
 | Go toolchain upgrade | All API docs regenerate |
 | Schema URL changes for a versioned package | That specific versioned package regenerates |
-| `registry-mirror-discover` commit hash changes | Binary is rebuilt and re-cached |
+| `registry-mirror-discover` commit hash changes | PR previews rebuild and re-cache the binary; the production, test-deploy and publish jobs build it on every run |
 | `yarn.lock` changes | Yarn cache miss, full `yarn install` |
 
 ---
@@ -673,7 +681,7 @@ Push to master
 
 #### `testing-deploy.yml` — Manual Test Environment Deploy
 
-Identical to `push.yml` but triggered manually via `workflow_dispatch` and deploys to the testing environment (account `571684982431`, role `arn:aws:iam::571684982431:role/ContinuousDelivery`). Reads its Go version from `tools/resourcedocsgen/go.mod`, like production.
+Same build as `push.yml`, triggered manually via `workflow_dispatch`, and deploys to the testing environment (account `571684982431`, role `arn:aws:iam::571684982431:role/ContinuousDelivery`). Reads its Go version from `tools/resourcedocsgen/go.mod`, like production. Unlike production it has `cache-mode: none`, so it neither restores nor saves any cache.
 
 Both this deploy and production build with `hugo -e production`, and both load OneTrust, but the output differs in one way: production uses the pulumi.com domain script id from `config/production/config.yaml`, while for `DEPLOYMENT_ENVIRONMENT=testing` `scripts/ci/build.sh` exports `HUGO_PARAMS_ONETRUSTDOMAINSCRIPT` (the OneTrust test domain script id, ending in `-test`), so www.pulumi-test.io loads the test script. PR previews (`-e preview`) and local builds use the test id from `config/_default/config.yml`. `layouts/partials/head.html` fails the build if no domain script id is set.
 

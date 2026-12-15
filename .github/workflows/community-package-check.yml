@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   check:
+    cache-mode: none
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

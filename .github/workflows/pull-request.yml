@@ -573,7 +573,7 @@ jobs:
         id: metadata
         run: |
           url="$(jq -er '.url' origin-bucket-metadata.json)"
-          [[ "$url" == http* ]] || { echo "::error::no preview URL in origin-bucket-metadata.json" >&2; exit 1; }
+          [[ "$url" == http://* || "$url" == https://* ]] || { echo "::error::no preview URL in origin-bucket-metadata.json" >&2; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
   preview-test:

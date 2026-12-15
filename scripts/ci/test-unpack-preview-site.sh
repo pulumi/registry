@@ -33,7 +33,7 @@ expect_ok() {
     fi
 }
 
-# Usage: expect_rejected <name> [<archive path>]
+# Usage: expect_rejected <name> [<archive path> [<expected message>]]
 expect_rejected() {
     local out="$work/out-$1"
     if "$unpack" "${2:-$work/$1.tar.zst}" "$out" > "$work/log" 2>&1; then
@@ -42,16 +42,21 @@ expect_rejected() {
     elif [ -e "$out" ]; then
         echo "FAIL - rejected $1 but wrote to $out" >&2
         failures=$((failures + 1))
+    elif [ -n "${3:-}" ] && ! grep -qF -- "$3" "$work/log"; then
+        echo "FAIL - rejected $1 without \"$3\":" >&2
+        cat "$work/log" >&2
+        failures=$((failures + 1))
     else
         echo "ok   - rejects $1"
     fi
 }
 
 stage="$work/stage"
-mkdir -p "$stage/public/registry" "$stage/llm-docs-out/registry" "$stage/other"
+mkdir -p "$stage/public/registry" "$stage/llm-docs-out/registry" "$stage/other" "$stage/public-other"
 echo page > "$stage/public/registry/index.html"
 echo doc > "$stage/llm-docs-out/registry/llm-docs.json"
 echo x > "$stage/other/file"
+echo x > "$stage/public-other/file"
 ln -s ../../other/file "$stage/public/registry/link"
 ln "$stage/public/registry/index.html" "$stage/public/registry/hard"
 mkfifo "$stage/public/fifo"
@@ -62,6 +67,7 @@ pack symlink public/registry/link
 pack hardlink public/registry/index.html public/registry/hard
 pack fifo public/fifo
 pack outside other
+pack sibling-prefix public-other/file
 pack dot-prefix ./public/registry/index.html
 pack absolute -P "$stage/public/registry/index.html"
 pack dotdot -P public/registry/../../other/file
@@ -78,17 +84,19 @@ expect_rejected symlink
 expect_rejected hardlink
 expect_rejected fifo
 expect_rejected outside
+expect_rejected sibling-prefix
 expect_rejected dot-prefix
 expect_rejected absolute
 expect_rejected dotdot
 
-head -c 100 "$work/good.tar.zst" > "$work/truncated.tar.zst"
+size=$(wc -c < "$work/good.tar.zst")
+head -c $((size / 2)) "$work/good.tar.zst" > "$work/truncated.tar.zst"
 expect_rejected truncated
 echo "not zstd" > "$work/garbage.tar.zst"
 expect_rejected garbage
-expect_rejected missing "$work/missing.tar.zst"
+expect_rejected missing "$work/missing.tar.zst" "is not a regular file"
 ln -s "$work/good.tar.zst" "$work/linked.tar.zst"
-expect_rejected linked-archive "$work/linked.tar.zst"
+expect_rejected linked-archive "$work/linked.tar.zst" "is not a regular file"
 
 if [ "$failures" -gt 0 ]; then
     echo "$failures test(s) failed" >&2

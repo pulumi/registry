@@ -13,7 +13,7 @@ dest=${2:-.}
 fail() {
     echo "::error::$1" >&2
     if [ -n "${2:-}" ]; then
-        head -n 5 "$2" >&2
+        head -n 5 "$2" | sed 's/^/  /' >&2
     fi
     exit 1
 }

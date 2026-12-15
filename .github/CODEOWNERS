@@ -10,3 +10,9 @@ CODEOWNERS @pulumi/cloud-platform
 
 /community-packages/package-list.json @pulumi/cloud-platform
 /tools/resourcedocsgen/pkg/publishers/publisher-names.json @pulumi/cloud-platform
+
+# CI, build and deploy
+/.github/ @pulumi/cloud-platform
+/scripts/ @pulumi/cloud-platform
+/Makefile @pulumi/cloud-platform
+/infrastructure/ @pulumi/cloud-platform

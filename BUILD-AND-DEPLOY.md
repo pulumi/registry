@@ -886,7 +886,7 @@ Each bucket is created as an S3 static website with `index.html` / `404.html` an
 /registry/commits/<full-sha>/bucket
 ```
 
-This mapping is used by `pull-request-closed.sh` to find and delete preview buckets when a PR closes.
+This mapping is used by `pull-request-closed.sh` to find and delete preview buckets when a PR closes. A test deploy of a PR's commit records its bucket under the same key, so the script only deletes buckets named `…-origin-pr-<number>-…` and leaves any other bucket alone: the test site may still be served from it.
 
 **CloudFront distributions**: Managed by the Pulumi IaC program. After each production push, Pulumi reads `origin-bucket-metadata.json` and updates the CloudFront origin to point to the new S3 bucket.
 

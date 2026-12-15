@@ -647,7 +647,8 @@ Push to master
         └── build job
                 ├── Fetch ESC secrets (OIDC)
                 ├── Install Node 26, Go 1.26, Hugo 0.169
-                ├── Checkout (using PULUMI_BOT_TOKEN for private module access)
+                ├── Checkout (no persisted credentials)
+                ├── Build registry-mirror tools (PULUMI_BOT_TOKEN, this step only)
                 ├── Configure AWS credentials
                 │       └── Assume arn:aws:iam::388588623842:role/ContinuousDelivery
                 ├── Install s5cmd v2.3.0
@@ -1144,7 +1145,7 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 | `AWS_SECRET_ACCESS_KEY` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_CI_ROLE_ARN` | ESC | preview | IAM role to assume in testing account |
 | `GITHUB_TOKEN` | GitHub Actions | build, preview, PR-closed cleanup, metadata | GitHub API access |
-| `PULUMI_BOT_TOKEN` | ESC | push checkout, metadata PRs, `registry-mirror-tools` builds (`preview-mirror-tools`, `test-ci-scripts.yml`, `/preview`) | Bot token for PR creation and private module access |
+| `PULUMI_BOT_TOKEN` | ESC | mirror-tools build step (push, test deploy, publish, `preview-mirror-tools`, `test-ci-scripts.yml`, `/preview`), publish step, metadata PRs | Private module access and PR creation |
 | `ALGOLIA_APP_ID` | GitHub var | build, preview | Algolia application ID |
 | `ALGOLIA_APP_SEARCH_KEY` | GitHub var | build, preview | Algolia public search key |
 | `ALGOLIA_APP_ADMIN_KEY` | ESC | production build | Algolia admin key (index writes) |

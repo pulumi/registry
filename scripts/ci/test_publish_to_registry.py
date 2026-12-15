@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from publish_to_registry import (
+    SPEC_PATTERN,
     Config,
     SpecResult,
     build_package_spec,
@@ -16,7 +17,9 @@ from publish_to_registry import (
     load_publishers,
     main,
     publish_with_retry,
+    read_plan,
     validate_all,
+    write_plan,
 )
 
 
@@ -81,6 +84,101 @@ class TestMainBase(unittest.TestCase):
             self.assertEqual(main(), 0)
 
         self.assertEqual(mock_changed.call_args[0][1], "abc123")
+
+
+class TestPlan(unittest.TestCase):
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(self.scratch.cleanup)
+        self.plan_path = Path(self.scratch.name) / "plan.json"
+
+    def test_round_trips_specs_and_errors(self):
+        specs = ["pulumi/pulumi/aws@7.1.0", "opentofu/hashicorp/random@3.6.0"]
+        errors = ["themes/default/data/registry/packages/x.yaml has no version field"]
+
+        write_plan(self.plan_path, specs, errors)
+
+        self.assertEqual(read_plan(self.plan_path), (specs, errors))
+
+    def test_refuses_an_entry_that_is_not_a_spec(self):
+        for entry in ["--dry-run", "pulumi/pulumi/aws", "pulumi/pulumi/aws@7.1.0 extra", ""]:
+            self.plan_path.write_text(json.dumps({"specs": [entry], "errors": []}))
+            with self.assertRaises(ValueError, msg=entry):
+                read_plan(self.plan_path)
+
+    def test_refuses_a_plan_of_the_wrong_type(self):
+        for plan in [[], {"specs": "pulumi/pulumi/aws@7.1.0", "errors": []}, {"specs": []}]:
+            self.plan_path.write_text(json.dumps(plan))
+            with self.assertRaises(ValueError, msg=plan):
+                read_plan(self.plan_path)
+
+    @patch("publish_to_registry.publish_with_retry")
+    @patch("publish_to_registry.build_specs")
+    @patch("publish_to_registry.get_changed_packages")
+    @patch("publish_to_registry.commit_exists", return_value=True)
+    def test_plan_out_writes_the_plan_without_publishing(
+        self, mock_exists, mock_changed, mock_build, mock_publish
+    ):
+        mock_changed.return_value = ["themes/default/data/registry/packages/aws.yaml"]
+        mock_build.return_value = (["pulumi/pulumi/aws@7.1.0"], ["bad.yaml has no version field"])
+
+        with patch("sys.argv", ["publish_to_registry.py", "--plan-out", str(self.plan_path)]):
+            self.assertEqual(main(), 0)
+
+        mock_publish.assert_not_called()
+        self.assertEqual(
+            read_plan(self.plan_path),
+            (["pulumi/pulumi/aws@7.1.0"], ["bad.yaml has no version field"]),
+        )
+
+    @patch("publish_to_registry.publish_with_retry")
+    @patch("publish_to_registry.get_changed_packages", return_value=[])
+    @patch("publish_to_registry.commit_exists", return_value=True)
+    def test_plan_out_writes_an_empty_plan_when_nothing_changed(
+        self, mock_exists, mock_changed, mock_publish
+    ):
+        with patch("sys.argv", ["publish_to_registry.py", "--plan-out", str(self.plan_path)]):
+            self.assertEqual(main(), 0)
+
+        self.assertEqual(read_plan(self.plan_path), ([], []))
+
+    @patch("publish_to_registry.commit_exists", return_value=False)
+    def test_plan_out_fails_when_base_missing_from_clone(self, mock_exists):
+        argv = ["publish_to_registry.py", "--base", "abc123", "--plan-out", str(self.plan_path)]
+        with patch("sys.argv", argv):
+            self.assertEqual(main(), 1)
+
+        self.assertFalse(self.plan_path.exists())
+
+    @patch.dict("os.environ", {"PULUMI_API_URL": "https://api.example.com"})
+    @patch("publish_to_registry.publish_with_retry", return_value=True)
+    def test_plan_in_publishes_the_planned_specs(self, mock_publish):
+        write_plan(self.plan_path, ["pulumi/pulumi/aws@7.1.0"], [])
+
+        with patch("sys.argv", ["publish_to_registry.py", "--plan-in", str(self.plan_path)]):
+            self.assertEqual(main(), 0)
+
+        self.assertEqual(mock_publish.call_args[0][0], ["pulumi/pulumi/aws@7.1.0"])
+
+    @patch.dict("os.environ", {"PULUMI_API_URL": "https://api.example.com"})
+    @patch("publish_to_registry.publish_with_retry", return_value=True)
+    def test_plan_in_fails_after_publishing_when_the_plan_has_errors(self, mock_publish):
+        write_plan(self.plan_path, ["pulumi/pulumi/aws@7.1.0"], ["bad.yaml has no version field"])
+
+        with patch("sys.argv", ["publish_to_registry.py", "--plan-in", str(self.plan_path)]):
+            self.assertEqual(main(), 1)
+
+        mock_publish.assert_called_once()
+
+    @patch.dict("os.environ", {"PULUMI_API_URL": "https://api.example.com"})
+    @patch("publish_to_registry.publish_with_retry")
+    def test_plan_in_refuses_a_malformed_plan(self, mock_publish):
+        self.plan_path.write_text(json.dumps({"specs": ["--dry-run"], "errors": []}))
+
+        with patch("sys.argv", ["publish_to_registry.py", "--plan-in", str(self.plan_path)]):
+            self.assertEqual(main(), 1)
+
+        mock_publish.assert_not_called()
 
 
 class TestBuildPackageSpec(unittest.TestCase):
@@ -467,6 +565,7 @@ class TestEveryPackageResolves(unittest.TestCase):
             if result.error:
                 errors.append(result.error)
             elif result.spec:
+                self.assertRegex(result.spec, f"^{SPEC_PATTERN.pattern}$")
                 resolved += 1
 
         self.assertEqual(errors, [])

@@ -8,8 +8,8 @@ set -o errexit -o pipefail
 #   - we'll use to produce proper 301s later.
 #   - pushes the content of the website into the new S3 bucket.
 #   - tests the built website, first for broken links, then with Cypress to ensure pages
-#   - render and behave properly (skipped when SKIP_BROWSER_TESTS=true; PR previews run
-#   - Cypress in pull-request.yml's preview-test job instead).
+#   - render and behave properly (skipped when SKIP_BROWSER_TESTS=true; those workflows run
+#   - Cypress in a job of their own).
 #   - emits a metadata file containing information about the commit and bucket, which
 #   - Pulumi will use to process its update.
 #   - writes a record to AWS Parameter Store relating the generated bucket to the commit
@@ -127,10 +127,10 @@ else
     log "Skipping LLM docs compression smoke test: $llm_docs_dir/registry/packages/random/api-docs/llm-docs.json not found."
 fi
 
-# Smoke test the deployed website. The PR preview runs these in a later job without
-# credentials, so it sets SKIP_BROWSER_TESTS.
+# Smoke test the deployed website. Every deploy (production, testing, PR and /preview) runs these
+# tests in a job of their own, so they set SKIP_BROWSER_TESTS.
 if [[ "${SKIP_BROWSER_TESTS:-}" == "true" ]]; then
-    log "Skipping browser tests here; a later job runs them."
+    log "Skipping browser tests; the workflow runs them in a separate job."
 else
     log "Running browser tests on $s3_website_url..."
     ./scripts/run-browser-tests.sh "$s3_website_url" "site.cy.js,structured-data.cy.js"

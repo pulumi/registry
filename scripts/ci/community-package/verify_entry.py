@@ -215,6 +215,15 @@ def _identity_change_needs_approvals(name: str, changes: list[str], approvals: i
             "re-run this check.")
 
 
+NEW_PACKAGE_APPROVALS = 1
+
+
+def _automated_new_package(name: str, approvals: int) -> str:
+    return (f"This automated update adds `{name}`, which isn't in the registry yet. A new package needs "
+            f"{NEW_PACKAGE_APPROVALS} approval of the latest commit from a person with write access, and it has "
+            f"{approvals}. After the approval, re-run this check.")
+
+
 def verify_package_yaml(yaml_path: Path, repo_root: Path, before: dict[str, Any] | None = None,
                         automated: bool = False, approvals: int = 0) -> Manifest:
     name = yaml_path.stem
@@ -235,6 +244,8 @@ def verify_package_yaml(yaml_path: Path, repo_root: Path, before: dict[str, Any]
     if changes and approvals < IDENTITY_CHANGE_APPROVALS:
         return _unverifiable_package(name, str(yaml_path),
                                      _identity_change_needs_approvals(name, changes, approvals))
+    if not before and automated and approvals < NEW_PACKAGE_APPROVALS:
+        return _unverifiable_package(name, str(yaml_path), _automated_new_package(name, approvals))
     if data.get("deprecated"):
         return _delisted(name, str(yaml_path), version)
 

@@ -216,7 +216,7 @@ jobs:
         with:
           pattern: "community-packages/package-list.json"
 
-      # Restore only: cache-mode: read above keeps this run from saving.
+      # cache-mode: read above also stops setup-node and setup-go from saving their caches.
       - name: Restore provider schemas and generated docs
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

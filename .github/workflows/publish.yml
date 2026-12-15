@@ -45,7 +45,7 @@ jobs:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          persist-credentials: false
           # Full history needed for registry-mirror-discover to find package versions
           fetch-depth: 0
 
@@ -56,8 +56,12 @@ jobs:
           go-version-file: tools/resourcedocsgen/go.mod
           cache: false
 
-      - name: Configure git for private Go modules
-        run: git config --global url."https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools".insteadOf "https://github.com/pulumi/registry-mirror-tools"
+      - name: Build registry-mirror tools
+        run: ./scripts/ci/install-mirror-tools.sh registry-mirror-discover registry-mirror-publish
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/pulumi/registry-mirror-tools
 
       - name: Install Pulumi CLI for the legacy fallback
         uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7

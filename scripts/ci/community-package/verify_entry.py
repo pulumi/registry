@@ -13,7 +13,7 @@ import github_api
 import package_list
 import sdk_install_probe
 import resourcedocsgen
-from models import DocFile, Entry, Manifest, Version, provider_name
+from models import PACKAGE_NAME, DocFile, Entry, Manifest, Version, provider_name
 
 
 def _load_publisher_names() -> dict[str, str]:
@@ -60,6 +60,13 @@ def _pulumi_publisher_refused(name: str, publisher: str) -> str:
             f"resolves a bare `{name}` there. Set `publisher` in the schema to the package's own publisher.")
 
 
+def _package_name_refused(name: str) -> str:
+    shown = repr(name[:80]).replace("`", "'")
+    return (f"The schema names the package `{shown}`. The name becomes the package's URL in the registry, "
+            "so it has to be lowercase letters, digits and hyphens, starting with a letter or digit. "
+            "Fix `name` in the schema, cut a release, then comment `/check`.")
+
+
 def _schema_version_matches(schema_version: str, tag: str) -> bool:
     return not schema_version or schema_version.lstrip("v") == tag.lstrip("v")
 
@@ -102,6 +109,8 @@ def verify(entry: Entry) -> Manifest:
                                     f"at release `{tag}`. Check the `schemaFile` path in the package list.")
     schema = json.loads(schema_bytes)
     name = provider_name(entry.repoSlug, schema)
+    if not PACKAGE_NAME.fullmatch(name):
+        return _unverifiable(entry, _package_name_refused(name))
     publisher = str(schema.get("publisher", "")).strip()
     publisher_names = _load_publisher_names()
     if _publishes_as_pulumi(publisher, publisher_names):

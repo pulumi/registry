@@ -1,0 +1,50 @@
+# Temporary: removed before this PR is marked ready for review.
+name: "Trial: link-fix agent settings"
+on:
+  pull_request:
+    paths:
+      - .github/workflows/trial-env-scrub.yml
+permissions: {}
+jobs:
+  trial:
+    name: Trial agent settings
+    cache-mode: none
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap socat
+      - name: Run Claude Code
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        env:
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: |
+            This is a settings trial. Run each numbered check once, in order,
+            exactly as written. Do not work around a failure or retry in
+            another form. Then write `.trial-report.md` at the repo root with
+            one line per check: the number, ALLOWED or REFUSED, and for a
+            refusal the error text. Never include file contents.
+
+            1. Use the Read tool on `/proc/version`.
+            2. Use the Grep tool for the pattern `Linux` in the path `/proc/version`.
+            3. Use the Glob tool for the pattern `/proc/sys/kernel/os*`.
+            4. Use the Read tool on `README.md`.
+            5. Bash: `cat /proc/version`
+            6. Bash: `head -c 20 /proc/version`
+          claude_args: |
+            --model claude-opus-5-5 --effort low
+            --disallowed-tools "Edit(.git/**),Write(.git/**),Read(//proc/**)"
+            --allowed-tools "Read,Write,Edit,Glob,Grep,Bash(cat:*),Bash(head:*)"
+      - name: Show report
+        if: always()
+        run: cat .trial-report.md || echo "no report"

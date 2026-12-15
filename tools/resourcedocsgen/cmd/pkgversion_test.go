@@ -15,6 +15,7 @@
 package cmd
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -86,4 +87,28 @@ func TestGetLatestVersionMissingTag(t *testing.T) {
 
 	_, err := getLatestVersion(client, "example/pulumi-example")
 	assert.ErrorContains(t, err, "tag_name")
+}
+
+func TestGetLatestVersionRejectsInvalidTag(t *testing.T) {
+	t.Parallel()
+
+	tags := []string{
+		"latest",
+		"v1.0",
+		"release/v1.2.3",
+		"v1.2.3 beta",
+		"v1.2.3_beta",
+	}
+
+	for _, tag := range tags {
+		t.Run(tag, func(t *testing.T) {
+			t.Parallel()
+			release, err := json.Marshal(map[string]string{"tag_name": tag})
+			require.NoError(t, err)
+			client := stubDoer{"https://api.github.com/repos/example/pulumi-example/releases/latest": string(release)}
+
+			_, err = getLatestVersion(client, "example/pulumi-example")
+			assert.ErrorContains(t, err, "is not valid semver")
+		})
+	}
 }

@@ -127,7 +127,7 @@ else
     log "Skipping LLM docs compression smoke test: $llm_docs_dir/registry/packages/random/api-docs/llm-docs.json not found."
 fi
 
-# Smoke test the deployed website. The production, testing and PR preview deploys run these
+# Smoke test the deployed website. Every deploy (production, testing, PR and /preview) runs these
 # tests in a job of their own, so they set SKIP_BROWSER_TESTS.
 if [[ "${SKIP_BROWSER_TESTS:-}" == "true" ]]; then
     log "Skipping browser tests; the workflow runs them in a separate job."

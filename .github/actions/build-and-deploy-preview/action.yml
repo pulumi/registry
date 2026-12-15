@@ -1,7 +1,7 @@
 name: Build and deploy registry preview
 description: >-
-  Build the registry site and deploy a preview to S3. Shared by the pull_request preview job
-  and the community-package /preview command. Pass `pr` to first materialize that PR's
+  Build the registry site and deploy a preview to S3 in one job, for the community-package
+  /preview command. pull-request.yml builds and deploys in separate jobs instead. Pass `pr` to first materialize that PR's
   community-package entry (used for fork PRs, whose own pull_request build gets no secrets).
 
 inputs:
@@ -125,7 +125,9 @@ runs:
 
     - name: Build and deploy preview
       shell: bash
-      run: make ci-pull-request
+      run: |
+        make ci-pull-request-build
+        make ci-pull-request
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
         PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}

@@ -121,8 +121,14 @@ api-docs/%: .make/content/registry/packages/$$*/api-docs ;
 serve:
 	${HUGO_SERVE}
 
+# pull-request.yml runs the build in a job with no credentials, then ci-pull-request with
+# them on the public/ the build produced.
+.PHONY: ci-pull-request-build
+ci-pull-request-build: ensure
+	./scripts/ci/pull-request-build.sh
+
 .PHONY: ci-pull-request
-ci-pull-request: ensure
+ci-pull-request:
 	./scripts/ci/pull-request.sh
 
 .PHONY: ci-pull-request-closed

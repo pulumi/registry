@@ -3,11 +3,11 @@
 # Unpacks the site archive that the preview-build job hands to preview-deploy, after checking
 # that it holds only regular files and directories under public/ and llm-docs-out/.
 #
-# Usage: ./scripts/ci/unpack-site.sh <site.tar.zst> [<destination directory>]
+# Usage: ./scripts/ci/unpack-preview-site.sh <site.tar.zst> [<destination directory>]
 
 set -o errexit -o nounset -o pipefail
 
-archive=${1:?usage: unpack-site.sh <site.tar.zst> [<destination directory>]}
+archive=${1:?usage: unpack-preview-site.sh <site.tar.zst> [<destination directory>]}
 dest=${2:-.}
 
 fail() {

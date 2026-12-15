@@ -201,7 +201,7 @@ jobs:
       - name: Test publish-agent-branch
         run: make test-publish-agent-branch
       - name: Test site archive check
-        run: make test-unpack-site
+        run: make test-unpack-preview-site
       - name: Test consent scripts
         run: |
           yarn --cwd themes/default/theme install --frozen-lockfile --network-timeout 300000
@@ -560,7 +560,7 @@ jobs:
           ARCHIVE: ${{ runner.temp }}/site-artifact/site.tar.zst
         run: |
           [[ "$PREVIEW_PR" =~ ^[0-9]+$ && "$PREVIEW_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected PR number or head SHA from the build job" >&2; exit 1; }
-          ./scripts/ci/unpack-site.sh "$ARCHIVE"
+          ./scripts/ci/unpack-preview-site.sh "$ARCHIVE"
           rm -rf "$(dirname "$ARCHIVE")"
 
       - name: Deploy the preview

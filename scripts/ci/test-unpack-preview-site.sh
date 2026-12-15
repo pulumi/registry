@@ -1,14 +1,14 @@
 #!/bin/bash
 
-# Tests for scripts/ci/unpack-site.sh: archives the preview-deploy job must accept, and ones it
+# Tests for scripts/ci/unpack-preview-site.sh: archives the preview-deploy job must accept, and ones it
 # must refuse without writing anything. Needs tar and zstd; no network.
 #
-# Run directly (./scripts/ci/test-unpack-site.sh) or via `make test-unpack-site`.
+# Run directly (./scripts/ci/test-unpack-preview-site.sh) or via `make test-unpack-preview-site`.
 
 set -o errexit -o pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-unpack="$repo/scripts/ci/unpack-site.sh"
+unpack="$repo/scripts/ci/unpack-preview-site.sh"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -94,4 +94,4 @@ if [ "$failures" -gt 0 ]; then
     echo "$failures test(s) failed" >&2
     exit 1
 fi
-echo "All unpack-site tests passed."
+echo "All unpack-preview-site tests passed."

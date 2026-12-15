@@ -37,7 +37,7 @@ lint-resourcedocsgen:
 	cd tools/resourcedocsgen/ && golangci-lint run --config ../../.golangci.yml
 
 .PHONY: test
-test: test-infra test-preview-comment test-publish-agent-branch test-unpack-site test-theme
+test: test-infra test-preview-comment test-publish-agent-branch test-unpack-preview-site test-theme
 	cd ./tools/resourcedocsgen && go test ./...
 
 .PHONY: test-infra
@@ -57,9 +57,9 @@ test-preview-comment:
 	./scripts/ci/test-preview-comment.sh
 
 # Covers the archive checks the PR preview deploy job runs before it unpacks the built site.
-.PHONY: test-unpack-site
-test-unpack-site:
-	./scripts/ci/test-unpack-site.sh
+.PHONY: test-unpack-preview-site
+test-unpack-preview-site:
+	./scripts/ci/test-unpack-preview-site.sh
 
 # Covers the checks the check-links workflow applies before pushing the agent's branch.
 .PHONY: test-publish-agent-branch

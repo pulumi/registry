@@ -549,7 +549,7 @@ PR opened / committed
         │       └── yarn install → make lint-markdown
         │
         ├── lint-scripts
-        │       └── yarn install → yarn run lint → make test-preview-comment → make test-publish-agent-branch → make test-unpack-site → theme yarn install → make test-theme
+        │       └── yarn install → yarn run lint → make test-preview-comment → make test-publish-agent-branch → make test-unpack-preview-site → theme yarn install → make test-theme
         │
         ├── lint-dark-logos
         │       └── make lint-dark-logos
@@ -585,7 +585,7 @@ PR opened / committed
         ├── preview-deploy  (testing environment; runs no dependency code)
         │       ├── Configure AWS credentials → assume testing account role
         │       ├── Install s5cmd v2.3.0
-        │       ├── Download the archive outside the checkout; scripts/ci/unpack-site.sh refuses links, special files and paths outside public/ and llm-docs-out/
+        │       ├── Download the archive outside the checkout; scripts/ci/unpack-preview-site.sh refuses links, special files and paths outside public/ and llm-docs-out/
         │       └── scripts/ci/pull-request.sh → scripts/ci/sync.sh preview (SKIP_BROWSER_TESTS=true)
         │               ├── Create / reuse S3 bucket
         │               ├── s5cmd sync public/ → bucket
@@ -974,12 +974,12 @@ There are two publishers, a primary and a fallback.
 
 ```bash
 make test
-# Runs: make test-infra test-preview-comment test-publish-agent-branch test-unpack-site test-theme, then cd tools/resourcedocsgen && go test ./...
+# Runs: make test-infra test-preview-comment test-publish-agent-branch test-unpack-preview-site test-theme, then cd tools/resourcedocsgen && go test ./...
 ```
 
 `test-theme` runs the theme's TypeScript unit tests (the OneTrust consent bridge, consent-gated YouTube embeds, and the Algolia insights gate). It needs both the root `yarn install` (for `jsdom`) and the theme `yarn install` (for `tsc`), so run `make ensure` before `make test`.
 
-The Go tests also run in CI via `check-go.yml` for `tools/resourcedocsgen/`; `test-preview-comment`, `test-publish-agent-branch`, `test-unpack-site` and `test-theme` run in the `lint-scripts` PR job.
+The Go tests also run in CI via `check-go.yml` for `tools/resourcedocsgen/`; `test-preview-comment`, `test-publish-agent-branch`, `test-unpack-preview-site` and `test-theme` run in the `lint-scripts` PR job.
 
 ### 8.2 Go Linting
 

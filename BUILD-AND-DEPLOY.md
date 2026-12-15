@@ -631,9 +631,9 @@ PR opened / committed
 |---|---|---|---|
 | `prepare` | `ubuntu-latest` | ESC (bot token) | Records the `master` commit every later job checks out, builds `registry-mirror-discover` with the `build-mirror-tools` action, and passes the environment's Algolia and `DEPLOYMENT_ENVIRONMENT` variables to `build` as outputs |
 | `build` | `pulumi-service-ubuntu-24.04-16core` | none | `make ci-build-site`, then packs `public/`, `llm-docs-out/`, and `search-index.json` into the `site` artifact |
-| `upload` | `pulumi-service-ubuntu-24.04-16core` | AWS role | Unpacks the `site` artifact and syncs it to a new origin bucket |
+| `upload` | `pulumi-service-ubuntu-24.04-16core` | AWS role | Unpacks the `site` artifact, syncs it to a new origin bucket, and applies the S3 redirects there |
 | `smoke-test` | `ubuntu-latest` | none | Runs the Cypress smoke tests against the new bucket's website URL |
-| `release` | `ubuntu-latest` | ESC, AWS role | Writes `origin-bucket-metadata.json` from the `upload` job's output, then `pulumi up` to point CloudFront at the new bucket, CDN invalidation, S3 redirects. When `prepare` comes from an earlier attempt ("Re-run failed jobs" doesn't run it again), it first fails if `master` has moved past the commit `prepare` recorded, so re-run all jobs to deploy the tip |
+| `release` | `ubuntu-latest` | ESC, AWS role | Writes `origin-bucket-metadata.json` from the `upload` job's output, then `pulumi up` to point CloudFront at the new bucket and CDN invalidation. When `prepare` comes from an earlier attempt ("Re-run failed jobs" doesn't run it again), it first fails if `master` has moved past the commit `prepare` recorded, so re-run all jobs to deploy the tip |
 
 **Flow**:
 
@@ -673,8 +673,10 @@ Push to master
         │       │       │       ├── gzip -9 llm-docs-out/ (parallel pre-compress)
         │       │       │       ├── s5cmd sync llm-docs-out/ → bucket (Content-Encoding: gzip)
         │       │       │       └── Write origin-bucket-metadata.json
-        │       │       └── scripts/ci/upload-search-index.sh
-        │       │               └── Upload search-index.json to S3
+        │       │       ├── scripts/ci/upload-search-index.sh
+        │       │       │       └── Upload search-index.json to S3
+        │       │       └── scripts/ci/make-s3-redirects.sh
+        │       │               └── Apply 301 redirects from scripts/redirects/
         │       └── Archive origin-bucket-metadata.json as artifact
         │
         ├── smoke-test job
@@ -693,10 +695,8 @@ Push to master
                         ├── scripts/ci/run-pulumi.sh update
                         │       └── pulumi -C infrastructure update --yes
                         │           (reads origin-bucket-metadata.json, updates CloudFront)
-                        ├── scripts/ci/invalidate-docs-cdn.sh
-                        │       └── Invalidate /registry/* on the www.pulumi.com CloudFront distribution
-                        └── scripts/ci/make-s3-redirects.sh
-                                └── Apply 301 redirects from scripts/redirects/
+                        └── scripts/ci/invalidate-docs-cdn.sh
+                                └── Invalidate /registry/* on the www.pulumi.com CloudFront distribution
 ```
 
 The infrastructure program's dependencies are installed with `--ignore-scripts`, so the Pulumi CLI downloads the AWS provider plugin when `pulumi up` runs.
@@ -936,7 +936,7 @@ The whole block is reporting, not deployment: it is invoked as `post_preview_com
 
 **Source files**: `scripts/redirects/` — pipe-delimited text files with `key | location` entries.
 
-**Applied by**: `scripts/ci/make-s3-redirects.sh` as part of every production push (`scripts/ci/release.sh`).
+**Applied by**: `scripts/ci/make-s3-redirects.sh` as part of every production push (`scripts/ci/upload.sh`), to the new bucket before the site is pointed at it.
 
 **Mechanism**: For each redirect entry, creates an S3 object key with a `WebsiteRedirectLocation` header, causing S3 to return a proper 301 HTTP redirect rather than an HTML meta-refresh. This improves SEO and supports URL anchors.
 

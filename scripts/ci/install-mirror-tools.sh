@@ -14,8 +14,13 @@ if [[ -z "$COMMIT" ]]; then
     exit 1
 fi
 
+# Keep these modules out of the Go caches the job saves for other builds.
+GO_TMP="$(mktemp -d)"
+trap 'rm -rf "$GO_TMP"' EXIT
+
 for tool in "$@"; do
     echo "Building ${tool}@${COMMIT}..."
     GOBIN="$REPO_ROOT/bin" GOPRIVATE=github.com/pulumi/registry-mirror-tools \
+        GOMODCACHE="$GO_TMP/mod" GOCACHE="$GO_TMP/build" GOFLAGS=-modcacherw \
         go install "github.com/pulumi/registry-mirror-tools/cmd/${tool}@${COMMIT}"
 done

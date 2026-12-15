@@ -17,7 +17,7 @@ from models import InstallResult
 from plugin_archive import Outcome
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9._@/-]+$")
-NPM_NAME = re.compile(r"(?=.{1,214}\Z)(?:@[A-Za-z0-9-][A-Za-z0-9._-]*/)?[A-Za-z0-9-][A-Za-z0-9._-]*")
+NPM_NAME = re.compile(r"(?!-)(?=.{1,214}\Z)(?:@[A-Za-z0-9-][A-Za-z0-9._-]*/)?[A-Za-z0-9-][A-Za-z0-9._-]*")
 PYPI_NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?")
 SAFE_VERSION = re.compile(r"^[A-Za-z0-9._+-]+$")
 SAFE_URL = re.compile(r"^(https|github|gitlab)://[A-Za-z0-9._~:/?#@!$&()*+,;={}-]+$")
@@ -199,7 +199,7 @@ def probe_installs(name: str, tag: str, schema: dict[str, Any]) -> list[InstallR
 
     npm_package = languages.get("nodejs", {}).get("packageName")
     probe("nodejs", "the nodejs packageName", npm_package, NPM_NAME,
-          "an npm package name: up to 214 letters, digits, and . _ -, not starting with . or _, "
+          "an npm package name: up to 214 letters, digits, and . _ -, not starting with . _ or -, "
           "with an optional scope in front",
           lambda: _npm_lookup(npm_package, version),
           f"look up {npm_package}@{version} on npm")

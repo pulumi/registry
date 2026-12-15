@@ -112,13 +112,22 @@ class InstallProbeTests(unittest.TestCase):
 
     def test_other_names_are_refused_without_a_lookup(self) -> None:
         for language, name in (("nodejs", "a/b"), ("nodejs", "@a/b/c"), ("nodejs", "@a"), ("nodejs", "../x"),
-                               ("nodejs", ".x"), ("nodejs", "_x"), ("nodejs", "foo@1"), ("nodejs", "foo\n"),
+                               ("nodejs", ".x"), ("nodejs", "_x"), ("nodejs", "-"), ("nodejs", "-x"),
+                               ("nodejs", "foo@1"), ("nodejs", "foo\n"),
                                ("nodejs", "a" * 215), ("python", "@a/b"), ("python", "a/b"), ("python", "-x"),
                                ("python", "x_"), ("python", "x\n")):
             self.assertEqual(self._sdk(language, name).result, "rejected", name)
         nameless = sdk_install_probe.probe_installs("time", "v0.1.1", {"language": {"python": {}}})
         self.assertEqual(nameless[-1].result, "rejected")
         self.assertEqual(self.fetched, [])
+
+    def test_a_missing_sdk_fails_without_blocking(self) -> None:
+        missing = urllib.error.HTTPError("https://example.com", 404, "", email.message.Message(), None)
+        self.addCleanup(missing.close)
+        with patch.object(sdk_install_probe, "_fetch", side_effect=missing):
+            for language in ("nodejs", "python"):
+                sdk = self._sdk(language, "pulumi-time")
+                self.assertEqual((sdk.result, sdk.blocking), ("fail", False), language)
 
     def test_an_sdk_the_registry_cannot_confirm_warns_without_blocking(self) -> None:
         def timed_out(url: str) -> bytes:
@@ -292,6 +301,13 @@ class RegistryLookupTests(unittest.TestCase):
                 outcome, error = self._look_up(registry, answer)
                 self.assertEqual(outcome, "unverified", reason)
                 self.assertIn(reason, error)
+
+    def test_an_incomplete_pypi_response_is_unverified(self) -> None:
+        answers: list[dict[str, Any]] = [{"info": {"version": "1.0.0"}}, {"info": {}, "urls": [{}]}, {"urls": [{}]}]
+        for answer in answers:
+            outcome, error = self._look_up("PyPI", answer)
+            self.assertEqual(outcome, "unverified", answer)
+            self.assertIn("without a version and a file list", error)
 
     def test_json_nested_too_deeply_is_unverified(self) -> None:
         with patch("sdk_install_probe.json.loads", side_effect=RecursionError):

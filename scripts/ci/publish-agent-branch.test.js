@@ -344,19 +344,33 @@ test("commits as pulumi-bot, whatever identity the agent used", () => {
     );
 });
 
+// Stages a path given as raw bytes through the index, since a path with
+// invalid UTF-8 can't be created as a file on every filesystem (APFS refuses it).
+function addRawPath(dir, pathBytes) {
+    const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], {
+        cwd: dir,
+        input: "x\n",
+        env: ENV,
+    })
+        .toString()
+        .trim();
+    execFileSync("git", ["update-index", "-z", "--index-info"], {
+        cwd: dir,
+        input: Buffer.concat([
+            Buffer.from(`100644 blob ${blob}\t`),
+            pathBytes,
+            Buffer.from([0]),
+        ]),
+        env: ENV,
+    });
+}
+
 test("refuses a path with an invalid UTF-8 byte under a UTF-8 locale", () => {
     const env = setup();
     git(env.agent, "checkout", "-q", "-b", "fix/x");
     write(env.agent, "content/a.md", "b\n");
-    fs.writeFileSync(
-        Buffer.concat([
-            Buffer.from(path.join(env.agent, ".github/workflows/")),
-            Buffer.from([0xff]),
-            Buffer.from(".yml"),
-        ]),
-        "on: push\n",
-    );
     git(env.agent, "add", "-A");
+    addRawPath(env.agent, Buffer.from(".github/workflows/\xff.yml", "latin1"));
     git(env.agent, "commit", "-q", "-m", "change");
     const r = publish(
         env,
@@ -369,6 +383,28 @@ test("refuses a path with an invalid UTF-8 byte under a UTF-8 locale", () => {
     );
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /outside the allowlist/);
+    assertNotPushed(env);
+});
+
+test("refuses an invalid UTF-8 path under a denied directory", () => {
+    const env = setup();
+    git(env.agent, "checkout", "-q", "-b", "fix/x");
+    addRawPath(
+        env.agent,
+        Buffer.from("static/programs/\xff/index.ts", "latin1"),
+    );
+    git(env.agent, "commit", "-q", "-m", "change");
+    const r = publish(
+        env,
+        bundle(env, "fix/x"),
+        "fix/x",
+        env.base,
+        ALLOW,
+        DENY,
+        { ...ENV, LC_ALL: "C.UTF-8", LANG: "C.UTF-8" },
+    );
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /denied paths/);
     assertNotPushed(env);
 });
 

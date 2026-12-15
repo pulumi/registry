@@ -74,7 +74,7 @@ fi
 # With -z, each --raw record is ":<old mode> <new mode> ..." then NUL then the
 # path. 120000 is a symlink, 160000 a submodule.
 git diff -z --no-renames --raw "$BASE" "$TIP" | tr '\0' '\n' | awk '/^:/ {print $2}' > "$WORK/modes"
-if grep -qE '^(120000|160000)$' "$WORK/modes"; then
+if grep -aqE '^(120000|160000)$' "$WORK/modes"; then
     fail "branch adds a symlink or submodule"
 fi
 

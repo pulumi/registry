@@ -369,7 +369,6 @@ const ACCEPTED = [
     "themes/default/static/images/registry/pic.webp",
     "themes/default/static/images/infographics@2x.jpg",
     "scripts/redirects/aws-v6-redirects.txt",
-    "scripts/link-checker/check-links.js",
 ];
 
 const REFUSED = [
@@ -378,6 +377,7 @@ const REFUSED = [
     "scripts/redirects/helper.js",
     "scripts/redirects/sub/x.txt",
     "scripts/link-checker/eslint.config.js",
+    "scripts/link-checker/check-links.js",
     "themes/default/content/registry/_content.gotmpl",
     "themes/default/content/.prettierrc.md",
     "themes/default/content/registry/.hidden/page.md",

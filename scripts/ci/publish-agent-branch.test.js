@@ -99,6 +99,15 @@ function workflowPatterns() {
     return { allow: value("ALLOW"), deny: value("DENY") };
 }
 
+test("the workflow takes the base from the run's own commit", () => {
+    const yml = fs.readFileSync(
+        path.join(__dirname, "../../.github/workflows/check-links.yml"),
+        "utf8",
+    );
+    assert.match(yml, /^\s+BASE: \$\{\{ github\.sha \}\}$/m);
+    assert.doesNotMatch(yml, /needs\.fix\.outputs/);
+});
+
 function assertNotPushed(env, branch = "fix/x") {
     assert.throws(() =>
         git(env.origin, "rev-parse", "--verify", `refs/heads/${branch}`),

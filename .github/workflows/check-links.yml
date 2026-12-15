@@ -14,9 +14,8 @@ on:
 #            of its branch plus the PR body, report, and Slack summary.
 #   publish  deterministic; the only job holding PULUMI_BOT_TOKEN. Checks the
 #            bundle with this commit's scripts/ci/publish-agent-branch.sh,
-#            pushes as pulumi-bot
-#            so downstream workflows (pull-request.yml, the review, etc.) fire,
-#            opens the PR, and posts to Slack.
+#            pushes as pulumi-bot so downstream workflows (pull-request.yml,
+#            the review, etc.) fire, opens the PR, and posts to Slack.
 permissions: {}
 jobs:
   check:
@@ -149,7 +148,8 @@ jobs:
                positives), then skip any already covered by an open PR
                (deduplication -- see the skill).
             3. If nothing needs a change in this repo -- every confirmed-broken
-               link is already tracked, upstream-owned, or needs a human, or the
+               link is already tracked, upstream-owned, needs a human, or only
+               warrants a proposed checker exclusion, or the
                crawl was throttled and no external link needs a fix -- make no
                branch or commits: write the summary the skill describes to
                `.broken-links-pr.txt` and stop. Otherwise, for the actionable
@@ -169,8 +169,9 @@ jobs:
                they surface.
             7. Write the auditable PR description the skill describes to
                `.broken-links-pr.md` (every link -> strategy -> reasoning,
-               plus Verification, False positives, Upstream-owned pages, Needs
-               a human, and Already tracked sections).
+               plus Verification, False positives, Upstream-owned pages,
+               Proposed exclusions, Needs a human, and Already tracked
+               sections).
             8. Write the one-line Slack summary to `.broken-links-pr.txt`, with
                the literal placeholder `{PR_URL}` where the PR link goes.
 
@@ -183,7 +184,7 @@ jobs:
           # commands with it, and a denied prefix fails the whole command.
           claude_args: |
             --model claude-opus-5-5 --effort low
-            --disallowed-tools "Edit(.git/**),Write(.git/**)"
+            --disallowed-tools "Edit(.git/**),Write(.git/**),Read(//proc/**)"
             --allowed-tools "Read,Write,Edit,Glob,Grep,Agent,WebFetch,WebSearch,Bash(make lint-markdown:*),Bash(make ensure:*),Bash(yarn run lint:*),Bash(yarn run format:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr diff:*),Bash(gh issue list:*),Bash(gh search:*),Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git rev-parse:*),Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(ls:*),Bash(grep:*),Bash(find:*),Bash(rg:*),Bash(awk:*),Bash(sed:*),Bash(jq:*),Bash(yq:*),Bash(echo:*),Bash(printf:*),Bash(tee:*),Bash(date:*),Bash(test:*)"
       # The run's summary page is the detailed report the Slack post links to.
       # It holds the agent's per-link triage; the raw checker output is
@@ -285,7 +286,7 @@ jobs:
           # anything else fails the script's checks.
           BASE: ${{ github.sha }}
           DATE: ${{ needs.check.outputs.date }}
-          # Only data that no workflow runs: pull-request.yml lints and builds
+          # Only data, never code or config: pull-request.yml lints and builds
           # the branch with write credentials, and Prettier, ESLint and Hugo
           # all execute config or template files they find beside the content.
           ALLOW: '^themes/default/content/[A-Za-z0-9._@+/-]*\.(md|png|jpe?g|gif|webp)$|^themes/default/static/[A-Za-z0-9._@+/-]*\.(png|jpe?g|gif|webp)$|^scripts/redirects/[A-Za-z0-9_-]+\.txt$'

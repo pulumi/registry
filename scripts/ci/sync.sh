@@ -126,9 +126,14 @@ else
     log "Skipping LLM docs compression smoke test: $llm_docs_dir/registry/packages/random/api-docs/llm-docs.json not found."
 fi
 
-# Smoke test the deployed website.
-log "Running browser tests on $s3_website_url..."
-./scripts/run-browser-tests.sh "$s3_website_url" "site.cy.js,structured-data.cy.js"
+# Smoke test the deployed website. The production and testing deploys run these tests in a
+# job of their own, between the upload and the origin swap.
+if [[ "${SKIP_BROWSER_TESTS:-}" == "true" ]]; then
+    log "Skipping browser tests; the workflow runs them in a separate job."
+else
+    log "Running browser tests on $s3_website_url..."
+    ./scripts/run-browser-tests.sh "$s3_website_url" "site.cy.js,structured-data.cy.js"
+fi
 
 # At this point, we have a bucket that's suitable for deployment. As a result of this run,
 # we leave a file in the project root indicating the name of the bucket that was generated

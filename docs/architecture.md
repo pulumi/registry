@@ -199,7 +199,7 @@ flowchart LR
 The workflow runs these steps in order:
 
 1. [`scripts/ci/build.sh`](../scripts/ci/build.sh) generates API docs for every package with `resourcedocsgen docs registry`, restoring packages that haven't changed from cache, and then builds the site with Hugo. Each schema is read from the Registry API, falling back to the `schema_file_url` in the metadata file when the API doesn't have that version yet. That fallback is how a version merged moments ago gets built before it's published.
-1. [`scripts/ci/sync.sh`](../scripts/ci/sync.sh) uploads the built site and its LLM-friendly docs bundles to a new S3 bucket for this commit, runs browser smoke tests against it, and records the bucket in `origin-bucket-metadata.json`. The search index is uploaded to the same bucket.
+1. [`scripts/ci/sync.sh`](../scripts/ci/sync.sh) uploads the built site and its LLM-friendly docs bundles to a new S3 bucket for this commit, and records the bucket in `origin-bucket-metadata.json`. The search index is uploaded to the same bucket. A separate job then runs browser smoke tests against the bucket.
 1. `pulumi up` on the [`infrastructure/`](../infrastructure) program reads `origin-bucket-metadata.json` and points the CloudFront origin at the new bucket, so the live site switches to the new build in one step. The workflow then invalidates cached registry pages on the pulumi.com CDN and creates the S3 redirects.
 1. [`scripts/ci/publish_to_registry.py`](../scripts/ci/publish_to_registry.py) publishes each package whose metadata file changed in the push to the Registry API.
 

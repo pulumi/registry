@@ -14,19 +14,77 @@ on:
         type: boolean
         default: false
 permissions:
-  id-token: write # This is required for requesting the JWT
   contents: read
 jobs:
+  tools:
+    cache-mode: none
+    name: Build tools
+    # A dispatch can pick any branch; only run master's reviewed publish code with production credentials.
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build registry-mirror tools
+        uses: ./.github/actions/build-mirror-tools
+        with:
+          tools: registry-mirror-discover registry-mirror-publish
+
+  plan:
+    cache-mode: none
+    name: Plan
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history needed to diff against the commit before the push
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+
+      - name: Work out which packages to publish
+        run: |
+          read -ra specs <<< "$SPECS"
+          uv run --with pyyaml scripts/ci/publish_to_registry.py \
+            --plan-out "$RUNNER_TEMP/publish-plan.json" \
+            ${specs:+--specs "${specs[@]}"} ${BASE_SHA:+--base "$BASE_SHA"}
+        env:
+          SPECS: ${{ inputs.specs }}
+          # A push can carry several commits (e.g. a merge queue batch); diff all of them, not just HEAD~1.
+          BASE_SHA: ${{ github.event.before }}
+
+      - name: Upload the publish plan
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publish-plan
+          path: ${{ runner.temp }}/publish-plan.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
   publish:
     cache-mode: none
     name: Publish
-    # A dispatch can pick any branch; only run master's reviewed publish code with production credentials.
     if: github.ref == 'refs/heads/master'
-    env:
-      GOPATH: ${{ github.workspace }}/go
+    needs: [tools, plan]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Authenticate to Pulumi Cloud
         id: pulumi-auth
@@ -49,33 +107,31 @@ jobs:
           # Full history needed for registry-mirror-discover to find package versions
           fetch-depth: 0
 
-      - name: Install Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        id: setup-go
+      - name: Download registry-mirror tools
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          go-version-file: tools/resourcedocsgen/go.mod
-          cache: false
+          name: registry-mirror-tools
+          path: bin
 
-      - name: Build registry-mirror tools
-        run: ./scripts/ci/install-mirror-tools.sh registry-mirror-discover registry-mirror-publish
-        env:
-          GIT_CONFIG_COUNT: "1"
-          GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
-          GIT_CONFIG_VALUE_0: https://github.com/pulumi/registry-mirror-tools
+      - name: Download the publish plan
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: publish-plan
+          path: ${{ runner.temp }}
 
       - name: Install Pulumi CLI for the legacy fallback
         uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7
 
-      - name: Install uv for publish
+      - name: Install uv for the legacy fallback
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+
       - name: Publish to registry (primary)
         id: mirror-publish
         continue-on-error: true
-        run: uv run --with pyyaml scripts/ci/publish_to_registry.py ${DRY_RUN:+--dry-run} ${SPECS:+--specs $SPECS} ${BASE_SHA:+--base $BASE_SHA}
+        run: |
+          chmod +x bin/registry-mirror-*
+          python3 scripts/ci/publish_to_registry.py --plan-in "$RUNNER_TEMP/publish-plan.json" ${DRY_RUN:+--dry-run}
         env:
-          SPECS: ${{ inputs.specs }}
-          # A push can carry several commits (e.g. a merge queue batch); diff all of them, not just HEAD~1.
-          BASE_SHA: ${{ github.event.before }}
           DRY_RUN: ${{ inputs.dry-run && 'true' || '' }}
           PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
           PULUMI_API_URL: https://api.pulumi.com
@@ -108,11 +164,11 @@ jobs:
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png
 
   notify:
-    if: always() && (needs.publish.result == 'failure' || needs.publish.result == 'cancelled')
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     name: Send slack notification
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [publish]
+    needs: [tools, plan, publish]
     permissions:
       id-token: write
     steps:

@@ -55,6 +55,7 @@
         ".github/workflows/push.yml",
         ".github/workflows/publish*.yml",
         ".github/workflows/generate-package-metadata.yml",
+        ".github/actions/new-provider-version-pr/*",
         "infrastructure/*",
         "scripts/ci/*"
       ],

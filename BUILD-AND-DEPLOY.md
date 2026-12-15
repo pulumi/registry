@@ -68,7 +68,7 @@ This document describes the build, test, and deployment system for the `pulumi/r
 | Run provider API docs tests | `make test_provider_api_docs` |
 | Run browser tests | `make run-browser-tests` |
 | Check links | `make check_links` |
-| Full CI push (production) | `make ci_push` |
+| Full CI site build (production) | `make ci-build-site` |
 | Full CI pull request | `make ci-pull-request` |
 | Bucket cleanup | `make ci_bucket_cleanup` |
 | Clean build artifacts | `make clean` |
@@ -162,7 +162,7 @@ mise trust && mise install
 | Hugo 0.169 (extended) | Static site generation from templates and content |
 | resourcedocsgen | Generates provider API reference docs from Pulumi schemas |
 | Pulumi IaC | Manages AWS resources; reads metadata file to update CloudFront origin |
-| Algolia | Search index; production deploys build `search-index.json` with `scripts/search/main.js` and upload it to the origin bucket (`scripts/generate-search-index.sh`) for the search index update job to load |
+| Algolia | Search index; production deploys build `search-index.json` with `scripts/search/main.js` and upload it to the origin bucket (`scripts/generate-search-index.sh`, then `scripts/ci/upload-search-index.sh`) for the search index update job to load |
 | AWS S3 | Hosts built site content as a static website origin |
 | AWS CloudFront | CDN serving the site; origin pointed at S3 bucket by Pulumi IaC |
 | AWS SSM Parameter Store | Maps commit SHAs to their corresponding S3 origin buckets |
@@ -297,7 +297,7 @@ All targets are defined in the repository root `Makefile`.
 | `ci-pull-request` | `ensure` → `scripts/ci/pull-request.sh` |
 | `ci-pull-request-closed` | `scripts/ci/pull-request-closed.sh` |
 | `ci-scheduled` | `scripts/ci/scheduled.sh` |
-| `ci_push` | `ensure` → `scripts/ci/push.sh` |
+| `ci-build-site` | `ensure` → `scripts/ci/build-site.sh` |
 | `ci_bucket_cleanup` | `scripts/ci/bucket-cleanup.sh` |
 
 ### 4.2 Hugo Build
@@ -623,60 +623,96 @@ PR opened / committed
 
 **Concurrency**: `registry-production-deploy`, `cancel-in-progress: false`. One deploy runs at a time; while it runs, GitHub keeps only the newest pending run and cancels older pending ones. Each deploy builds the whole site from `master`, so the newest commit covers the skipped ones. Package publishing is in `publish.yml`, which is not in this group.
 
-**ESC environment**: `github-secrets/pulumi-registry` (OIDC via `id-token: write`)
+**ESC environment**: `github-secrets/pulumi-registry` (OIDC via `id-token: write`, granted only to the `prepare`, `upload`, `release`, and `notify` jobs)
+
+**Jobs**: the deploy is five jobs in a row, plus a `notify` job that posts to Slack when one of them fails. Only `upload` and `release` assume the AWS role, and neither installs site dependencies or runs the site build. `build` and `smoke-test` have no cloud credentials and are not in the `production` environment.
+
+| Job | Runner | Credentials | What it does |
+|---|---|---|---|
+| `prepare` | `ubuntu-latest` | ESC (bot token) | Records the `master` commit every later job checks out, builds `registry-mirror-discover` with the `build-mirror-tools` action, and passes the environment's Algolia and `DEPLOYMENT_ENVIRONMENT` variables to `build` as outputs |
+| `build` | `pulumi-service-ubuntu-24.04-16core` | none | `make ci-build-site`, then packs `public/`, `llm-docs-out/`, and `search-index.json` into the `site` artifact |
+| `upload` | `pulumi-service-ubuntu-24.04-16core` | AWS role | Unpacks the `site` artifact and syncs it to a new origin bucket |
+| `smoke-test` | `ubuntu-latest` | none | Runs the Cypress smoke tests against the new bucket's website URL |
+| `release` | `ubuntu-latest` | ESC, AWS role | Writes `origin-bucket-metadata.json` from the `upload` job's output, then `pulumi up` to point CloudFront at the new bucket, CDN invalidation, S3 redirects. When `prepare` comes from an earlier attempt ("Re-run failed jobs" doesn't run it again), it first fails if `master` has moved past the commit `prepare` recorded, so re-run all jobs to deploy the tip |
 
 **Flow**:
 
 ```
 Push to master
         │
-        └── build job
+        ├── prepare job
+        │       ├── Checkout master, record its commit SHA
+        │       └── .github/actions/build-mirror-tools
+        │               ├── Fetch ESC secrets (OIDC)
+        │               ├── scripts/ci/install-mirror-tools.sh registry-mirror-discover
+        │               └── Upload bin/registry-mirror-* as the registry-mirror-tools artifact
+        │
+        ├── build job
+        │       ├── Install Node 24, Go 1.26, Hugo 0.169
+        │       ├── Download the registry-mirror-tools artifact into bin/
+        │       ├── make ci-build-site
+        │       │       ├── scripts/ci/build.sh update
+        │       │       └── scripts/generate-search-index.sh
+        │       │               └── Write search-index.json
+        │       ├── Save the Yarn, Go and generated docs caches for PR previews
+        │       ├── scripts/ci/package-site.sh
+        │       └── Upload site.tar.zst as the site artifact
+        │
+        ├── upload job
+        │       ├── Download the site artifact
+        │       ├── scripts/ci/unpack-site.sh
+        │       │       └── Refuse an archive holding anything but public/, llm-docs-out/,
+        │       │           and search-index.json, or anything but files and directories
+        │       ├── Install s5cmd v2.3.0
+        │       ├── Configure AWS credentials
+        │       │       └── Assume arn:aws:iam::388588623842:role/ContinuousDelivery
+        │       ├── scripts/ci/upload.sh
+        │       │       ├── scripts/ci/sync.sh update (SKIP_BROWSER_TESTS=true)
+        │       │       │       ├── Create / reuse S3 bucket
+        │       │       │       ├── s5cmd sync public/ → bucket
+        │       │       │       ├── gzip -9 llm-docs-out/ (parallel pre-compress)
+        │       │       │       ├── s5cmd sync llm-docs-out/ → bucket (Content-Encoding: gzip)
+        │       │       │       └── Write origin-bucket-metadata.json
+        │       │       └── scripts/ci/upload-search-index.sh
+        │       │               └── Upload search-index.json to S3
+        │       └── Archive origin-bucket-metadata.json as artifact
+        │
+        ├── smoke-test job
+        │       ├── yarn install
+        │       └── scripts/run-browser-tests.sh <bucket website URL>
+        │
+        └── release job
                 ├── Fetch ESC secrets (OIDC)
-                ├── Install Node 24, Go 1.26, Hugo 0.169
-                ├── Checkout (no persisted credentials)
-                ├── Build registry-mirror tools (PULUMI_BOT_TOKEN, this step only)
-                ├── Configure AWS credentials
-                │       └── Assume arn:aws:iam::388588623842:role/ContinuousDelivery
-                ├── Install s5cmd v2.3.0
                 ├── Install Pulumi CLI
-                ├── make ci_push
-                │       ├── scripts/ci/login.sh
-                │       │       └── pulumi login && pulumi -C infrastructure stack select $PULUMI_STACK_NAME
-                │       ├── scripts/ci/build.sh update
-                │       ├── scripts/ci/sync.sh update
-                │       │       ├── Create / reuse S3 bucket
-                │       │       ├── s5cmd sync public/ → bucket
-                │       │       ├── gzip -9 llm-docs-out/ (parallel pre-compress)
-                │       │       ├── s5cmd sync llm-docs-out/ → bucket (Content-Encoding: gzip)
-                │       │       ├── Run browser tests (Cypress smoke test)
-                │       │       └── Write origin-bucket-metadata.json
-                │       ├── scripts/generate-search-index.sh
-                │       │       └── Upload search-index.json to S3
-                │       ├── scripts/ci/run-pulumi.sh update
-                │       │       └── pulumi -C infrastructure update --yes
-                │       │           (reads origin-bucket-metadata.json, updates CloudFront)
-                │       ├── scripts/ci/invalidate-docs-cdn.sh
-                │       │       └── Invalidate /registry/* on the www.pulumi.com CloudFront distribution
-                │       └── scripts/ci/make-s3-redirects.sh
-                │               └── Apply 301 redirects from scripts/redirects/
-                └── Archive origin-bucket-metadata.json as artifact
+                ├── yarn --cwd infrastructure install --frozen-lockfile --ignore-scripts
+                ├── Write origin-bucket-metadata.json from the upload job's output
+                ├── Configure AWS credentials
+                └── scripts/ci/release.sh
+                        ├── scripts/ci/login.sh
+                        │       └── pulumi login && pulumi -C infrastructure stack select $PULUMI_STACK_NAME
+                        ├── scripts/ci/run-pulumi.sh update
+                        │       └── pulumi -C infrastructure update --yes
+                        │           (reads origin-bucket-metadata.json, updates CloudFront)
+                        ├── scripts/ci/invalidate-docs-cdn.sh
+                        │       └── Invalidate /registry/* on the www.pulumi.com CloudFront distribution
+                        └── scripts/ci/make-s3-redirects.sh
+                                └── Apply 301 redirects from scripts/redirects/
 ```
 
-**Runner**: `pulumi-service-ubuntu-24.04-16core`
+The infrastructure program's dependencies are installed with `--ignore-scripts`, so the Pulumi CLI downloads the AWS provider plugin when `pulumi up` runs.
 
 **Key environment variables**:
 
-| Variable | Source |
-|---|---|
-| `PULUMI_ACCESS_TOKEN` | ESC output |
-| `GITHUB_TOKEN` | GitHub Actions default |
-| `ALGOLIA_APP_ID` | GitHub Actions variable |
-| `ALGOLIA_APP_SEARCH_KEY` | GitHub Actions variable |
-| `ALGOLIA_APP_ADMIN_KEY` | ESC output |
-| `PULUMI_STACK_NAME` | GitHub Actions variable |
-| `PULUMI_DOCS_STACK_NAME` | GitHub Actions variable |
-| `DEPLOYMENT_ENVIRONMENT` | GitHub Actions variable |
-| `NODE_OPTIONS` | Hardcoded: `--max_old_space_size=8192` |
+| Variable | Source | Job |
+|---|---|---|
+| `GITHUB_TOKEN` | GitHub Actions default (`contents: read`) | `build` |
+| `ALGOLIA_APP_ID` | GitHub Actions variable, through `prepare` | `build` |
+| `ALGOLIA_APP_SEARCH_KEY` | GitHub Actions variable, through `prepare` | `build` |
+| `DEPLOYMENT_ENVIRONMENT` | GitHub Actions variable | `build` (through `prepare`), `upload` |
+| `NODE_OPTIONS` | Hardcoded: `--max_old_space_size=8192` | `build` |
+| `PULUMI_ACCESS_TOKEN` | ESC output | `release` |
+| `PULUMI_STACK_NAME` | GitHub Actions variable | `release` |
+| `PULUMI_DOCS_STACK_NAME` | GitHub Actions variable | `release` |
 
 ### 5.3 Other Workflows
 
@@ -900,7 +936,7 @@ The whole block is reporting, not deployment: it is invoked as `post_preview_com
 
 **Source files**: `scripts/redirects/` — pipe-delimited text files with `key | location` entries.
 
-**Applied by**: `scripts/ci/make-s3-redirects.sh` as part of every production push (`make ci_push`).
+**Applied by**: `scripts/ci/make-s3-redirects.sh` as part of every production push (`scripts/ci/release.sh`).
 
 **Mechanism**: For each redirect entry, creates an S3 object key with a `WebsiteRedirectLocation` header, causing S3 to return a proper 301 HTTP redirect rather than an HTML meta-refresh. This improves SEO and supports URL anchors.
 
@@ -916,11 +952,11 @@ There are two publishers, a primary and a fallback.
 
 **Location**: `scripts/ci/publish_to_registry.py`
 
-**Runtime**: Python 3 (via `uv run --with pyyaml`)
+**Runtime**: Python 3 (via `uv run --with pyyaml`; the `--plan-in` step needs only the standard library)
 
 **Invoked**:
 
-- On every push to `master` (in `publish.yml`, `Publish to registry (primary)`). That workflow runs separately from `push.yml` and has no concurrency group, so every commit publishes its own package even when deploys are queued. `continue-on-error: true`, so its failure hands off to the fallback rather than failing the job.
+- On every push to `master` (in `publish.yml`). The `plan` job runs it with `--plan-out` to turn the push into a list of specs, with no credentials. The `publish` job then runs it with `--plan-in` (`Publish to registry (primary)`) to publish that list, using the `registry-mirror-discover` and `registry-mirror-publish` binaries the `tools` job built, after checking them against the checksums that job reported. If `tools` or `plan` fails, `publish` still runs, its primary step fails on the missing binaries or plan, and the fallback takes over. Binaries that don't match the checksums are deleted, which fails the primary step the same way. That workflow runs separately from `push.yml` and has no concurrency group, so every commit publishes its own package even when deploys are queued. `continue-on-error: true`, so its failure hands off to the fallback rather than failing the job.
 - On demand, by running `publish.yml` from the Actions tab with a space-separated `specs` input (e.g. `pulumi/pulumi/meraki@0.5.3 pulumi/pulumi/sdwan@0.9.5`) and optionally `dry-run`. Use this to backfill versions a failed run never published. The legacy fallback does not run for a manual dispatch, because it would republish every package rather than the requested specs.
 - In `--validate-all` mode on every PR (in `pull-request.yml`, `test-live-publish` job). That mode only turns every package YAML into a publish spec and reports the ones it cannot; it publishes nothing.
 
@@ -1053,7 +1089,7 @@ Node version in CI: 23.x. Go version: stable (latest).
 
 | Spec | Runs in | Against |
 |---|---|---|
-| `site.cy.js`, `structured-data.cy.js` | The smoke test in `scripts/ci/sync.sh`, after each preview and production S3 deploy | The deployed S3 website URL |
+| `site.cy.js`, `structured-data.cy.js` | The smoke test after each S3 upload: in `scripts/ci/sync.sh` for previews, in the `smoke-test` job for production and testing deploys | The deployed S3 website URL |
 | `test-provider-api-docs.cy.js` | The `test-provider-api-docs` PR job (`make test_provider_api_docs`, see 8.6) | A local Hugo server |
 | `opentofu-contract.cy.js` | `run-browser-tests.yml`, daily at 2:00 PM UTC | The live OpenTofu search API (the specs in `site.cy.js` stub it) |
 
@@ -1126,17 +1162,16 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 
 | Variable | Source | Used in | Purpose |
 |---|---|---|---|
-| `PULUMI_ACCESS_TOKEN` | ESC | build, preview, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
+| `PULUMI_ACCESS_TOKEN` | ESC | release, preview, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
 | `AWS_ACCESS_KEY_ID` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_SECRET_ACCESS_KEY` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_CI_ROLE_ARN` | ESC | preview | IAM role to assume in testing account |
 | `GITHUB_TOKEN` | GitHub Actions | build, preview, PR-closed cleanup, metadata | GitHub API access |
-| `PULUMI_BOT_TOKEN` | ESC | mirror-tools build step (push, test deploy, publish), publish step, metadata PRs | Private module access and PR creation |
+| `PULUMI_BOT_TOKEN` | ESC | registry-mirror tools build, publish, metadata PRs | Bot token for the private tools module and PR creation |
 | `ALGOLIA_APP_ID` | GitHub var | build, preview | Algolia application ID |
 | `ALGOLIA_APP_SEARCH_KEY` | GitHub var | build, preview | Algolia public search key |
-| `ALGOLIA_APP_ADMIN_KEY` | ESC | production build | Algolia admin key (index writes) |
-| `PULUMI_STACK_NAME` | GitHub var | build, scheduled bucket cleanup | Pulumi stack to select (e.g., `pulumi/registry/production`) |
-| `PULUMI_DOCS_STACK_NAME` | GitHub var | build | Pulumi docs stack reference |
+| `PULUMI_STACK_NAME` | GitHub var | release, scheduled bucket cleanup | Pulumi stack to select (e.g., `pulumi/registry/production`) |
+| `PULUMI_DOCS_STACK_NAME` | GitHub var | release | Pulumi docs stack reference |
 | `DEPLOYMENT_ENVIRONMENT` | GitHub var | build, scheduled bucket cleanup | e.g., `testing` or `production` |
 | `NODE_OPTIONS` | Hardcoded | build, browser tests | `--max_old_space_size=8192` |
 | `SLACK_ACCESS_TOKEN` | ESC | link check, cleanup | Slack Web API token for posting messages |

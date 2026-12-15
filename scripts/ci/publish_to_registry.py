@@ -8,21 +8,25 @@ Falls back to push-registry.py on failure.
 Usage:
     uv run --with pyyaml scripts/ci/publish_to_registry.py
     uv run --with pyyaml scripts/ci/publish_to_registry.py --dry-run
+
+publish.yml runs it in two steps, so the step that publishes needs only the standard library:
+    uv run --with pyyaml scripts/ci/publish_to_registry.py --plan-out plan.json
+    python3 scripts/ci/publish_to_registry.py --plan-in plan.json
 """
 
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-import yaml
-
 REGISTRY_MIRROR_TOOLS_COMMIT = "dda1dfd85d540fab45a0d19060e963564d0b36aa"
 PUBLISHER_NAMES_RELPATH = "tools/resourcedocsgen/pkg/publishers/publisher-names.json"
+SPEC_PATTERN = re.compile(r"[a-z0-9-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+@[A-Za-z0-9._+-]+")
 
 @dataclass
 class Config:
@@ -67,6 +71,8 @@ def load_publishers(repo_root: Path) -> dict[str, str]:
 
 def load_yaml_file(yaml_path: Path) -> dict | None:
     """Load and parse a YAML file, returning None on error."""
+    import yaml
+
     try:
         with open(yaml_path) as f:
             return yaml.safe_load(f)
@@ -245,6 +251,34 @@ def publish_with_retry(specs: list[str], config: Config) -> bool:
     return False
 
 
+def write_plan(path: Path, specs: list[str], errors: list[str]) -> None:
+    """Record the specs to publish, and the packages that could not be turned into one."""
+    with open(path, "w") as f:
+        json.dump({"specs": specs, "errors": errors}, f, indent=2)
+        f.write("\n")
+
+
+def read_plan(path: Path) -> tuple[list[str], list[str]]:
+    """Read a plan written by write_plan, refusing anything that is not a list of specs."""
+    with open(path) as f:
+        plan = json.load(f)
+
+    if not isinstance(plan, dict):
+        raise ValueError("the plan is not a JSON object")
+
+    specs = plan.get("specs")
+    errors = plan.get("errors")
+    for name, value in (("specs", specs), ("errors", errors)):
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            raise ValueError(f"the plan's {name} is not a list of strings")
+
+    for spec in specs:
+        if not SPEC_PATTERN.fullmatch(spec):
+            raise ValueError(f"{spec!r} is not a package spec")
+
+    return specs, errors
+
+
 def validate_all(repo_root: Path) -> int:
     package_dir = repo_root / "themes/default/data/registry/packages"
     yaml_files = sorted(str(p.relative_to(repo_root)) for p in package_dir.glob("*.yaml"))
@@ -292,6 +326,16 @@ def main() -> int:
         help="Commit to diff HEAD against when detecting changed packages (default: HEAD~1)",
     )
     parser.add_argument(
+        "--plan-out",
+        type=Path,
+        help="Write the specs to publish to this file and stop, without publishing",
+    )
+    parser.add_argument(
+        "--plan-in",
+        type=Path,
+        help="Publish the specs in a file written by --plan-out",
+    )
+    parser.add_argument(
         "--validate-all",
         action="store_true",
         help="Build a spec for every package YAML and report errors without publishing",
@@ -301,7 +345,7 @@ def main() -> int:
     if args.validate_all:
         return validate_all(args.repo_root.resolve())
 
-    if not os.environ.get("PULUMI_API_URL"):
+    if not args.plan_out and not os.environ.get("PULUMI_API_URL"):
         print("Error: PULUMI_API_URL environment variable is required")
         return 1
 
@@ -312,7 +356,14 @@ def main() -> int:
     )
 
     errors = []
-    if args.specs:
+    specs = []
+    if args.plan_in:
+        try:
+            specs, errors = read_plan(args.plan_in)
+        except (OSError, ValueError) as e:
+            print(f"Error reading {args.plan_in}: {e}")
+            return 1
+    elif args.specs:
         specs = args.specs
     else:
         if not commit_exists(config.repo_root, args.base):
@@ -324,11 +375,16 @@ def main() -> int:
             )
             return 1
         changed_files = get_changed_packages(config.repo_root, args.base)
-        if not changed_files:
+        if changed_files:
+            print(f"Changed package files: {changed_files}")
+            specs, errors = build_specs(changed_files, config.repo_root)
+        else:
             print("No package YAML files changed")
-            return 0
-        print(f"Changed package files: {changed_files}")
-        specs, errors = build_specs(changed_files, config.repo_root)
+
+    if args.plan_out:
+        write_plan(args.plan_out, specs, errors)
+        print(f"Wrote {len(specs)} spec(s) and {len(errors)} error(s) to {args.plan_out}")
+        return 0
 
     if errors:
         print("Errors building package specs:")

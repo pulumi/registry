@@ -99,6 +99,15 @@ function workflowPatterns() {
     return { allow: value("ALLOW"), deny: value("DENY") };
 }
 
+test("the workflow takes the base from the run's own commit", () => {
+    const yml = fs.readFileSync(
+        path.join(__dirname, "../../.github/workflows/check-links.yml"),
+        "utf8",
+    );
+    assert.match(yml, /^\s+BASE: \$\{\{ github\.sha \}\}$/m);
+    assert.doesNotMatch(yml, /needs\.fix\.outputs/);
+});
+
 function assertNotPushed(env, branch = "fix/x") {
     assert.throws(() =>
         git(env.origin, "rev-parse", "--verify", `refs/heads/${branch}`),
@@ -369,7 +378,6 @@ const ACCEPTED = [
     "themes/default/static/images/registry/pic.webp",
     "themes/default/static/images/infographics@2x.jpg",
     "scripts/redirects/aws-v6-redirects.txt",
-    "scripts/link-checker/check-links.js",
 ];
 
 const REFUSED = [
@@ -378,6 +386,7 @@ const REFUSED = [
     "scripts/redirects/helper.js",
     "scripts/redirects/sub/x.txt",
     "scripts/link-checker/eslint.config.js",
+    "scripts/link-checker/check-links.js",
     "themes/default/content/registry/_content.gotmpl",
     "themes/default/content/.prettierrc.md",
     "themes/default/content/registry/.hidden/page.md",

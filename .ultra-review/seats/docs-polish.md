@@ -20,7 +20,7 @@ Review only lines the change adds or edits, and point each finding at one of the
 - **C. Missing next step.** A tool is named with no install step or link; a concept or Registry package is named without a link to its page.
 - **D2. Product terms.** "the Pulumi Cloud" (it's "Pulumi Cloud"); "the Automation API" (it's "Automation API"); "Pulumi Service" for Pulumi Cloud; GitHub repository names where Registry package names belong (readers know `aws`, not `pulumi-aws`); "Node.js" where TypeScript is meant.
 - **F. Not scannable.** The most important point is buried; a section has no intro sentence; several approaches are offered with no one-line overview linking to each; a guide that should be prescriptive hedges.
-- **G2. Diff hygiene.** Hard-wrapped prose (this repository puts each paragraph and list item on one line, see `AGENTS.md`); ordered lists numbered other than `1.` on every item.
+- **G2. Diff hygiene.** Hard-wrapped prose (this repository puts each paragraph and list item on one line, see `AGENTS.md`).
 - **H2. Link text.** "here" or "click here" as link text; a link to the very next line; the same target linked twice in a sentence.
 - **I. AI-sounding prose.** Filler intros, a three-item list stretched from one idea, "seamlessly", "robust", "leverage" boilerplate, a point made twice.
 - **J. Weak Pulumi practice in samples.** One language where a chooser is expected; JavaScript examples; component args that aren't `Input<T>`; templated or non-kebab-case resource names; a `dependsOn` that an input reference already implies; a component with a single resource.

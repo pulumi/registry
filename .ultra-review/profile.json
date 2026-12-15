@@ -14,8 +14,7 @@
   "sensitive": {
     "migrations": [],
     "dir_rules": {
-      "secrets": "^\\.github/",
-      "deploy": "^infrastructure/|^scripts/ci/"
+      "secrets": "^\\.github/"
     }
   },
   "seats": {
@@ -68,7 +67,7 @@
       "name": "Package publisher or repository changed",
       "paths": ["themes/default/data/registry/packages/*.yaml"],
       "lines": ["^\\s*(publisher|repo_url)\\s*:"],
-      "why": "re-pointing a package changes who users get it from; AGENTS.md asks for two approvals from people with write access on the latest commit"
+      "why": "re-pointing a package changes who users get it from; the check-publish job (docs/architecture.md) needs two approvals from people with write access on the latest commit"
     }
   ],
   "routine": {

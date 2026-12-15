@@ -226,6 +226,18 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - name: Stop a re-run that would release an older commit
+        # "Re-run failed jobs" keeps the first attempt's prepare job, so its commit can be behind master.
+        if: github.run_attempt != '1'
+        run: |
+          tip="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/master | cut -f1)"
+          if [[ "$tip" != "$SHA" ]]; then
+            echo "::error::master is at ${tip:-unknown}, but this run built $SHA. Re-run all jobs to deploy the tip."
+            exit 1
+          fi
+        env:
+          SHA: ${{ needs.prepare.outputs.sha }}
+
       - name: Authenticate to Pulumi Cloud
         id: pulumi-auth
         uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2

@@ -7,8 +7,6 @@ description: >-
 inputs:
   github_token:
     required: true
-  pulumi_stack_name:
-    required: true
   algolia_app_id:
     required: true
   algolia_app_search_key:
@@ -130,8 +128,6 @@ runs:
         make ci-pull-request
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
-        PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
-        PULUMI_STACK_NAME: ${{ inputs.pulumi_stack_name }}
         NODE_OPTIONS: "--max_old_space_size=8192"
         ALGOLIA_APP_ID: ${{ inputs.algolia_app_id }}
         ALGOLIA_APP_SEARCH_KEY: ${{ inputs.algolia_app_search_key }}

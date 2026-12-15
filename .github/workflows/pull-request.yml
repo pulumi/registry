@@ -200,6 +200,8 @@ jobs:
         run: make test-preview-comment
       - name: Test publish-agent-branch
         run: make test-publish-agent-branch
+      - name: Test site archive check
+        run: make test-unpack-site
       - name: Test consent scripts
         run: |
           yarn --cwd themes/default/theme install --frozen-lockfile --network-timeout 300000
@@ -360,7 +362,7 @@ jobs:
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/pulumi/registry-mirror-tools
-          GOPRIVATE: github.com/pulumi
+          GOPRIVATE: github.com/pulumi/registry-mirror-tools
         run: GOBIN="$RUNNER_TEMP/bin" go install "github.com/pulumi/registry-mirror-tools/cmd/registry-mirror-discover@${COMMIT}"
 
       - name: Upload registry-mirror-discover
@@ -445,6 +447,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           head_sha="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)"
+          [[ "$PR" =~ ^[0-9]+$ && "$head_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected PR number or head SHA" >&2; exit 1; }
+          python3 scripts/ci/community-package/cli.py preview --pr "$PR"
           {
             echo "PREVIEW_PR=$PR"
             echo "PREVIEW_HEAD_SHA=$head_sha"
@@ -453,7 +457,6 @@ jobs:
             echo "pr=$PR"
             echo "head_sha=$head_sha"
           } >> "$GITHUB_OUTPUT"
-          python3 scripts/ci/community-package/cli.py preview --pr "$PR"
 
       - name: Validate JSON file syntax
         uses: limitusus/json-syntax-check@77d5756026b93886eaa3dc6ca1c4b17dd19dc703 # v2.0.2
@@ -556,22 +559,8 @@ jobs:
         env:
           ARCHIVE: ${{ runner.temp }}/site-artifact/site.tar.zst
         run: |
-          set -o pipefail
-          [ -f "$ARCHIVE" ] && [ ! -L "$ARCHIVE" ] || { echo "::error::site artifact is not a regular file" >&2; exit 1; }
-          zstd -dc "$ARCHIVE" | tar -tvf - > "$RUNNER_TEMP/site-entries.txt"
-          zstd -dc "$ARCHIVE" | tar -tf - > "$RUNNER_TEMP/site-paths.txt"
-          if grep -v '^[-d]' "$RUNNER_TEMP/site-entries.txt" > "$RUNNER_TEMP/site-bad.txt"; then
-            echo "::error::site artifact holds entries that aren't regular files or directories:" >&2
-            head -n 5 "$RUNNER_TEMP/site-bad.txt" >&2
-            exit 1
-          fi
-          if grep -vE '^(public|llm-docs-out)(/|$)' "$RUNNER_TEMP/site-paths.txt" > "$RUNNER_TEMP/site-bad.txt" ||
-             grep -E '(^|/)\.\.(/|$)' "$RUNNER_TEMP/site-paths.txt" >> "$RUNNER_TEMP/site-bad.txt"; then
-            echo "::error::site artifact holds paths outside public/ and llm-docs-out/:" >&2
-            head -n 5 "$RUNNER_TEMP/site-bad.txt" >&2
-            exit 1
-          fi
-          zstd -dc "$ARCHIVE" | tar --no-same-owner --no-same-permissions -xf -
+          [[ "$PREVIEW_PR" =~ ^[0-9]+$ && "$PREVIEW_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected PR number or head SHA from the build job" >&2; exit 1; }
+          ./scripts/ci/unpack-site.sh "$ARCHIVE"
           rm -rf "$(dirname "$ARCHIVE")"
 
       - name: Deploy the preview
@@ -582,7 +571,10 @@ jobs:
 
       - name: Read the preview URL
         id: metadata
-        run: echo "url=$(jq -r '.url' origin-bucket-metadata.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          url="$(jq -er '.url' origin-bucket-metadata.json)"
+          [[ "$url" == http* ]] || { echo "::error::no preview URL in origin-bucket-metadata.json" >&2; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
   preview-test:
     name: Test preview

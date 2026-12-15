@@ -458,7 +458,7 @@ CI builds use multiple cache layers to avoid redundant work. All caches are stor
 | Node/Yarn | `node-cache-Linux-x64-yarn-<yarn.lock hash>` | `~/.cache/yarn/v6` | Yarn package cache |
 | Go (resourcedocsgen) | `setup-go-...-<tools/resourcedocsgen/go.sum hash>` | `GOMODCACHE`, `GOCACHE` | Go module and build cache |
 | Docs + schemas | `docs-cache-<run_id>` (restore key: `docs-cache-`) | `.cache/schemas`, `.cache/versioned-docs`, `.cache/api-docs` | API docs output, versioned docs, provider schemas, LLM docs JSON |
-| registry-mirror-discover | `registry-mirror-discover-<commit hash>` | `bin/registry-mirror-discover` | Pre-built binary for versioned docs discovery |
+| registry-mirror-discover | `registry-mirror-discover-<commit hash>` | `bin/registry-mirror-discover` | Pre-built binary for versioned docs discovery (production and `/preview`; PR previews build it in `preview-mirror-tools` instead) |
 
 The docs cache uses `restore-keys: docs-cache-` so it falls back to the most recent previous run's cache when an exact match isn't found (the key includes `run_id`, so it's always unique).
 
@@ -549,7 +549,7 @@ PR opened / committed
         │       └── yarn install → make lint-markdown
         │
         ├── lint-scripts
-        │       └── yarn install → yarn run lint → make test-preview-comment → make test-publish-agent-branch → theme yarn install → make test-theme
+        │       └── yarn install → yarn run lint → make test-preview-comment → make test-publish-agent-branch → make test-unpack-site → theme yarn install → make test-theme
         │
         ├── lint-dark-logos
         │       └── make lint-dark-logos
@@ -585,7 +585,7 @@ PR opened / committed
         ├── preview-deploy  (testing environment; runs no dependency code)
         │       ├── Configure AWS credentials → assume testing account role
         │       ├── Install s5cmd v2.3.0
-        │       ├── Download the archive outside the checkout; refuse links, special files and paths outside public/ and llm-docs-out/
+        │       ├── Download the archive outside the checkout; scripts/ci/unpack-site.sh refuses links, special files and paths outside public/ and llm-docs-out/
         │       └── scripts/ci/pull-request.sh → scripts/ci/sync.sh preview (SKIP_BROWSER_TESTS=true)
         │               ├── Create / reuse S3 bucket
         │               ├── s5cmd sync public/ → bucket
@@ -856,7 +856,7 @@ scripts/ci/sync.sh preview
   3. s5cmd sync public/ → bucket (--delete)
   3a. gzip -9 llm-docs.json files in llm-docs-out/ (parallel)
   3b. s5cmd sync llm-docs-out/ → bucket (Content-Encoding: gzip)
-  4. Run Cypress smoke tests
+  4. Run Cypress smoke tests (skipped when SKIP_BROWSER_TESTS=true: the PR deploy job sets it, and preview-test runs them instead)
   5. Write origin-bucket-metadata.json
   6. aws ssm put-parameter /registry/commits/<sha>/bucket = <bucket-name>
   7. Create or update the pinned PR comment with the preview URL and changed pages
@@ -895,7 +895,7 @@ Each preview build maintains a **single** comment on the PR rather than adding o
 
 The YAML rule is the one that matters most here: the generated `api-docs/` content is gitignored and never appears in a PR diff, so without it the list would be empty on most registry PRs. Results are de-duplicated, then filtered to URLs that actually rendered (`public/<url>index.html` exists), which drops removed files and `url:`/alias overrides rather than linking them as dead URLs. The list is capped at 50 entries with an "…and N more" line.
 
-The whole block is reporting, not deployment: it is invoked as `post_preview_comment || log …` so a GitHub API hiccup can never fail an otherwise-good build. Conversely, because `sync.sh` runs under `set -o errexit` after the Cypress smoke test, a **failed** build posts nothing.
+The whole block is reporting, not deployment: it is invoked as `post_preview_comment || log …` so a GitHub API hiccup can never fail an otherwise-good build. Conversely, because `sync.sh` runs under `set -o errexit`, a **failed** build or upload posts nothing. On PR previews the Cypress smoke test runs afterwards in the `preview-test` job, so the comment can appear before the tests finish, and a preview that then fails them still has its comment; the `Sentinel` status reports the failure.
 
 `make test-preview-comment` (`scripts/ci/test-preview-comment.sh`) covers the mapping, the de-duplication, and the existence gate offline; it runs in the `Lint Scripts` PR job.
 
@@ -974,12 +974,12 @@ There are two publishers, a primary and a fallback.
 
 ```bash
 make test
-# Runs: make test-infra test-preview-comment test-publish-agent-branch test-theme, then cd tools/resourcedocsgen && go test ./...
+# Runs: make test-infra test-preview-comment test-publish-agent-branch test-unpack-site test-theme, then cd tools/resourcedocsgen && go test ./...
 ```
 
 `test-theme` runs the theme's TypeScript unit tests (the OneTrust consent bridge, consent-gated YouTube embeds, and the Algolia insights gate). It needs both the root `yarn install` (for `jsdom`) and the theme `yarn install` (for `tsc`), so run `make ensure` before `make test`.
 
-The Go tests also run in CI via `check-go.yml` for `tools/resourcedocsgen/`; `test-preview-comment`, `test-publish-agent-branch` and `test-theme` run in the `lint-scripts` PR job.
+The Go tests also run in CI via `check-go.yml` for `tools/resourcedocsgen/`; `test-preview-comment`, `test-publish-agent-branch`, `test-unpack-site` and `test-theme` run in the `lint-scripts` PR job.
 
 ### 8.2 Go Linting
 
@@ -1056,7 +1056,7 @@ Node version in CI: 23.x. Go version: stable (latest).
 
 | Spec | Runs in | Against |
 |---|---|---|
-| `site.cy.js`, `structured-data.cy.js` | The smoke test in `scripts/ci/sync.sh`, after each preview and production S3 deploy | The deployed S3 website URL |
+| `site.cy.js`, `structured-data.cy.js` | The `preview-test` PR job after each PR preview deploy, and the smoke test in `scripts/ci/sync.sh` after each production and `/preview` deploy | The deployed S3 website URL |
 | `test-provider-api-docs.cy.js` | The `test-provider-api-docs` PR job (`make test_provider_api_docs`, see 8.6) | A local Hugo server |
 | `opentofu-contract.cy.js` | `run-browser-tests.yml`, daily at 2:00 PM UTC | The live OpenTofu search API (the specs in `site.cy.js` stub it) |
 
@@ -1129,12 +1129,12 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 
 | Variable | Source | Used in | Purpose |
 |---|---|---|---|
-| `PULUMI_ACCESS_TOKEN` | ESC | build, preview, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
+| `PULUMI_ACCESS_TOKEN` | ESC | build, `/preview`, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
 | `AWS_ACCESS_KEY_ID` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_SECRET_ACCESS_KEY` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_CI_ROLE_ARN` | ESC | preview | IAM role to assume in testing account |
 | `GITHUB_TOKEN` | GitHub Actions | build, preview, PR-closed cleanup, metadata | GitHub API access |
-| `PULUMI_BOT_TOKEN` | ESC | push checkout, metadata PRs | Bot token for PR creation |
+| `PULUMI_BOT_TOKEN` | ESC | push checkout, metadata PRs, `registry-mirror-tools` builds (`preview-mirror-tools`, `test-ci-scripts.yml`, `/preview`) | Bot token for PR creation and private module access |
 | `ALGOLIA_APP_ID` | GitHub var | build, preview | Algolia application ID |
 | `ALGOLIA_APP_SEARCH_KEY` | GitHub var | build, preview | Algolia public search key |
 | `ALGOLIA_APP_ADMIN_KEY` | ESC | production build | Algolia admin key (index writes) |
@@ -1151,13 +1151,13 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 
 | Tool | `mise.toml` | `pull-request.yml` (preview) | `push.yml` (production) | `testing-deploy.yml` |
 |---|---|---|---|---|
-| Node.js | 24.22.1 | 24.22.1 | 24.22.1 | 24.22.1 |
+| Node.js | 26.15.0 | 26.15.0 | 26.15.0 | 26.15.0 |
 | Go | 1.26.10 | `tools/resourcedocsgen/go.mod` | `tools/resourcedocsgen/go.mod` | `tools/resourcedocsgen/go.mod` |
 | Hugo | 0.169 | 0.169.0 | 0.169.0 | 0.169.0 |
 | golangci-lint | 2.10.1 | v2.10.1 (check-go.yml) | — | — |
 | s5cmd | — | v2.3.0 | v2.3.0 | v2.3.0 |
 
-Note: `mise.toml` and the CI workflows use Node 24, including `bucket-cleanup.yml` and every job in `pull-request.yml`. The exception is `community-package-check.yml`, which pins Node 20.
+Note: `mise.toml` and every CI workflow use Node 26.15.0.
 
 ---
 

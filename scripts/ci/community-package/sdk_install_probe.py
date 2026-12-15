@@ -93,13 +93,18 @@ def probe_installs(name: str, tag: str, schema: dict[str, Any]) -> list[InstallR
                                      error="" if ok else error[-600:], blocking=blocking))
 
     if SAFE_NAME.match(name):
-        url = schema.get("pluginDownloadURL", "")
+        url = str(schema.get("pluginDownloadURL") or "")
         command = f"download {plugin_archive.asset_name(name, version)}"
-        outcome, error = plugin_archive.probe(name, version, url if url and SAFE_URL.match(url) else "")
-        if outcome == "unverified":
-            results.append(InstallResult("plugin", command, "rejected", error=error))
+        if url and not SAFE_URL.fullmatch(url):
+            results.append(_rejected("plugin", "the pluginDownloadURL", url,
+                                     "an https://, github:// or gitlab:// URL without spaces or "
+                                     "percent-escapes", blocking=True))
         else:
-            record("plugin", command, outcome == "pass", error, blocking=True)
+            outcome, error = plugin_archive.probe(name, version, url)
+            if outcome == "unverified":
+                results.append(InstallResult("plugin", command, "rejected", error=error))
+            else:
+                record("plugin", command, outcome == "pass", error, blocking=True)
     else:
         results.append(_rejected("plugin", "the provider name", name,
                                  "letters, digits, and . _ @ / -", blocking=True))

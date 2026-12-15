@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 InstallOutcome = Literal["pass", "fail", "absent", "rejected"]
 
-PACKAGE_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 
 def provider_name(slug: str, schema: dict[str, Any]) -> str:

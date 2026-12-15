@@ -119,8 +119,11 @@ def run_preview(args: argparse.Namespace) -> int:
         if tag is None:
             print(f"no published release for {entry.repoSlug}; skipping its preview metadata")
             continue
-        resourcedocsgen.generate_metadata(entry.repoSlug, entry.schemaFile, tag,
-                                          _schema_name(entry, tag))
+        name = _schema_name(entry, tag)
+        if not models.PACKAGE_NAME.fullmatch(name):
+            print(f"{entry.repoSlug} names its package {name[:80]!r}; skipping its preview metadata")
+            continue
+        resourcedocsgen.generate_metadata(entry.repoSlug, entry.schemaFile, tag, name)
     return 0
 
 

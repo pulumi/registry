@@ -141,10 +141,13 @@ class InstallProbeTests(unittest.TestCase):
         self.assertEqual(self.archives, [("time", "0.1.1", "github://api.github.com/o/r")])
         self.assertFalse([c for c in self.calls if c[0] == "pulumi"])
 
-    def test_an_unusable_plugin_url_falls_back_to_the_default_sources(self) -> None:
-        schema = {**SCHEMA, "pluginDownloadURL": "https://example.com/a b"}
-        list(sdk_install_probe.probe_installs("time", "v0.1.1", schema))
-        self.assertEqual(self.archives, [("time", "0.1.1", "")])
+    def test_an_unusable_plugin_url_is_rejected_instead_of_probing_elsewhere(self) -> None:
+        for url in ("https://example.com/a b", "http://example.com/x", "https://example.com/x\n"):
+            self.archives.clear()
+            plugin = sdk_install_probe.probe_installs("time", "v0.1.1", {**SCHEMA, "pluginDownloadURL": url})[0]
+            self.assertEqual((plugin.language, plugin.result, plugin.blocking), ("plugin", "rejected", True), url)
+            self.assertIn("pluginDownloadURL", plugin.error)
+            self.assertEqual(self.archives, [])
 
     def test_a_failed_plugin_probe_blocks(self) -> None:
         with patch.object(plugin_archive, "probe", lambda name, version, download_url: ("fail", "HTTP Error 404")):
@@ -1089,7 +1092,8 @@ class PluginArchiveInspectionTests(unittest.TestCase):
         self.assertEqual(self._inspect({"pulumi-resource-time": b"\x7fELF", "README.md": b"hi"}), ("pass", ""))
 
     def test_a_plugin_that_installs_dependencies_is_left_to_a_maintainer(self) -> None:
-        for manifest in ("PulumiPlugin.yaml", "./PulumiPlugin.yaml", "a/../PulumiPlugin.yaml"):
+        for manifest in ("PulumiPlugin.yaml", "./PulumiPlugin.yaml", "a/../PulumiPlugin.yaml",
+                         "PulumiPlugin.yml", "PulumiPlugin.json"):
             outcome, problem = self._inspect({"pulumi-resource-time": b"x", manifest: b"runtime: nodejs"})
             self.assertEqual(outcome, "unverified", manifest)
             self.assertIn("by hand", problem)
@@ -1170,6 +1174,45 @@ class PluginArchiveSourceTests(unittest.TestCase):
         self.assertEqual(plugin_archive.download_urls("time", "0.1.1", server),
                          [f"https://example.com/time/v0.1.1/linux-amd64/{ASSET}"])
 
+    def test_an_unsupported_download_url_is_an_error(self) -> None:
+        for url in ("http://example.com/x", "ftp://example.com/x", "gitlab://gitlab.com",
+                    "gitlab://gitlab.com/group/project", "github://api.github.com"):
+            with self.assertRaises(plugin_archive.ArchiveError, msg=url):
+                plugin_archive.download_urls("time", "0.1.1", url)
+
+    def test_a_placeholder_value_cannot_add_path_segments(self) -> None:
+        url = plugin_archive.download_urls("a/../b", "0.1.1", "https://example.com/${NAME}")[0]
+        self.assertTrue(url.startswith("https://example.com/a%2F..%2Fb/"), url)
+
+    def _enterprise(self, served: bytes) -> str:
+        with patch.object(plugin_archive, "_open", lambda url, accept: io.BytesIO(served)):
+            return plugin_archive.download_urls("time", "0.1.1", "github://ghe.example.com/o/r")[0]
+
+    def test_another_github_host_is_asked_for_the_release_asset(self) -> None:
+        release = {"assets": [{"name": "other", "url": "https://ghe.example.com/assets/1"},
+                              {"name": ASSET, "url": "https://ghe.example.com/assets/2"}]}
+        self.assertEqual(self._enterprise(json.dumps(release).encode()), "https://ghe.example.com/assets/2")
+
+    def test_a_release_asset_must_be_served_over_https(self) -> None:
+        release = {"assets": [{"name": ASSET, "url": "http://ghe.example.com/assets/2"}]}
+        with self.assertRaises(plugin_archive.ArchiveError):
+            self._enterprise(json.dumps(release).encode())
+
+    def test_a_release_without_the_asset_is_an_error(self) -> None:
+        for served in (b'{"assets": [{"name": "other", "url": "https://x/1"}]}', b"[]", b'{"assets": "x"}',
+                       b'{"assets": ["x"]}', b"not json"):
+            with self.assertRaises(plugin_archive.ArchiveError, msg=served.decode()):
+                self._enterprise(served)
+
+    def test_a_malformed_host_is_a_failed_row_not_a_crash(self) -> None:
+        def refuse(url: str, accept: str) -> Any:
+            raise http.client.InvalidURL("nonnumeric port")
+
+        with patch.object(plugin_archive, "_open", refuse):
+            outcome, error = plugin_archive.probe("time", "0.1.1", "https://a:b:c/")
+        self.assertEqual(outcome, "fail")
+        self.assertIn("nonnumeric port", error)
+
     def test_a_redirect_off_https_is_refused(self) -> None:
         handler = plugin_archive._HttpsRedirectsOnly()
         request = urllib.request.Request("https://example.com/a")
@@ -1218,7 +1261,7 @@ class PluginArchiveProbeTests(unittest.TestCase):
 
     def test_a_download_past_the_size_limit_stops(self) -> None:
         class Endless(io.BytesIO):
-            def read(self, size: int | None = -1) -> bytes:
+            def read1(self, size: int | None = -1) -> bytes:
                 return b"0" * (size or 1)
 
         with patch.object(plugin_archive, "_open", lambda url, accept: Endless()), \
@@ -1249,7 +1292,7 @@ class PackageNameTests(unittest.TestCase):
         return manifest
 
     def test_a_name_with_a_path_in_it_is_refused_before_anything_uses_it(self) -> None:
-        for name in ("../demo", "aws/x", "Demo", "de mo", "-demo"):
+        for name in ("../demo", "aws/x", "Demo", "de mo", "-demo", "demo\n"):
             manifest = self._verify(name)
             self.assertFalse(manifest.green, name)
             self.assertIn("lowercase letters, digits and hyphens", manifest.error)
@@ -1258,6 +1301,36 @@ class PackageNameTests(unittest.TestCase):
     def test_an_ordinary_name_goes_on_to_the_checks(self) -> None:
         self._verify("azure-native2")
         self.assertTrue(self.ran)
+
+
+class PreviewPackageNameTests(unittest.TestCase):
+    def _generated(self, name: str) -> list[str]:
+        generated: list[str] = []
+
+        def generate(slug: str, schema_file: str, tag: str, provider: str) -> tuple[bool, str]:
+            generated.append(provider)
+            return True, ""
+
+        pull = {"base": {"sha": "b"}, "head": {"sha": "h"}}
+        with tempfile.TemporaryDirectory() as scratch, \
+             patch.object(package_list, "PATH", Path(scratch, "package-list.json")), \
+             patch.object(github_api, "pull_request", lambda pr: pull), \
+             patch.object(github_api, "repo", lambda: "x/y"), \
+             patch.object(github_api, "file_content_at", lambda slug, path, ref: "{}"), \
+             patch.object(package_list, "added_entries", lambda base, head: [Entry("x/pulumi-demo", "s.json")]), \
+             patch.object(resourcedocsgen, "ensure_built", lambda: None), \
+             patch.object(github_api, "latest_release_tag", lambda slug: "v1.0.0"), \
+             patch.object(github_api, "raw_file", lambda slug, ref, path: json.dumps({"name": name}).encode()), \
+             patch.object(resourcedocsgen, "generate_metadata", generate):
+            self.assertEqual(cli.run_preview(argparse.Namespace(pr=7)), 0)
+        return generated
+
+    def test_an_ordinary_name_generates_preview_metadata(self) -> None:
+        self.assertEqual(self._generated("demo"), ["demo"])
+
+    def test_a_name_with_a_path_in_it_generates_nothing(self) -> None:
+        for name in ("../../x", "aws/x", "demo\n"):
+            self.assertEqual(self._generated(name), [], name)
 
 
 class FactSheetAuthorTests(unittest.TestCase):

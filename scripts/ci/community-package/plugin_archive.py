@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import http.client
 import json
 import posixpath
 import tarfile
@@ -19,7 +20,8 @@ DOWNLOAD_SECONDS = 300
 MAX_ARCHIVE_BYTES = 1 << 30
 MAX_UNPACKED_BYTES = 8 << 30
 MAX_MEMBERS = 20_000
-BUILD_MANIFEST = "PulumiPlugin.yaml"
+BUILD_MANIFESTS = frozenset({"PulumiPlugin.yaml", "PulumiPlugin.yml", "PulumiPlugin.json"})
+UNREACHABLE = (OSError, http.client.HTTPException)
 PUBLIC_GITHUB_API = "api.github.com"
 
 
@@ -45,9 +47,9 @@ class _HttpsRedirectsOnly(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_HttpsRedirectsOnly)
 
 
-def _open(url: str, accept: str) -> IO[bytes]:
+def _open(url: str, accept: str) -> http.client.HTTPResponse:
     request = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": "community-package-check"})
-    response: IO[bytes] = _opener.open(request, timeout=TIMEOUT_SECONDS)
+    response: http.client.HTTPResponse = _opener.open(request, timeout=TIMEOUT_SECONDS)
     return response
 
 
@@ -58,10 +60,12 @@ def _github_release_download(host: str, owner: str, repo: str, version: str, ass
     try:
         with _open(release_url, "application/json") as response:
             release = json.loads(response.read(1 << 20))
-    except (OSError, ValueError) as e:
-        raise ArchiveError(f"{release_url}: {e}") from e
-    for listed in release.get("assets") or []:
-        if listed.get("name") == unquote(asset) and str(listed.get("url", "")).startswith("https://"):
+    except (*UNREACHABLE, ValueError) as e:
+        raise ArchiveError(f"{release_url}: {e!r}") from e
+    assets = release.get("assets") if isinstance(release, dict) else None
+    for listed in assets if isinstance(assets, list) else []:
+        if (isinstance(listed, dict) and listed.get("name") == unquote(asset)
+                and str(listed.get("url", "")).startswith("https://")):
             return str(listed["url"])
     raise ArchiveError(f"{release_url} lists no asset named {unquote(asset)}")
 
@@ -94,20 +98,20 @@ def _download(url: str, into: IO[bytes]) -> None:
     deadline = time.monotonic() + DOWNLOAD_SECONDS
     try:
         with _open(url, "application/octet-stream") as response:
-            while chunk := response.read(1 << 20):
+            while chunk := response.read1(1 << 16):
                 received += len(chunk)
                 if received > MAX_ARCHIVE_BYTES:
                     raise ArchiveError(f"{url} is larger than {MAX_ARCHIVE_BYTES >> 20} MiB")
                 if time.monotonic() > deadline:
                     raise ArchiveError(f"{url} did not download within {DOWNLOAD_SECONDS}s")
                 into.write(chunk)
-    except OSError as e:
-        raise ArchiveError(f"{url}: {e}") from e
+    except UNREACHABLE as e:
+        raise ArchiveError(f"{url}: {e!r}") from e
     into.flush()
 
 
-def _at_top_level(member: str, filename: str) -> bool:
-    return posixpath.normpath(member).lstrip("/") == filename
+def _is_top_level_manifest(member: str) -> bool:
+    return posixpath.normpath(member).lstrip("/") in BUILD_MANIFESTS
 
 
 def inspect(archive: Path) -> tuple[Outcome, str]:
@@ -118,13 +122,13 @@ def inspect(archive: Path) -> tuple[Outcome, str]:
                 unpacked += member.size
                 if count >= MAX_MEMBERS or unpacked > MAX_UNPACKED_BYTES:
                     return "fail", "The archive is too large to inspect."
-                if _at_top_level(member.name, BUILD_MANIFEST):
+                if _is_top_level_manifest(member.name):
                     return "unverified", (
-                        f"The archive has a `{BUILD_MANIFEST}` at its top level, so the Pulumi CLI "
-                        "installs its dependencies when the plugin is installed. The check downloads "
+                        f"The archive has `{posixpath.basename(member.name)}` at its top level, so the "
+                        "Pulumi CLI may install its dependencies when the plugin is installed. The check downloads "
                         "and lists a plugin archive but never installs one, so install this plugin by "
                         "hand before approving.")
-    except (tarfile.TarError, zlib.error, EOFError, OSError) as e:
+    except (tarfile.TarError, zlib.error, EOFError, OSError, MemoryError) as e:
         return "fail", f"The archive is not a readable .tar.gz: {e}"
     return "pass", ""
 

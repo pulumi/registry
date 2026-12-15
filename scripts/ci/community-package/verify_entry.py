@@ -109,7 +109,7 @@ def verify(entry: Entry) -> Manifest:
                                     f"at release `{tag}`. Check the `schemaFile` path in the package list.")
     schema = json.loads(schema_bytes)
     name = provider_name(entry.repoSlug, schema)
-    if not PACKAGE_NAME.match(name):
+    if not PACKAGE_NAME.fullmatch(name):
         return _unverifiable(entry, _package_name_refused(name))
     publisher = str(schema.get("publisher", "")).strip()
     publisher_names = _load_publisher_names()

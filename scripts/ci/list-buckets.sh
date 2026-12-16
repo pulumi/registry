@@ -75,6 +75,19 @@ has_cleanup_started() {
     return $?
 }
 
+# Prints the state ("open" or "closed") of the pull request a preview bucket was built for.
+# The PR number comes from the bucket name, which is more reliable than asking GitHub for
+# the PR associated with a commit, because commits are often removed when squashed or rebased.
+pr_state_for_bucket() {
+    local pr_number
+    pr_number="$(echo "$1" | sed "s/^$(origin_bucket_prefix)-pr-\([0-9]*\)-.*$/\1/")"
+    curl \
+        -s \
+        -f \
+        -H "Authorization: token ${GITHUB_TOKEN}" \
+        "https://api.github.com/repos/pulumi/$(repo_name)/pulls/${pr_number}" | jq -r '.state' || echo ""
+}
+
 for bucket in $buckets; do
     maybe_echo
     maybe_echo "Fetching metadata for ${bucket}..."
@@ -115,17 +128,8 @@ for bucket in $buckets; do
             fi
         elif [ "$1" == "pr" ]; then
 
-            # Parse the bucket name for the PR number. A bit gross, but more reliable than
-            # asking GitHub for the PR associated with a commit, because commits are often
-            # removed when squashed or rebased.
             pr_number="$(echo $bucket_name | sed "s/^$(origin_bucket_prefix)-pr-\([0-9]*\)-.*$/\1/")"
-            pr_metadata="$(curl \
-                -s \
-                -f \
-                -H "Authorization: token ${GITHUB_TOKEN}" \
-                "https://api.github.com/repos/pulumi/$(repo_name)/pulls/${pr_number}" || echo "{}")"
-
-            pr_state="$(echo $pr_metadata | jq -r '.state')"
+            pr_state="$(pr_state_for_bucket "$bucket_name")"
 
             if [ "$pr_state" == "closed" ]; then
                 maybe_echo
@@ -144,6 +148,9 @@ for bucket in $buckets; do
     else
         if has_cleanup_started "$bucket"; then
             maybe_echo "Found CleanupStarted tag. This bucket is already marked for deletion."
+            deletables+=($bucket)
+        elif [[ "$1" == "pr" && "$(pr_state_for_bucket "$bucket")" == "closed" ]]; then
+            maybe_echo "Missing metadata file, and this bucket's PR is closed, so it can safely be deleted."
             deletables+=($bucket)
         else
             maybe_echo "Missing metadata file. This bucket may not have been built and tested successfully."

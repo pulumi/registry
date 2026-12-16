@@ -837,7 +837,7 @@ Runs in the production environment (`388588623842:role/ContinuousDelivery`). Nod
 
 **Trigger**: Daily at 3:30 PM UTC; also `workflow_dispatch`
 
-Runs `scripts/ci/remove-buckets.sh pr` in the testing environment (`571684982431:role/ContinuousDelivery`), where PR previews live. A preview bucket is deletable when its pull request is closed, and it's removed with the same lifecycle steps as above. `DEPLOYMENT_ENVIRONMENT` is empty here because preview buckets are named `registry--origin-pr-<number>-<sha>`. Test-deploy buckets (`registry-testing-origin-*`) aren't touched.
+Runs `scripts/ci/remove-buckets.sh pr` in the testing environment (`571684982431:role/ContinuousDelivery`), where PR previews live. A preview bucket is deletable when its pull request is closed, whether or not it still has a `metadata.json` (an interrupted delete can remove that file first), and it's removed with the same lifecycle steps as above. `DEPLOYMENT_ENVIRONMENT` is empty here because preview buckets are named `registry--origin-pr-<number>-<sha>`. Test-deploy buckets (`registry-testing-origin-*`) aren't touched.
 
 #### `repo-url-audit.yml` — Track Package Repo URL Drift
 

@@ -20,11 +20,14 @@ package templates
 import (
 	"bytes"
 	"embed"
+	"fmt"
 	"html/template"
 	"io"
 	"log"
 	"strings"
 	texttemplate "text/template"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/pulumi/registry/tools/resourcedocsgen/pkg/util/language"
 )
@@ -108,6 +111,10 @@ func init() {
 			return dst
 		},
 
+		"yamlString": func(s string) template.HTML {
+			//nolint:gosec
+			return template.HTML(yamlString(s))
+		},
 		"htmlSafe": func(html string) template.HTML {
 			// Markdown fragments in the templates need to be rendered as-is, so that html/template package doesn't try to
 			// inject data into it, which will most certainly fail.
@@ -158,4 +165,30 @@ func init() {
 		log.Fatalf("initializing CLI templates: %v", err)
 	}
 	cliTemplates = cliTmpl
+}
+
+// yamlString writes s as a YAML double-quoted string on one line, for values in
+// generated front matter. It escapes quotes, backslashes and every character
+// that isn't printable, so a value can't end the string or start a new key. It
+// doesn't HTML-escape: the theme does that when it renders the value.
+func yamlString(s string) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	for _, r := range s {
+		switch {
+		case r == '"' || r == '\\':
+			b.WriteByte('\\')
+			b.WriteRune(r)
+		case r == utf8.RuneError || !unicode.IsPrint(r):
+			if r > 0xFFFF {
+				fmt.Fprintf(&b, `\U%08X`, r)
+			} else {
+				fmt.Fprintf(&b, `\u%04X`, r)
+			}
+		default:
+			b.WriteRune(r)
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
 }

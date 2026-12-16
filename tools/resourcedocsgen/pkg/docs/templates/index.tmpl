@@ -1,7 +1,7 @@
 ---
-title: "{{ .Title }}"
-title_tag: "{{ .TitleTag }}"
-meta_desc: "{{ .PackageDescription }}"
+title: {{ yamlString .Title }}
+title_tag: {{ yamlString .TitleTag }}
+meta_desc: {{ yamlString .PackageDescription }}
 layout: api
 no_edit_this_page: true
 outputs:

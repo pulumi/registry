@@ -289,7 +289,11 @@ def _auto_approve_refusal(files: list[dict[str, Any]], before_ref: str, after_re
         except (OSError, ValueError, KeyError, http.client.HTTPException) as e:
             print(f"cannot read {page}: {type(e).__name__}", file=sys.stderr)
             return f"`{page}` couldn't be read at both commits"
-        if refusal := bot_update.page_refusal(page, page_before, page_after):
+        try:
+            refusal = bot_update.page_refusal(page, page_before, page_after)
+        except ImportError:
+            return "the Markdown parser the landing page check needs isn't installed"
+        if refusal:
             return refusal
     return None
 

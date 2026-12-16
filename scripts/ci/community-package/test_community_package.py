@@ -1601,6 +1601,10 @@ class AutoApproveTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(loads, [(YAML, BEFORE_SHA), (YAML, AFTER_SHA), (INDEX, BEFORE_SHA), (INDEX, AFTER_SHA)])
 
+    def test_a_missing_markdown_parser_is_a_refusal(self) -> None:
+        with patch.dict(sys.modules, {"markdown_it": None}):
+            self.assertEqual(self._run([_file(YAML), _file(INDEX)])[0], 1)
+
     def test_the_cli_runs_the_page_check(self) -> None:
         redirected = _page(version="v1.2.4", extra="redirect_to: https://example.com/\n")
         self.assertEqual(self._run([_file(YAML), _file(INDEX)], pages={(INDEX, AFTER_SHA): redirected})[0], 1)
@@ -1918,6 +1922,32 @@ class PageRefusalTests(unittest.TestCase):
                      "[x](java\\script:alert(1))\n",
                      "[x](jav&#x09;ascript:alert(1))\n"):
             self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))), body)
+
+    def test_references_a_second_decode_or_another_extension_would_expose_are_left_for_a_person(self) -> None:
+        for body in ("[t](\njavascript&#x26;colon;alert(1))\n",
+                     "[t](\njavascript\\&colon;alert(1))\n",
+                     "[t][r]\n\n[r]:\n  javascript&#x26;colon;alert(1)\n",
+                     "See the [docs].\n\n[^1]:\n    [docs]: javascript&colon;alert(1)\n",
+                     "Term\n:   [docs]: javascript&colon;alert(1)\n",
+                     "[t](\njavascript\\:alert(1))\n",
+                     "[t](\nDATA:text/html,x)\n",
+                     "## Setup {onclick=alert(1)}\n"):
+            self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))), body)
+
+    def test_an_image_target_is_checked(self) -> None:
+        # Only the parser, which decodes the target, sees this one.
+        body = "![x](\nvbscript%3Ax)\n"
+        self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
+
+    def test_ordinary_text_passes(self) -> None:
+        body = ("[l](https://a.com/a%20b) R&D, `a && b`, metadata: yes, [m](mailto:a@b.example)\n"
+                "![i](/logos/x.svg)\n## Heading\n")
+        self.assertIsNone(self.refusal(_page("v1.2.3"), _page(body=body)))
+
+    def test_each_added_copy_of_an_unsafe_line_counts(self) -> None:
+        old = _page("v1.2.3", body="[x](javascript:a)\n")
+        self.assertIsNone(self.refusal(old, _page(body="[x](javascript:a)\n")))
+        self.assertIsNotNone(self.refusal(old, _page(body="[x](javascript:a)\n[x](javascript:a)\n")))
 
     def test_new_code_samples_count_too(self) -> None:
         body = "```js\n[x](javascript:alert(1))\n```\n"

@@ -83,6 +83,13 @@ FRONT_MATTER_KEY = re.compile(r"(?P<key>[^\s#:][^:]*):")
 LINK_TARGET = re.compile(r"\]\(\s*<?(?P<inline>[^\s)>]*)|^\s{0,3}\[[^\]]+\]:\s*<?(?P<ref>\S*?)>?(\s|$)")
 SAFE_TARGET = re.compile(r"(https?://|mailto:)[^\s&\\]*|[#/.?]?[A-Za-z0-9._~%+/#?=-]*")
 SCRIPT_SCHEME = re.compile(r"(java|vb)script\s*:|data\s*:\s*text/html", re.IGNORECASE)
+# A character reference. Hugo's Markdown renderer can decode one inside a link target more than once, so a
+# line that gains one waits for a person.
+CHARACTER_REFERENCE = re.compile(r"&(#|[A-Za-z][A-Za-z0-9]*;)")
+# A script or data scheme anywhere in a line, read with backslash escapes removed.
+ANY_SCRIPT_SCHEME = re.compile(r"(java|vb)script:|(?<![a-z])data:", re.IGNORECASE)
+# A heading with an attribute block, which Hugo renders as attributes on the heading.
+HEADING_ATTRIBUTES = re.compile(r"\s{0,3}#.*\{.*\}\s*$")
 SAFE_DESTINATION = re.compile(r"(https?://|mailto:)\S*|[^:/?#]*([/?#].*)?", re.IGNORECASE | re.DOTALL)
 STRIPPED_FROM_URLS = re.compile(r"[\x00-\x20\x7f]")
 
@@ -110,7 +117,9 @@ def _front_matter(text: str) -> dict[Any, Any] | None:
 
 
 def _unsafe_line(line: str) -> bool:
-    if PAGE_MARKUP.search(line) or SCRIPT_SCHEME.search(line):
+    if PAGE_MARKUP.search(line) or SCRIPT_SCHEME.search(line) or CHARACTER_REFERENCE.search(line):
+        return True
+    if ANY_SCRIPT_SCHEME.search(line.replace("\\", "")) or HEADING_ATTRIBUTES.match(line):
         return True
     for match in LINK_TARGET.finditer(line):
         target = match["inline"] if match["inline"] is not None else match["ref"]
@@ -160,7 +169,9 @@ def page_refusal(filename: str, before: str | None, after: str) -> str | None:
 
     Only `title`, `meta_desc` and `edit_url` may change in the front matter, and the body may not gain HTML,
     a shortcode, or a link whose target isn't http(s), mailto or relative. Lines in code fences count too,
-    so a fence the check reads differently from Hugo can't hide anything.
+    so a fence the check reads differently from Hugo can't hide anything. Every line is checked on its own,
+    whatever Markdown it belongs to, so a line that gains a character reference, a script or data scheme, or
+    a heading attribute block waits for a person too.
     """
     new = _split_page(after)
     old = _split_page(before) if before is not None else None

@@ -70,12 +70,15 @@
         ".github/workflows/push.yml",
         ".github/workflows/publish*.yml",
         ".github/workflows/generate-package-metadata.yml",
-        ".github/actions/new-provider-version-pr/*",
+        ".github/actions/*",
         "infrastructure/*",
-        "scripts/*"
+        "scripts/*",
+        "Makefile",
+        "package.json",
+        "themes/default/theme/package.json"
       ],
       "lines": ["\\S"],
-      "why": "a push to master deploys the live site and publishes packages to the registry service through these files, so a person reviews any edit to them"
+      "why": "a push to master deploys the live site and publishes packages to the registry service through these files (push.yml runs make ci-build-site, and the build runs the root and theme package.json scripts), so a person reviews any edit to them"
     },
     {
       "name": "Package publisher or repository changed",
@@ -86,13 +89,7 @@
   ],
   "routine": {
     "on": true,
-    "skip": ["reviewability"],
-    "release": {
-      "bases": ["master"],
-      "heads": ["*/publish-metadata"],
-      "titles": ["Publish Package Metadata*"],
-      "authors": ["pulumi-bot"]
-    }
+    "skip": ["reviewability"]
   },
   "risk_levels": {
     "bounded/silent/recoverable": "MED",

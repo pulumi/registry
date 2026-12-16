@@ -5,8 +5,10 @@ on: pull_request
 permissions: {}
 
 jobs:
-  # Approves a pulumi-bot update PR only when it moves one existing package to a new version.
-  # Anything else waits for a maintainer, and check-publish holds new packages for one.
+  # Approves a pulumi-bot update PR only when it moves one existing package to a new version:
+  # only `version`, `schema_file_url` and `updated_on` change, the version is a semantic version,
+  # and the schema URL changes only where the version is. Anything else fails this job and waits
+  # for a maintainer, and check-publish holds new packages for one.
   auto-approve:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -32,15 +34,19 @@ jobs:
       - name: Install dependencies
         run: pip install pyyaml
 
-      - name: Check the files the PR changes
+      - name: Check the files and fields the PR changes
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" --jq '.files // []' > "$RUNNER_TEMP/files.json"
-          if python3 scripts/ci/community-package/cli.py auto-approve-check --files "$RUNNER_TEMP/files.json"; then
+          gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/compare.json"
+          jq '.files // []' "$RUNNER_TEMP/compare.json" > "$RUNNER_TEMP/files.json"
+          merge_base="$(jq --raw-output '.merge_base_commit.sha // ""' "$RUNNER_TEMP/compare.json")"
+          if python3 scripts/ci/community-package/cli.py auto-approve-check --files "$RUNNER_TEMP/files.json" \
+              --before "$merge_base" --after "$HEAD_SHA"; then
             echo "approve=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -53,3 +59,10 @@ jobs:
         run: |
           gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
             -f event=APPROVE -f commit_id="$HEAD_SHA" --silent
+
+      # A held update fails this job so it shows on the PR; the step summary says why.
+      - name: Hold for a maintainer
+        if: steps.check.outputs.approve != 'true'
+        run: |
+          echo "::error::Not auto-approved: this update needs a maintainer's review. The job summary says why."
+          exit 1

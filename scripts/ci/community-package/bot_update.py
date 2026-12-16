@@ -44,3 +44,82 @@ def auto_approve_refusal(files: list[dict[str, Any]]) -> str | None:
     if not has_yaml:
         return "the PR doesn't change the package's YAML"
     return None
+
+
+def package_yaml_path(files: list[dict[str, Any]]) -> str | None:
+    """The package YAML a version update changes, once `auto_approve_refusal` has passed the files."""
+    for change in files:
+        filename = str(change.get("filename") or "")
+        if PACKAGE_YAML.fullmatch(filename):
+            return filename
+    return None
+
+
+# The only fields a version update rewrites. A change to any other field waits for a maintainer.
+VERSION_FIELDS = frozenset({"version", "schema_file_url", "updated_on"})
+VERSION = re.compile(r"v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+                     r"(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?")
+FIELD_NAME = re.compile(r"[a-z][a-z0-9_]*")
+SCHEMA_URL = re.compile(r"https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~%+-]+)+")
+COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
+
+
+def _shown_field(name: str) -> str:
+    return f"`{name}`" if FIELD_NAME.fullmatch(name) else "a field with an unusual name"
+
+
+def _version_swaps(before: str, after: str) -> set[tuple[str, str]]:
+    return {(before, after), (before.removeprefix("v"), after.removeprefix("v"))}
+
+
+def _segment_moves_with_version(old: str, new: str, swaps: set[tuple[str, str]]) -> bool:
+    if old == new:
+        return True
+    if COMMIT_SHA.fullmatch(old) and COMMIT_SHA.fullmatch(new):
+        return True
+    return any(was and old.replace(was, now) == new for was, now in swaps)
+
+
+def _schema_url_refusal(before: str, after: str, swaps: set[tuple[str, str]]) -> str | None:
+    if not SCHEMA_URL.fullmatch(after):
+        return "the new `schema_file_url` isn't a plain https URL"
+    old_parts, new_parts = before.split("/"), after.split("/")
+    if len(old_parts) != len(new_parts) or old_parts[:3] != new_parts[:3]:
+        return "`schema_file_url` moved to a different host or path"
+    if not all(_segment_moves_with_version(o, n, swaps) for o, n in zip(old_parts[3:], new_parts[3:])):
+        return "`schema_file_url` changed more than the version in its path"
+    return None
+
+
+def _updated_on_refusal(before: Any, after: Any) -> str | None:
+    if not isinstance(after, int) or isinstance(after, bool):
+        return "`updated_on` isn't a timestamp"
+    if isinstance(before, int) and after < before:
+        return "`updated_on` moved backwards"
+    return None
+
+
+def field_refusal(before: Any, after: Any) -> str | None:
+    """Return why this change to a package's YAML needs a person, or None if it only moves the version."""
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return "the package's YAML couldn't be read as a mapping"
+    changed = sorted(str(k) for k in set(before) | set(after) if before.get(k) != after.get(k))
+    others = [name for name in changed if name not in VERSION_FIELDS]
+    if others:
+        return "the update changes " + ", ".join(_shown_field(name) for name in others)
+
+    version = after.get("version")
+    if not isinstance(version, str) or not VERSION.fullmatch(version):
+        return "the new `version` isn't a semantic version"
+    old_version = before.get("version")
+    swaps = _version_swaps(old_version, version) if isinstance(old_version, str) else set()
+
+    if "schema_file_url" in changed:
+        old_url, new_url = before.get("schema_file_url"), after.get("schema_file_url")
+        if not isinstance(old_url, str) or not isinstance(new_url, str):
+            return "`schema_file_url` was added, removed or isn't text"
+        if refusal := _schema_url_refusal(old_url, new_url, swaps):
+            return refusal
+    if "updated_on" in changed:
+        return _updated_on_refusal(before.get("updated_on"), after.get("updated_on"))
+    return None

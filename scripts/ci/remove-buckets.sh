@@ -77,6 +77,12 @@ for bucket in $buckets_to_remove; do
         timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
         # Create new tag set by combining existing tags with the new cleanup tag
         new_tags=$(echo "$existing_tags" | jq --arg ts "$timestamp" '.TagSet += [{"Key": "CleanupStarted", "Value": $ts}]')
+
+        # The lifecycle policy deletes metadata.json, so keep the commit for the SSM cleanup below.
+        bucket_commit=$(aws s3 cp "s3://${bucket}/registry/metadata.json" - 2>/dev/null | jq -r '.commit // empty' || echo '')
+        if [[ "$bucket_commit" =~ ^[0-9a-f]{40}$ ]]; then
+            new_tags=$(echo "$new_tags" | jq --arg commit "$bucket_commit" '.TagSet += [{"Key": "Commit", "Value": $commit}]')
+        fi
         aws s3api put-bucket-tagging --bucket "${bucket}" --tagging "$new_tags"
         echo "Added cleanup timestamp tag to ${bucket}. It should be safe to delete within ~48 hours."
     else
@@ -96,7 +102,12 @@ for bucket in $buckets_to_remove; do
                 fi
                 echo "Warning: Failed to delete bucket ${bucket}, cleanup might still be in progress"
             else
-                remove_param_for_commit "$(git_sha)" "$(aws_region)"
+                bucket_commit=$(echo "$existing_tags" | jq -r '.TagSet[] | select(.Key=="Commit") | .Value // empty')
+                if [ -z "$bucket_commit" ]; then
+                    echo "No Commit tag on ${bucket}, so its SSM entry (if any) was left in place."
+                elif [ "$(get_bucket_for_commit "$bucket_commit" 2>/dev/null)" == "$bucket" ]; then
+                    remove_param_for_commit "$bucket_commit" "$(aws_region)"
+                fi
             fi
         else
             echo "Bucket ${bucket} is still in cleanup idle period (${time_diff} seconds elapsed)"

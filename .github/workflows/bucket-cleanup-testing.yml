@@ -1,0 +1,40 @@
+name: "Scheduled jobs: Bucket cleanup testing"
+on:
+  schedule:
+    # * is a special character in YAML so you have to quote this string.
+    # Run every day at 3:30PM UTC.
+    - cron: '30 15 * * *'
+  workflow_dispatch: null
+permissions: {}
+concurrency:
+  group: registry-bucket-cleanup-testing
+  cancel-in-progress: false
+jobs:
+  previews:
+    name: Remove the previews of closed pull requests
+    environment: testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # This is required for actions/checkout
+      id-token: write # This is required for requesting the JWT
+      pull-requests: read # To look up whether a preview's pull request is closed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::571684982431:role/ContinuousDelivery
+          role-session-name: registry-cleanup
+          role-duration-seconds: 3600
+          aws-region: us-west-2
+
+      - name: Remove the previews of closed pull requests
+        run: ./scripts/ci/remove-buckets.sh pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Preview buckets are named with an empty deployment environment.
+          DEPLOYMENT_ENVIRONMENT: ""

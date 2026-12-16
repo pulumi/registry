@@ -127,6 +127,8 @@ func genResourceDocsForPackageFromRegistryMetadata(
 		}
 	}
 
+	reportSchemaDescriptions(metadata.Name, mainSpec)
+
 	pulPkg, genctx, err := getPulumiPackageFromSchema(docsOutDir, mainSpec)
 	if err != nil {
 		return errors.Wrap(err, "generating package from schema file")

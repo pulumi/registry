@@ -5,5 +5,5 @@ node = '26.15.0'
 yarn = '1.22.22'
 hugo = '0.169'
 
-golangci-lint = "2.10.1"
+golangci-lint = "2.16.0"
 yq = "latest"

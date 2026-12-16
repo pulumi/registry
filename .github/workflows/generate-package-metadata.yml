@@ -163,6 +163,31 @@ jobs:
           REPO_SLUG: ${{ matrix.repoSlug }}
           SCHEMA_FILE: ${{ matrix.schemaFile }}
           PROVIDER_NAME: ${{ steps.package_at_version.outputs.name }}
+      - name: Stop if the package's repository changed
+        # An automated update must keep the repo_url the package has on
+        # master, and both must name the repository this job read the release
+        # from. Changing repo_url takes a person's PR.
+        if: env.PROVIDER_VERSION
+        env:
+          PACKAGE_NAME: ${{ steps.package_at_version.outputs.name }}
+          REPO_SLUG: ${{ matrix.repoSlug }}
+        run: |
+          file="themes/default/data/registry/packages/${PACKAGE_NAME}.yaml"
+          expected="https://github.com/${REPO_SLUG}"
+          generated=$(yq -r '.repo_url // ""' "$file")
+          if [[ "$generated" != "$expected" ]]; then
+            echo "::error::The generated repo_url for ${PACKAGE_NAME} isn't ${expected}. Not pushing an update."
+            exit 1
+          fi
+          git fetch --no-tags --depth=1 origin master
+          if git cat-file -e "FETCH_HEAD:${file}" 2>/dev/null; then
+            on_master=$(git show "FETCH_HEAD:${file}" | yq -r '.repo_url // ""')
+            if [[ "$on_master" != "$expected" ]]; then
+              echo "::error::${PACKAGE_NAME} is listed on master with repo_url ${on_master}, not ${expected}. Not pushing an update; change repo_url in a reviewed PR first."
+              exit 1
+            fi
+          fi
+          echo "repo_url is ${expected}."
       - name: Create registry PR
         if: env.PROVIDER_VERSION
         uses: ./.github/actions/new-provider-version-pr

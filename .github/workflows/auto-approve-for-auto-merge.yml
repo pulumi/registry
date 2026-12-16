@@ -5,10 +5,11 @@ on: pull_request
 permissions: {}
 
 jobs:
-  # Approves a pulumi-bot update PR only when it moves one existing package to a new version:
-  # only `version`, `schema_file_url` and `updated_on` change, the version is a semantic version,
-  # and the schema URL changes only where the version is. Anything else fails this job and waits
-  # for a maintainer, and check-publish holds new packages for one.
+  # Approves a pulumi-bot update PR, pushed by pulumi-bot, only when it moves one existing package
+  # to a new version: only the `version`, `schema_file_url` and `updated_on` lines change, the
+  # version is a semantic version, and the schema URL changes only where the version is (or to the
+  # commit tagged for that version). Anything else fails this job and waits for a maintainer, and
+  # check-publish holds new packages for one.
   auto-approve:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -17,6 +18,7 @@ jobs:
       pull-requests: write
     if: >-
       github.event.pull_request.user.login == 'pulumi-bot' &&
+      github.event.sender.login == 'pulumi-bot' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       endsWith(github.event.pull_request.head.ref, '/publish-metadata')
     steps:

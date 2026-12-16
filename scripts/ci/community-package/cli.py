@@ -240,12 +240,20 @@ COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
 CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
 
 
-def _package_yaml_at(path: str, ref: str) -> Any:
-    return yaml.safe_load(github_api.file_content_at(github_api.repo(), path, ref))
+def _package_yaml_at(path: str, ref: str) -> str:
+    return github_api.file_content_at(github_api.repo(), path, ref)
+
+
+def _tag_commit(slug: str, tag: str) -> str | None:
+    try:
+        return github_api.commit_sha_for_tag(slug, tag)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"cannot look up tag {tag}: {type(e).__name__}", file=sys.stderr)
+        return None
 
 
 def _auto_approve_refusal(files: list[dict[str, Any]], before_ref: str, after_ref: str,
-                          load: Callable[[str, str], Any]) -> str | None:
+                          load: Callable[[str, str], str], tag_commit: bot_update.TagCommit) -> str | None:
     if refusal := bot_update.auto_approve_refusal(files):
         return refusal
     if not (COMMIT_SHA.fullmatch(before_ref) and COMMIT_SHA.fullmatch(after_ref)):
@@ -253,17 +261,21 @@ def _auto_approve_refusal(files: list[dict[str, Any]], before_ref: str, after_re
     path = bot_update.package_yaml_path(files)
     assert path is not None
     try:
-        before, after = load(path, before_ref), load(path, after_ref)
+        before_text, after_text = load(path, before_ref), load(path, after_ref)
+        before, after = yaml.safe_load(before_text), yaml.safe_load(after_text)
     except (OSError, ValueError, yaml.YAMLError, KeyError) as e:
         print(f"cannot read {path}: {type(e).__name__}", file=sys.stderr)
         return "the package's YAML couldn't be read at both commits"
-    return bot_update.field_refusal(before, after)
+    return (bot_update.field_refusal(before, after, tag_commit)
+            or bot_update.line_refusal(before_text, after_text))
 
 
 def run_auto_approve_check(args: argparse.Namespace,
-                           load: Callable[[str, str], Any] = _package_yaml_at) -> int:
+                           load: Callable[[str, str], str] = _package_yaml_at,
+                           tag_commit: bot_update.TagCommit = _tag_commit) -> int:
     files = json.loads(Path(args.files).read_text())
-    refusal = _auto_approve_refusal(files if isinstance(files, list) else [], args.before, args.after, load)
+    refusal = _auto_approve_refusal(files if isinstance(files, list) else [], args.before, args.after, load,
+                                    tag_commit)
     if refusal:
         refusal = CONTROL_CHARS.sub(" ", refusal)
         print(f"Not approving: {refusal}.")

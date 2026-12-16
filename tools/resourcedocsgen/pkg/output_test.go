@@ -15,9 +15,13 @@
 package pkg
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestNeutralizeHugoShortcodes(t *testing.T) {
@@ -160,4 +164,50 @@ func TestNeutralizeHugoShortcodesResyncsOnMalformedUpstreamFence(t *testing.T) {
 		"{{< /chooser >}}"
 
 	assert.Equal(t, want, string(neutralizeHugoShortcodes([]byte(input))))
+}
+
+func TestEmitFileRefusesPathsOutsideOutDir(t *testing.T) {
+	t.Parallel()
+
+	for _, relPath := range []string{
+		"",
+		"/abs/_index.md",
+		"../_index.md",
+		"mod/../../_index.md",
+		"./_index.md",
+		"mod/.../_index.md",
+		"mod/-_./_index.md",
+		`mod\x/_index.md`,
+	} {
+		t.Run(relPath, func(t *testing.T) {
+			t.Parallel()
+			outDir := t.TempDir()
+			err := EmitFile(outDir, relPath, []byte("x"))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), fmt.Sprintf("%q", relPath), "the error should name the file")
+			entries, readErr := os.ReadDir(outDir)
+			require.NoError(t, readErr)
+			assert.Empty(t, entries, "nothing should be written")
+		})
+	}
+}
+
+func TestEmitFileAllowsNestedModulePaths(t *testing.T) {
+	t.Parallel()
+
+	for _, relPath := range []string{
+		"_index.md",
+		"thing/_index.md",
+		"system/user/_index.md",
+		"v1.2/some_thing-x/_index.md",
+	} {
+		t.Run(relPath, func(t *testing.T) {
+			t.Parallel()
+			outDir := t.TempDir()
+			require.NoError(t, EmitFile(outDir, relPath, []byte("x")))
+			b, err := os.ReadFile(filepath.Join(outDir, filepath.FromSlash(relPath)))
+			require.NoError(t, err)
+			assert.Equal(t, "x", string(b))
+		})
+	}
 }

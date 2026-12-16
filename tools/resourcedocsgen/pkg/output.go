@@ -15,6 +15,7 @@
 package pkg
 
 import (
+	"fmt"
 	"os"
 	"path"
 	"regexp"
@@ -125,12 +126,38 @@ func fenceRun(line string) (byte, int, string) {
 	return c, n, line[n:]
 }
 
+// checkRelPath refuses an output path that isn't a plain relative path.
+// Output paths are built from names in a package's schema, so every part must
+// contain an ASCII letter or digit: no part can then be, or be published by
+// Hugo as, "." or "..". "/" stays allowed, since some packages nest modules.
+func checkRelPath(relPath string) error {
+	if relPath == "" || strings.HasPrefix(relPath, "/") || strings.Contains(relPath, "\\") {
+		return fmt.Errorf("refusing to write %q: not a relative path inside the output folder", relPath)
+	}
+	for _, part := range strings.Split(relPath, "/") {
+		if part == "" {
+			continue
+		}
+		if !strings.ContainsFunc(part, isASCIILetterOrDigit) {
+			return fmt.Errorf("refusing to write %q: path part %q has no letter or digit", relPath, part)
+		}
+	}
+	return nil
+}
+
+func isASCIILetterOrDigit(r rune) bool {
+	return ('a' <= r && r <= 'z') || ('A' <= r && r <= 'Z') || ('0' <= r && r <= '9')
+}
+
 // EmitFile writes the file with the provided contents in the output
-// directory outDir.
+// directory outDir. It refuses a relPath that would escape outDir.
 func EmitFile(outDir, relPath string, contents []byte) error {
 	// Do not emit a file if there are no contents to write.
 	if contents == nil {
 		return nil
+	}
+	if err := checkRelPath(relPath); err != nil {
+		return err
 	}
 	if strings.HasSuffix(relPath, ".md") {
 		contents = neutralizeHugoShortcodes(contents)

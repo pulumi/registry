@@ -882,7 +882,7 @@ Uses the workflow's own `GITHUB_TOKEN` with `issues: write`. `--dry-run` prints 
 **S3 origin buckets**: Public static website buckets named by the `origin_bucket_prefix()` + `build_identifier()` functions in `scripts/ci/common.sh`:
 
 - Prefix: `registry-<deployment-env>-origin` (e.g., `registry-testing-origin`)
-- Identifier for PRs: `pr-<number>-<sha8>` (e.g., `registry-testing-origin-pr-42-a1b2c3d4`)
+- Identifier for PRs: `pr-<number>-<sha8>` (e.g., `registry--origin-pr-42-a1b2c3d4`; the environment segment is empty for previews)
 - Identifier for pushes: `push-<sha8>`
 
 Each bucket is created as an S3 static website with `index.html` / `404.html` and public-read ACL.
@@ -904,7 +904,7 @@ PR commit pushed
        │
        ▼
 scripts/ci/sync.sh preview
-  1. aws s3 mb registry-testing-origin-pr-<N>-<sha8>
+  1. aws s3 mb registry--origin-pr-<N>-<sha8>
   2. Enable static website hosting
   3. s5cmd sync public/ → bucket (--delete)
   3a. gzip -9 llm-docs.json files in llm-docs-out/ (parallel)

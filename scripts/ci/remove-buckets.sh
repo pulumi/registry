@@ -103,7 +103,9 @@ for bucket in $buckets_to_remove; do
                 echo "Warning: Failed to delete bucket ${bucket}, cleanup might still be in progress"
             else
                 bucket_commit=$(echo "$existing_tags" | jq -r '.TagSet[] | select(.Key=="Commit") | .Value // empty')
-                if [ -n "$bucket_commit" ] && [ "$(get_bucket_for_commit "$bucket_commit" 2>/dev/null)" == "$bucket" ]; then
+                if [ -z "$bucket_commit" ]; then
+                    echo "No Commit tag on ${bucket}, so its SSM entry (if any) was left in place."
+                elif [ "$(get_bucket_for_commit "$bucket_commit" 2>/dev/null)" == "$bucket" ]; then
                     remove_param_for_commit "$bucket_commit" "$(aws_region)"
                 fi
             fi

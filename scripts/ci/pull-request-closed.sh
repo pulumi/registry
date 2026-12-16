@@ -40,7 +40,11 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
         for commit in $pr_commit_shas; do
             pr_bucket_name="$(get_bucket_for_commit $commit)"
 
-            if [ ! -z "$pr_bucket_name" ]; then
+            # A test deploy of a PR commit records its bucket under the same commit, and the
+            # test site may still be served from it. Only delete this PR's preview buckets.
+            if [[ -n "$pr_bucket_name" && "$pr_bucket_name" != *"-origin-pr-${pr_number}-"* ]]; then
+                echo "Bucket ${pr_bucket_name} for commit ${commit} is not a preview of this PR. Skipping."
+            elif [ ! -z "$pr_bucket_name" ]; then
                 echo "Found bucket ${pr_bucket_name} associated with commit ${commit}."
                 echo "Attempting to delete..."
 

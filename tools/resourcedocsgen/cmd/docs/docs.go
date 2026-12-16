@@ -222,6 +222,7 @@ func ResourceDocsCmd(client HTTPDoer) *cobra.Command {
 				return errors.Wrap(err, "unmarshalling schema into a PackageSpec")
 			}
 			mainSpec.Version = version
+			reportSchemaDescriptions(mainSpec.Name, mainSpec)
 
 			pulPkg, genctx, err := getPulumiPackageFromSchema(docsOutDir, mainSpec)
 			if err != nil {

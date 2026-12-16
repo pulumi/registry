@@ -110,6 +110,14 @@ log "API docs cache saved"
 # Apply fixes. See script for details.
 node ./scripts/apply-fixes.js
 
+# Report HTML, link schemes and shortcodes in package pages that the registry
+# doesn't allow. This only reports; it never fails the build.
+echo "::group::Check package pages"
+find "$CONTENT_DIR" -path '*/api-docs' -prune -o -name '*.md' -print0 \
+    | xargs -0 --no-run-if-empty bin/resourcedocsgen check-docs \
+    || echo "check-docs did not finish; continuing"
+echo "::endgroup::"
+
 log "Running Hugo..."
 echo
 echo

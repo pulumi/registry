@@ -26,7 +26,7 @@ import (
 // normalizeDocs applies the content repairs resourcedocsgen performs on every
 // docs file it writes: end-of-line normalization and malformed Hugo shortcode
 // delimiter repair. It is lenient and idempotent and never fails on content
-// shape, so callers on `set -e` paths can apply it unconditionally.
+// shape.
 func normalizeDocs(content []byte) []byte {
 	content = bytes.ReplaceAll(content, []byte("\r\n"), []byte("\n"))
 	return sanitizeShortcodeDelimiters(content)

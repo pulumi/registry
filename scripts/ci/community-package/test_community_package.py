@@ -1738,6 +1738,38 @@ class GenerationErrorTests(unittest.TestCase):
         self.assertIn("--providerName doesn't match the schema name", output)
 
 
+class DroppedFrontMatterTests(unittest.TestCase):
+    def test_dropped_keys_are_shown_when_generation_succeeds(self) -> None:
+        class Done:
+            returncode = 0
+            stdout = ""
+            stderr = ("2026/12/16 17:00:00 WARN Dropping front matter key from fetched docs page "
+                      "source=https://example.com/_index.md key=weight reason=\"not an allowed key\"\n"
+                      "2026/12/16 17:00:00 INFO unrelated\n")
+
+        err = io.StringIO()
+        with patch.object(subprocess, "run", lambda *a, **k: Done()), contextlib.redirect_stderr(err):
+            generated, _ = resourcedocsgen.generate_metadata("o/r", "schema.json", "v1", "r")
+        self.assertTrue(generated)
+        lines = err.getvalue().splitlines()
+        self.assertEqual(lines[0], "::group::resourcedocsgen dropped front matter keys from o/r@v1")
+        self.assertEqual(len(lines), 3)
+        self.assertIn("key=weight", lines[1])
+        self.assertTrue(lines[1].startswith("  "))
+        self.assertEqual(lines[2], "::endgroup::")
+
+    def test_nothing_is_shown_when_no_key_was_dropped(self) -> None:
+        class Done:
+            returncode = 0
+            stdout = ""
+            stderr = "2026/12/16 17:00:00 INFO unrelated\n"
+
+        err = io.StringIO()
+        with patch.object(subprocess, "run", lambda *a, **k: Done()), contextlib.redirect_stderr(err):
+            resourcedocsgen.generate_metadata("o/r", "schema.json", "v1", "r")
+        self.assertEqual(err.getvalue(), "")
+
+
 class SchemaVersionTests(unittest.TestCase):
     def test_a_v_prefixed_schema_version_matches_a_v_prefixed_tag(self) -> None:
         self.assertTrue(verify_entry._schema_version_matches("v0.1.0", "v0.1.0"))

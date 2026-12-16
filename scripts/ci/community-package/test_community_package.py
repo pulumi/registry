@@ -1542,6 +1542,25 @@ class AutoApproveTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 return cli.run_auto_approve_check(args, load=load, tag_commit=no_lookup), loads
 
+    def test_the_cli_runs_the_field_check(self) -> None:
+        url = str(STRIPE_AFTER["schema_file_url"])
+        for after in ({**STRIPE_AFTER, "schema_file_url": url.replace("raw.githubusercontent.com", "example.com")},
+                      {**STRIPE_AFTER, "version": "latest"}):
+            self.assertEqual(self._run([_file(YAML)], after)[0], 1, after)
+
+    def test_the_cli_checks_a_pinned_commit_against_its_tag(self) -> None:
+        def load(path: str, ref: str) -> str:
+            return _yaml_text(HCL_BEFORE if ref == BEFORE_SHA else HCL_AFTER)
+
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML)]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            for tagged, expected in ((HCL_SHA, 0), ("c" * 40, 1), (None, 1)):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = cli.run_auto_approve_check(args, load=load, tag_commit=lambda slug, tag: tagged)
+                self.assertEqual(code, expected, tagged)
+
     def test_the_cli_exits_nonzero_on_a_refusal(self) -> None:
         self.assertEqual(self._run([_file(YAML), _file(".github/workflows/push.yml")])[0], 1)
         code, loads = self._run([_file(YAML), _file(INDEX)])
@@ -1591,6 +1610,17 @@ class AutoApproveTests(unittest.TestCase):
                 self.assertEqual(cli.run_auto_approve_check(args, load=unparseable), 1)
         self.assertNotIn("set-output", err.getvalue())
 
+    def test_the_cli_refuses_when_a_read_is_cut_short(self) -> None:
+        def cut_short(path: str, ref: str) -> str:
+            raise http.client.IncompleteRead(b"")
+
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML)]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cli.run_auto_approve_check(args, load=cut_short), 1)
+
     def test_the_cli_refuses_when_the_yaml_cannot_be_read(self) -> None:
         def unreadable(path: str, ref: str) -> str:
             raise urllib.error.URLError("down")
@@ -1601,6 +1631,51 @@ class AutoApproveTests(unittest.TestCase):
             args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(cli.run_auto_approve_check(args, load=unreadable), 1)
+
+    def _run_script(self, gh_exit: int = 0, check_exit: int = 0) -> tuple[int, str, str]:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "bin").mkdir()
+            gh = root / "bin" / "gh"
+            compare = json.dumps({"files": [_file(YAML)], "merge_base_commit": {"sha": BEFORE_SHA}})
+            (root / "bin" / "compare.json").write_text(compare)
+            gh.write_text(f"#!/bin/sh\ncat '{root / 'bin' / 'compare.json'}'\nexit {gh_exit}\n")
+            gh.chmod(0o755)
+            script = root / "auto-approve-check.sh"
+            script.write_text((Path(__file__).resolve().parent / "auto-approve-check.sh").read_text())
+            script.chmod(0o755)
+            (root / "cli.py").write_text(
+                "import sys\nprint(' '.join(sys.argv[1:]))\n"
+                f"sys.exit({check_exit})\n")
+            output = root / "output"
+            output.write_text("")
+            env = {**os.environ, "PATH": f"{root / 'bin'}:{os.environ['PATH']}", "RUNNER_TEMP": scratch,
+                   "GITHUB_OUTPUT": str(output), "GITHUB_REPOSITORY": "pulumi/registry"}
+            done = subprocess.run([str(script), BEFORE_SHA, AFTER_SHA], env=env, capture_output=True, text=True)
+            return done.returncode, done.stdout, output.read_text()
+
+    def test_the_check_script_approves_only_when_the_check_passes(self) -> None:
+        code, stdout, output = self._run_script()
+        self.assertEqual((code, output), (0, "approve=true\n"))
+        self.assertIn(f"--before {BEFORE_SHA} --after {AFTER_SHA}", stdout)
+        code, _, output = self._run_script(check_exit=1)
+        self.assertEqual((code, output), (0, "approve=false\n"))
+
+    def test_the_check_script_fails_without_approving_when_gh_fails(self) -> None:
+        code, _, output = self._run_script(gh_exit=1)
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("approve=true", output)
+
+    def test_the_check_script_uses_a_fresh_stop_token(self) -> None:
+        tokens = []
+        for _ in range(2):
+            stdout = self._run_script()[1]
+            match = re.search(r"^::stop-commands::([0-9a-f]+)$", stdout, re.M)
+            assert match is not None
+            self.assertEqual(len(match[1]), 32)
+            self.assertIn(f"::{match[1]}::", stdout)
+            tokens.append(match[1])
+        self.assertNotEqual(tokens[0], tokens[1])
 
     def test_the_check_script_stops_workflow_commands_around_the_check(self) -> None:
         script = (Path(__file__).resolve().parent / "auto-approve-check.sh").read_text()
@@ -1672,6 +1747,11 @@ class AutoApproveTests(unittest.TestCase):
         self.assertEqual(sorted(k for k in steps[mint]["with"] if k.startswith("permission-")),
                          ["permission-pull-requests"])
         self.assertEqual(steps[approve]["env"]["GH_TOKEN"], "${{ steps.app-token.outputs.token }}")
+        self.assertEqual(steps[approve]["env"]["HEAD_SHA"], "${{ github.event.workflow_run.head_sha }}")
+        self.assertEqual(steps[approve]["env"]["PR"], "${{ steps.pr.outputs.pr }}")
+        self.assertEqual(steps[find]["env"]["HEAD_SHA"], "${{ github.event.workflow_run.head_sha }}")
+        self.assertEqual(steps[find]["env"]["HEAD_BRANCH"], "${{ github.event.workflow_run.head_branch }}")
+        self.assertIn('--head-sha "$HEAD_SHA"', steps[find]["run"])
         self.assertIn('commit_id="$HEAD_SHA"', steps[approve]["run"])
         self.assertLess(steps[approve]["run"].index('!= "$HEAD_SHA"'), steps[approve]["run"].index("event=APPROVE"))
         for step in steps:
@@ -1745,10 +1825,11 @@ class BotPullRequestTests(unittest.TestCase):
                 self.assertEqual(cli.main(["bot-update-pr", "--pulls", str(pulls), "--head-sha", AFTER_SHA]), 0)
             self.assertEqual(out.getvalue().splitlines(), ["pr=42", f"base={BEFORE_SHA}"])
             pulls.write_text(json.dumps([_pr(user={"login": "someone"})]))
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 self.assertEqual(cli.main(["bot-update-pr", "--pulls", str(pulls), "--head-sha", AFTER_SHA]), 1)
-            self.assertNotIn("pr=", out.getvalue())
+            self.assertEqual(out.getvalue(), "")
+            self.assertIn("wasn't opened by pulumi-bot", err.getvalue())
 
 
 class HasWriteAccessTests(unittest.TestCase):

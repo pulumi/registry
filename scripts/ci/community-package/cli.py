@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -259,7 +260,7 @@ def _package_yaml_at(path: str, ref: str) -> str:
 def _tag_commit(slug: str, tag: str) -> str | None:
     try:
         return github_api.commit_sha_for_tag(slug, tag)
-    except (OSError, ValueError, KeyError, TypeError) as e:
+    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as e:
         print(f"cannot look up tag {tag}: {type(e).__name__}", file=sys.stderr)
         return None
 
@@ -275,7 +276,7 @@ def _auto_approve_refusal(files: list[dict[str, Any]], before_ref: str, after_re
     try:
         before_text, after_text = load(path, before_ref), load(path, after_ref)
         before, after = yaml.safe_load(before_text), yaml.safe_load(after_text)
-    except (OSError, ValueError, yaml.YAMLError, KeyError) as e:
+    except (OSError, ValueError, yaml.YAMLError, KeyError, http.client.HTTPException) as e:
         print(f"cannot read {path}: {type(e).__name__}", file=sys.stderr)
         return "the package's YAML couldn't be read at both commits"
     return (bot_update.field_refusal(before, after, tag_commit)
@@ -300,7 +301,7 @@ def run_auto_approve_check(args: argparse.Namespace,
 def run_bot_update_pr(args: argparse.Namespace) -> int:
     found = bot_update.bot_pull_request(json.loads(Path(args.pulls).read_text()), args.head_sha, github_api.repo())
     if isinstance(found, str):
-        print(f"Not approving: {found}.")
+        print(f"Not approving: {found}.", file=sys.stderr)
         _write_step_summary(f"Not approved: {found}.")
         return 1
     number, base_sha = found

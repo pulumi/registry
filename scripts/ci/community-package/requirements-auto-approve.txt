@@ -1,0 +1,2 @@
+# Installed with --require-hashes in the bot update check and approver jobs (ubuntu-latest, Python 3.12).
+pyyaml==6.0.5 --hash=sha256:16aa9de7f6e3f71936a4bd131b00fe968a35c5964ae7a2af6395c69686860426

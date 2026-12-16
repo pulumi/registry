@@ -279,8 +279,19 @@ def _auto_approve_refusal(files: list[dict[str, Any]], before_ref: str, after_re
     except (OSError, ValueError, yaml.YAMLError, KeyError, http.client.HTTPException) as e:
         print(f"cannot read {path}: {type(e).__name__}", file=sys.stderr)
         return "the package's YAML couldn't be read at both commits"
-    return (bot_update.field_refusal(before, after, tag_commit)
-            or bot_update.line_refusal(before_text, after_text))
+    if refusal := (bot_update.field_refusal(before, after, tag_commit)
+                   or bot_update.line_refusal(before_text, after_text)):
+        return refusal
+    for page, added in bot_update.page_paths(files):
+        try:
+            page_before = None if added else load(page, before_ref)
+            page_after = load(page, after_ref)
+        except (OSError, ValueError, KeyError, http.client.HTTPException) as e:
+            print(f"cannot read {page}: {type(e).__name__}", file=sys.stderr)
+            return f"`{page}` couldn't be read at both commits"
+        if refusal := bot_update.page_refusal(page, page_before, page_after):
+            return refusal
+    return None
 
 
 def run_auto_approve_check(args: argparse.Namespace,

@@ -1269,8 +1269,10 @@ STRIPE_AFTER: dict[str, Any] = {
 
 HCL_SHA = "4e7929fc48a7155ea7f9c387b04b268f4c7b7c50"
 HCL_URL = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/{}/registry/schema.json"
-HCL_BEFORE: dict[str, Any] = {"version": "0.20.5", "schema_file_url": HCL_URL.format("a" * 40), "updated_on": 1}
-HCL_AFTER: dict[str, Any] = {"version": "0.20.6", "schema_file_url": HCL_URL.format(HCL_SHA), "updated_on": 2}
+HCL_BEFORE: dict[str, Any] = {"version": "0.20.5", "schema_file_url": HCL_URL.format("a" * 40),
+                              "updated_on": 1797261388}
+HCL_AFTER: dict[str, Any] = {"version": "0.20.6", "schema_file_url": HCL_URL.format(HCL_SHA),
+                             "updated_on": 1797289585}
 
 
 def _yaml_text(fields: dict[str, Any]) -> str:
@@ -1315,12 +1317,11 @@ class FieldRefusalTests(unittest.TestCase):
         for old, new in (("/pulumi/pulumi-hcl/", "/evil/pulumi-hcl/"), ("/pulumi/pulumi-hcl/", "/pulumi/other/")):
             after = {**HCL_AFTER, "schema_file_url": HCL_AFTER["schema_file_url"].replace(old, new)}
             self.assertEqual(self.refusal(HCL_BEFORE, after, tagged),
-                             "`schema_file_url` changed more than the version in its path", new)
+                             "`schema_file_url` moved to a different repository", new)
         versioned_repo = "https://raw.githubusercontent.com/pulumi/pulumi-hcl-{}/{}/schema.json"
         before = {**HCL_BEFORE, "schema_file_url": versioned_repo.format("0.20.5", "a" * 40)}
         after = {**HCL_AFTER, "schema_file_url": versioned_repo.format("0.20.6", HCL_SHA)}
-        self.assertEqual(self.refusal(before, after, tagged),
-                         "`schema_file_url` changed more than the version in its path")
+        self.assertEqual(self.refusal(before, after, tagged), "`schema_file_url` moved to a different repository")
         url = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/main/{}/schema.json"
         before = {**HCL_BEFORE, "schema_file_url": url.format("a" * 40)}
         after = {**HCL_AFTER, "schema_file_url": url.format(HCL_SHA)}
@@ -1336,10 +1337,32 @@ class FieldRefusalTests(unittest.TestCase):
         self.assertIsNone(self.refusal(STRIPE_BEFORE, {**STRIPE_BEFORE, "updated_on": 1797300000}))
 
     def test_prerelease_and_build_versions_pass(self) -> None:
-        for version in ("1.2.4-alpha.1", "v1.2.4-rc.2+build.7", "0.0.1"):
+        for version in ("1.2.4-alpha.1", "v1.2.4-rc.2+build.7", "2.0.0"):
             after = {**STRIPE_AFTER, "version": version,
                      "schema_file_url": STRIPE_BEFORE["schema_file_url"].replace("v1.2.3", version)}
             self.assertIsNone(self.refusal(STRIPE_BEFORE, after), version)
+
+    def test_an_older_or_unchanged_version_is_left_for_a_person(self) -> None:
+        for version, refusal in (("v1.2.2", "older"), ("v0.9.9", "older"), ("v1.2.3-rc.1", "older"),
+                                 ("1.2.3", "without a new version number")):
+            after = {**STRIPE_AFTER, "version": version,
+                     "schema_file_url": STRIPE_BEFORE["schema_file_url"].replace("v1.2.3", version)}
+            self.assertIn(refusal, str(self.refusal(STRIPE_BEFORE, after)), version)
+        prerelease = {**STRIPE_BEFORE, "version": "v1.2.3-rc.1"}
+        self.assertIsNone(self.refusal(prerelease, {**prerelease, "version": "v1.2.3"}))
+
+    def test_an_updated_on_in_the_future_is_left_for_a_person(self) -> None:
+        now = 1797289585.0
+        self.assertIsNone(bot_update.field_refusal(STRIPE_BEFORE, STRIPE_AFTER, now=now))
+        far = {**STRIPE_AFTER, "updated_on": int(now) + 30 * 24 * 60 * 60}
+        self.assertEqual(bot_update.field_refusal(STRIPE_BEFORE, far, now=now), "`updated_on` is in the future")
+
+    def test_updated_on_must_be_a_plain_epoch_line(self) -> None:
+        before = _yaml_text(STRIPE_BEFORE)
+        good = _yaml_text(STRIPE_AFTER)
+        self.assertIsNone(bot_update.line_refusal(before, good))
+        for form in ("1:30:00", "0x6b2c5a71", "1_797_289_585", "17972895850000"):
+            self.assertIsNotNone(bot_update.line_refusal(before, good.replace("1797289585", form)), form)
 
     def test_any_other_field_is_left_for_a_person(self) -> None:
         for name, value in (("publisher", "Someone Else"), ("repo_url", "https://github.com/x/y"),
@@ -1523,11 +1546,15 @@ class AutoApproveTests(unittest.TestCase):
         self.assertIn("didn't return the diff", str(self.refusal([_file(YAML), page])))
 
     def _run(self, files: list[dict[str, Any]], after: dict[str, Any] | str | None = None,
-             before_ref: str = BEFORE_SHA, after_ref: str = AFTER_SHA) -> tuple[int, list[tuple[str, str]]]:
+             before_ref: str = BEFORE_SHA, after_ref: str = AFTER_SHA,
+             pages: dict[tuple[str, str], str] | None = None) -> tuple[int, list[tuple[str, str]]]:
         loads: list[tuple[str, str]] = []
+        pages = pages or {}
 
         def load(path: str, ref: str) -> str:
             loads.append((path, ref))
+            if path.endswith(".md"):
+                return pages.get((path, ref), _page(version="v1.2.3" if ref == BEFORE_SHA else "v1.2.4"))
             if ref == BEFORE_SHA:
                 return _yaml_text(STRIPE_BEFORE)
             return after if isinstance(after, str) else _yaml_text(after or STRIPE_AFTER)
@@ -1565,7 +1592,15 @@ class AutoApproveTests(unittest.TestCase):
         self.assertEqual(self._run([_file(YAML), _file(".github/workflows/push.yml")])[0], 1)
         code, loads = self._run([_file(YAML), _file(INDEX)])
         self.assertEqual(code, 0)
-        self.assertEqual(loads, [(YAML, BEFORE_SHA), (YAML, AFTER_SHA)])
+        self.assertEqual(loads, [(YAML, BEFORE_SHA), (YAML, AFTER_SHA), (INDEX, BEFORE_SHA), (INDEX, AFTER_SHA)])
+
+    def test_the_cli_runs_the_page_check(self) -> None:
+        redirected = _page(version="v1.2.4", extra="redirect_to: https://example.com/\n")
+        self.assertEqual(self._run([_file(YAML), _file(INDEX)], pages={(INDEX, AFTER_SHA): redirected})[0], 1)
+        added = [_file(YAML), _file(INSTALL, status="added")]
+        code, loads = self._run(added)
+        self.assertEqual(code, 0)
+        self.assertNotIn((INSTALL, BEFORE_SHA), loads)
 
     def test_the_cli_refuses_a_field_change_the_file_list_allows(self) -> None:
         self.assertEqual(self._run([_file(YAML), _file(INDEX)], {**STRIPE_AFTER, "publisher": "someone"})[0], 1)
@@ -1632,12 +1667,15 @@ class AutoApproveTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(cli.run_auto_approve_check(args, load=unreadable), 1)
 
-    def _run_script(self, gh_exit: int = 0, check_exit: int = 0) -> tuple[int, str, str]:
+    def _run_script(self, gh_exit: int = 0, check_exit: int = 0,
+                    commits: list[dict[str, Any]] | None = None, total: int | None = None) -> tuple[int, str, str]:
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
             (root / "bin").mkdir()
             gh = root / "bin" / "gh"
-            compare = json.dumps({"files": [_file(YAML)], "merge_base_commit": {"sha": BEFORE_SHA}})
+            listed = [{"sha": AFTER_SHA, "parents": [{"sha": BEFORE_SHA}]}] if commits is None else commits
+            compare = json.dumps({"files": [_file(YAML)], "merge_base_commit": {"sha": BEFORE_SHA},
+                                  "commits": listed, "total_commits": len(listed) if total is None else total})
             (root / "bin" / "compare.json").write_text(compare)
             gh.write_text(f"#!/bin/sh\ncat '{root / 'bin' / 'compare.json'}'\nexit {gh_exit}\n")
             gh.chmod(0o755)
@@ -1651,7 +1689,7 @@ class AutoApproveTests(unittest.TestCase):
             output.write_text("")
             env = {**os.environ, "PATH": f"{root / 'bin'}:{os.environ['PATH']}", "RUNNER_TEMP": scratch,
                    "GITHUB_OUTPUT": str(output), "GITHUB_REPOSITORY": "pulumi/registry"}
-            done = subprocess.run([str(script), BEFORE_SHA, AFTER_SHA], env=env, capture_output=True, text=True)
+            done = subprocess.run([str(script), "master", AFTER_SHA], env=env, capture_output=True, text=True)
             return done.returncode, done.stdout, output.read_text()
 
     def test_the_check_script_approves_only_when_the_check_passes(self) -> None:
@@ -1660,6 +1698,13 @@ class AutoApproveTests(unittest.TestCase):
         self.assertIn(f"--before {BEFORE_SHA} --after {AFTER_SHA}", stdout)
         code, _, output = self._run_script(check_exit=1)
         self.assertEqual((code, output), (0, "approve=false\n"))
+
+    def test_the_check_script_refuses_merge_commits_and_unlisted_commits(self) -> None:
+        merge = [{"sha": AFTER_SHA, "parents": [{"sha": BEFORE_SHA}, {"sha": "c" * 40}]}]
+        code, stdout, output = self._run_script(commits=merge)
+        self.assertEqual((code, output), (0, "approve=false\n"))
+        self.assertNotIn("auto-approve-check --files", stdout)
+        self.assertEqual(self._run_script(total=300)[2], "approve=false\n")
 
     def test_the_check_script_fails_without_approving_when_gh_fails(self) -> None:
         code, _, output = self._run_script(gh_exit=1)
@@ -1702,6 +1747,8 @@ class AutoApproveTests(unittest.TestCase):
         self.assertFalse(any("event=APPROVE" in r for r in runs))
         check = next(i for i, r in enumerate(runs) if "auto-approve-check.sh" in r)
         self.assertEqual(steps[check].get("id"), "check")
+        self.assertIn('auto-approve-check.sh "$BASE_REF" "$HEAD_SHA"', runs[check])
+        self.assertEqual(steps[check]["env"]["BASE_REF"], "${{ github.event.pull_request.base.ref }}")
         self.assertNotIn("${{", runs[check])
         hold = next(i for i, r in enumerate(runs) if "exit 1" in r)
         self.assertEqual(steps[hold].get("if"), "steps.check.outputs.approve != 'true'")
@@ -1716,48 +1763,58 @@ class AutoApproveTests(unittest.TestCase):
         trigger = workflow["on"] if "on" in workflow else workflow[True]
         self.assertEqual(trigger, {"workflow_run": {"workflows": [CHECK_WORKFLOW_NAME], "types": ["completed"]}})
         self.assertEqual(workflow["permissions"], {})
-        job = workflow["jobs"]["approve"]
-        self.assertEqual(job["environment"], "auto-approve")
-        self.assertEqual(job["permissions"], {"contents": "read", "pull-requests": "read"})
+        self.assertEqual(sorted(workflow["jobs"]), ["approve", "verify"])
+        verify, approve = workflow["jobs"]["verify"], workflow["jobs"]["approve"]
+
+        self.assertNotIn("environment", verify)
+        self.assertEqual(verify["permissions"], {"contents": "read", "pull-requests": "read"})
         for condition in ("github.event.workflow_run.conclusion == 'success'",
                           "github.event.workflow_run.event == 'pull_request'",
                           "github.event.workflow_run.actor.login == 'pulumi-bot'",
                           "github.event.workflow_run.head_repository.full_name == github.repository",
                           "endsWith(github.event.workflow_run.head_branch, '/publish-metadata')"):
-            self.assertIn(condition, job["if"])
-        steps = job["steps"]
+            self.assertIn(condition, verify["if"])
+        steps = verify["steps"]
         checkouts = [s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")]
         self.assertEqual(len(checkouts), 1)
         self.assertEqual(checkouts[0]["with"]["ref"], "${{ github.event.repository.default_branch }}")
         self.assertFalse(checkouts[0]["with"]["persist-credentials"])
-        names = [s.get("id") or s.get("name") for s in steps]
-        find, check, mint = names.index("pr"), names.index("check"), names.index("app-token")
-        approve = next(i for i, s in enumerate(steps) if "event=APPROVE" in s.get("run", ""))
+        ids = [s.get("id") for s in steps]
+        find, check = ids.index("pr"), ids.index("check")
         self.assertLess(find, check)
-        self.assertLess(check, mint)
-        self.assertLess(mint, approve)
         self.assertIn("bot-update-pr", steps[find]["run"])
-        self.assertIn("auto-approve-check.sh", steps[check]["run"])
-        self.assertEqual(steps[check]["env"]["HEAD_SHA"], "${{ github.event.workflow_run.head_sha }}")
-        self.assertEqual(steps[check]["env"]["BASE_SHA"], "${{ steps.pr.outputs.base }}")
-        for i in (mint, approve):
-            self.assertEqual(steps[i].get("if"), "steps.check.outputs.approve == 'true'")
-        self.assertTrue(steps[mint]["uses"].startswith("actions/create-github-app-token@"))
-        self.assertEqual(steps[mint]["with"]["permission-pull-requests"], "write")
-        self.assertEqual(sorted(k for k in steps[mint]["with"] if k.startswith("permission-")),
-                         ["permission-pull-requests"])
-        self.assertEqual(steps[approve]["env"]["GH_TOKEN"], "${{ steps.app-token.outputs.token }}")
-        self.assertEqual(steps[approve]["env"]["HEAD_SHA"], "${{ github.event.workflow_run.head_sha }}")
-        self.assertEqual(steps[approve]["env"]["PR"], "${{ steps.pr.outputs.pr }}")
+        self.assertIn("-f base=master", steps[find]["run"])
+        self.assertIn('--head-sha "$HEAD_SHA"', steps[find]["run"])
         self.assertEqual(steps[find]["env"]["HEAD_SHA"], "${{ github.event.workflow_run.head_sha }}")
         self.assertEqual(steps[find]["env"]["HEAD_BRANCH"], "${{ github.event.workflow_run.head_branch }}")
-        self.assertIn('--head-sha "$HEAD_SHA"', steps[find]["run"])
-        self.assertIn('commit_id="$HEAD_SHA"', steps[approve]["run"])
-        self.assertLess(steps[approve]["run"].index('!= "$HEAD_SHA"'), steps[approve]["run"].index("event=APPROVE"))
-        for step in steps:
-            self.assertNotIn("${{", step.get("run", ""))
-            self.assertNotIn("secrets.", str(step.get("env", "")))
-        self.assertEqual([i for i, s in enumerate(steps) if "secrets." in str(s.get("with", ""))], [mint])
+        self.assertIn('auto-approve-check.sh master "$HEAD_SHA"', steps[check]["run"])
+        self.assertEqual(steps[check]["env"]["HEAD_SHA"], "${{ github.event.workflow_run.head_sha }}")
+        hold = next(i for i, s in enumerate(steps) if "exit 1" in s.get("run", ""))
+        self.assertEqual(steps[hold].get("if"), "steps.check.outputs.approve != 'true'")
+        self.assertEqual(verify["outputs"], {"pr": "${{ steps.pr.outputs.pr }}",
+                                             "approve": "${{ steps.check.outputs.approve }}"})
+        self.assertNotIn("secrets.", str(verify))
+        self.assertNotIn("event=APPROVE", str(verify))
+
+        self.assertEqual(approve["needs"], "verify")
+        self.assertEqual(approve["if"], "needs.verify.outputs.approve == 'true'")
+        self.assertEqual(approve["environment"], "auto-approve")
+        self.assertEqual(approve["permissions"], {})
+        steps = approve["steps"]
+        self.assertEqual(len(steps), 2)
+        mint, review = steps
+        self.assertTrue(mint["uses"].startswith("actions/create-github-app-token@"))
+        self.assertEqual(sorted(k for k in mint["with"] if k.startswith("permission-")), ["permission-pull-requests"])
+        self.assertEqual(mint["with"]["permission-pull-requests"], "write")
+        self.assertNotIn("uses", review)
+        self.assertEqual(review["env"], {"GH_TOKEN": "${{ steps.app-token.outputs.token }}",
+                                         "PR": "${{ needs.verify.outputs.pr }}",
+                                         "HEAD_SHA": "${{ github.event.workflow_run.head_sha }}"})
+        self.assertIn('commit_id="$HEAD_SHA"', review["run"])
+        self.assertLess(review["run"].index('!= "$HEAD_SHA"'), review["run"].index("event=APPROVE"))
+        for job in (verify, approve):
+            for step in job["steps"]:
+                self.assertNotIn("${{", step.get("run", ""))
 
 
 CHECK_WORKFLOW_NAME = "Check bot update"
@@ -1781,6 +1838,62 @@ def _pr(**overrides: Any) -> dict[str, Any]:
         else:
             pr[key] = value
     return pr
+
+
+def _page(version: str = "v1.2.4", body: str = "", extra: str = "", title: str = "Stripe") -> str:
+    return ("---\n# WARNING: this file was fetched from https://raw.githubusercontent.com/stripe/pulumi-stripe/"
+            f"{version}/docs/_index.md\n"
+            f"edit_url: https://github.com/stripe/pulumi-stripe/blob/{version}/docs/_index.md\n"
+            f"title: {title}\nmeta_desc: Stripe package.\nlayout: package\n{extra}---\n\n"
+            "## Overview\n\nSee the [docs](https://stripe.com/docs) and [setup](/registry/packages/stripe/).\n\n"
+            "```html\n<div>example</div>\n```\n" + body)
+
+
+class PageRefusalTests(unittest.TestCase):
+    def refusal(self, before: str | None, after: str) -> str | None:
+        return bot_update.page_refusal(INDEX, before, after)
+
+    def test_a_version_update_of_the_page_passes(self) -> None:
+        self.assertIsNone(self.refusal(_page("v1.2.3"), _page("v1.2.4", title="Stripe Provider")))
+        self.assertIsNone(self.refusal(None, _page()))
+
+    def test_front_matter_beyond_title_description_and_edit_url_is_left_for_a_person(self) -> None:
+        for extra in ("redirect_to: https://example.com/\n", "aliases: [/registry/packages/aws/]\n",
+                      "url: /registry/packages/aws/\n", "cascade:\n  layout: x\n", "type: other\n"):
+            self.assertIn("changes its front matter", str(self.refusal(_page("v1.2.3"), _page(extra=extra))), extra)
+            self.assertIn("beyond the usual keys", str(self.refusal(None, _page(extra=extra))), extra)
+        moved_layout = _page().replace("layout: package", "layout: overview")
+        self.assertIn("layout", str(self.refusal(_page("v1.2.3"), moved_layout)))
+
+    def test_a_repeated_or_unreadable_key_is_left_for_a_person(self) -> None:
+        for extra in ("title: Other\n", "edit_url: javascript:alert(1)\n", "bad: [\n"):
+            self.assertIn("couldn't be read or repeats", str(self.refusal(_page("v1.2.3"), _page(extra=extra))), extra)
+
+    def test_odd_titles_and_edit_urls_are_left_for_a_person(self) -> None:
+        self.assertIn("isn't text", str(self.refusal(_page("v1.2.3"), _page(title="[a, b]"))))
+        bad_edit = _page().replace("edit_url: https://github.com/", "edit_url: https://example.com/")
+        self.assertIn("isn't a GitHub link", str(self.refusal(_page("v1.2.3"), bad_edit)))
+
+    def test_a_page_without_front_matter_is_left_for_a_person(self) -> None:
+        self.assertIsNotNone(self.refusal(_page("v1.2.3"), "# Stripe\n"))
+        self.assertIsNotNone(self.refusal("# Stripe\n", _page()))
+
+    def test_unsafe_body_lines_are_left_for_a_person(self) -> None:
+        for line in ("[x](javascript:alert(1))", "[x]( JavaScript:alert(1))", "[x](javascript&#58;alert(1))",
+                     "![i](data:text/html;base64,AAAA)", "[ref]: vbscript:x", "[x](<javascript:x>)",
+                     "<div>", "{{< notes >}}", "see javascript:void(0)"):
+            self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=line + "\n"))), line)
+
+    def test_safe_links_and_existing_markup_pass(self) -> None:
+        body = "[a](https://x.example/p?q=1#h) [b](/registry/) [c](#anchor) [d](mailto:a@b.example) [e](./f.md)\n"
+        self.assertIsNone(self.refusal(_page("v1.2.3"), _page(body=body)))
+        old = _page("v1.2.3", body="<br>\n")
+        self.assertIsNone(self.refusal(old, _page(body="<br>\n")))
+        self.assertIsNotNone(self.refusal(old, _page(body="<br>\n<br>\n")))
+
+    def test_removing_a_fence_that_exposes_markup_is_left_for_a_person(self) -> None:
+        unfenced = _page().replace("```html\n", "").replace("```\n", "")
+        self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), unfenced)))
 
 
 class BotPullRequestTests(unittest.TestCase):

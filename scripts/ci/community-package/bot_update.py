@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Callable
 from typing import Any
+
+import yaml
 
 PACKAGE_YAML = re.compile(r"themes/default/data/registry/packages/(?P<name>[a-z0-9][a-z0-9-]*)\.yaml")
 PACKAGE_PAGE = re.compile(r"themes/default/content/registry/packages/(?P<name>[a-z0-9][a-z0-9-]*)/"
@@ -65,6 +68,118 @@ def _page_markup_refusal(change: dict[str, Any]) -> str | None:
     return None
 
 
+# Front matter keys a version update may change on a landing page; every other key must stay as it was.
+PAGE_CHANGEABLE_KEYS = frozenset({"title", "meta_desc", "edit_url"})
+# Keys a newly added page may set, and the layouts it may use.
+PAGE_NEW_KEYS = PAGE_CHANGEABLE_KEYS | {"layout"}
+PAGE_NEW_LAYOUTS = frozenset({"package", "installation", "overview"})
+EDIT_URL = re.compile(r"https://github\.com/[A-Za-z0-9._~%+/-]+")
+FRONT_MATTER_KEY = re.compile(r"(?P<key>[^\s#:][^:]*):")
+FENCE = re.compile(r" {0,3}(```|~~~)")
+# A Markdown link, image or reference definition target: `](target` or `[label]: target`.
+LINK_TARGET = re.compile(r"\]\(\s*<?(?P<inline>[^\s)>]*)|^\s{0,3}\[[^\]]+\]:\s*<?(?P<ref>\S*?)>?(\s|$)")
+SAFE_TARGET = re.compile(r"(https?://|mailto:)[^\s&\\]*|[#/.?]?[A-Za-z0-9._~%+/#?=-]*")
+SCRIPT_SCHEME = re.compile(r"(java|vb)script\s*:|data\s*:\s*text/html", re.IGNORECASE)
+
+
+def _split_page(text: str) -> tuple[str, str] | None:
+    """The page's front matter and body, or None if it doesn't open with a `---` block."""
+    lines = text.split("\n")
+    if not lines or lines[0].rstrip("\r") != "---":
+        return None
+    for i, line in enumerate(lines[1:], start=1):
+        if line.rstrip("\r") == "---":
+            return "\n".join(lines[1:i]), "\n".join(lines[i + 1:])
+    return None
+
+
+def _front_matter(text: str) -> dict[Any, Any] | None:
+    keys = [m["key"] for line in text.split("\n") if (m := FRONT_MATTER_KEY.match(line))]
+    if len(keys) != len(set(keys)):
+        return None
+    try:
+        parsed = yaml.safe_load(text) if text.strip() else {}
+    except yaml.YAMLError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _live_lines(body: str) -> list[str]:
+    """The body's lines outside fenced code blocks, which Hugo renders as Markdown and raw HTML."""
+    live: list[str] = []
+    fence: str | None = None
+    for line in body.split("\n"):
+        if match := FENCE.match(line):
+            marker = match[1]
+            if fence is None:
+                fence = marker
+            elif marker == fence:
+                fence = None
+            continue
+        if fence is None:
+            live.append(line)
+    return live
+
+
+def _unsafe_line(line: str) -> bool:
+    if PAGE_MARKUP.search(line) or SCRIPT_SCHEME.search(line):
+        return True
+    for match in LINK_TARGET.finditer(line):
+        target = match["inline"] if match["inline"] is not None else match["ref"]
+        if target and not SAFE_TARGET.fullmatch(target):
+            return True
+    return False
+
+
+def _unsafe_lines(body: str) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for line in _live_lines(body):
+        if _unsafe_line(line):
+            counts[line] = counts.get(line, 0) + 1
+    return counts
+
+
+def page_refusal(filename: str, before: str | None, after: str) -> str | None:
+    """Return why this change to a landing page needs a person, or None if it is safe to publish unreviewed.
+
+    Only `title`, `meta_desc` and `edit_url` may change in the front matter, and the rendered body (outside
+    code fences) may not gain HTML, a shortcode, or a link whose target isn't http(s), mailto or relative.
+    """
+    new = _split_page(after)
+    old = _split_page(before) if before is not None else None
+    if new is None or (before is not None and old is None):
+        return f"`{filename}` doesn't open with a front matter block"
+    new_fm = _front_matter(new[0])
+    old_fm = _front_matter(old[0]) if old is not None else {}
+    if new_fm is None or old_fm is None:
+        return f"`{filename}` has front matter that couldn't be read or repeats a key"
+    if old is None:
+        extra = sorted(str(k) for k in new_fm if k not in PAGE_NEW_KEYS)
+        if extra or new_fm.get("layout", "package") not in PAGE_NEW_LAYOUTS:
+            return f"`{filename}` is a new page with front matter beyond the usual keys"
+    else:
+        changed = sorted(str(k) for k in set(old_fm) | set(new_fm)
+                         if k not in PAGE_CHANGEABLE_KEYS and not _same(old_fm, new_fm, k))
+        if changed:
+            return f"`{filename}` changes its front matter: " + ", ".join(_shown_field(k) for k in changed)
+    for key in ("title", "meta_desc"):
+        if key in new_fm and not isinstance(new_fm[key], str):
+            return f"`{filename}` has a `{key}` that isn't text"
+    if "edit_url" in new_fm and not (isinstance(new_fm["edit_url"], str) and EDIT_URL.fullmatch(new_fm["edit_url"])):
+        return f"`{filename}` has an `edit_url` that isn't a GitHub link"
+    old_unsafe = _unsafe_lines(old[1]) if old is not None else {}
+    for line, count in _unsafe_lines(new[1]).items():
+        if count > old_unsafe.get(line, 0):
+            return f"`{filename}` adds HTML, a Hugo shortcode or a link that isn't http(s), mailto or relative"
+    return None
+
+
+def page_paths(files: list[dict[str, Any]]) -> list[tuple[str, bool]]:
+    """The landing pages a version update changes, each with whether it is newly added."""
+    return [(str(f.get("filename")), f.get("status") == "added")
+            for f in files if PACKAGE_PAGE.fullmatch(str(f.get("filename") or ""))]
+
+
 def package_yaml_path(files: list[dict[str, Any]]) -> str | None:
     """The package YAML a version update changes, once `auto_approve_refusal` has passed the files."""
     for change in files:
@@ -119,6 +234,8 @@ def _schema_url_refusal(before: str, after: str, swaps: set[tuple[str, str]], ve
     old_parts, new_parts = before.split("/"), after.split("/")
     if len(old_parts) != len(new_parts) or old_parts[:3] != new_parts[:3]:
         return "`schema_file_url` moved to a different host or path"
+    if new_parts[2] == PINNED_HOST and old_parts[3:PINNED_SEGMENT] != new_parts[3:PINNED_SEGMENT]:
+        return "`schema_file_url` moved to a different repository"
     pinned = _pinned_commit(old_parts, new_parts)
     if not all(_segment_moves_with_version(o, n, swaps) or (i == PINNED_SEGMENT and pinned)
                for i, (o, n) in enumerate(zip(old_parts, new_parts)) if i >= 3):
@@ -131,11 +248,34 @@ def _schema_url_refusal(before: str, after: str, swaps: set[tuple[str, str]], ve
     return None
 
 
-def _updated_on_refusal(before: Any, after: Any) -> str | None:
+# How far ahead of the check's clock `updated_on` may be, for clock skew between the bot and the runner.
+UPDATED_ON_SLACK = 2 * 24 * 60 * 60
+
+
+def _updated_on_refusal(before: Any, after: Any, now: float) -> str | None:
     if not isinstance(after, int) or isinstance(after, bool):
         return "`updated_on` isn't a timestamp"
     if isinstance(before, int) and after < before:
         return "`updated_on` moved backwards"
+    if after > now + UPDATED_ON_SLACK:
+        return "`updated_on` is in the future"
+    return None
+
+
+def _version_key(version: str) -> tuple[tuple[int, int, int], bool]:
+    match = VERSION.fullmatch(version)
+    assert match is not None
+    return (int(match[1]), int(match[2]), int(match[3])), match[4] is None
+
+
+def _version_refusal(before: Any, after: str) -> str | None:
+    if not isinstance(before, str) or not VERSION.fullmatch(before):
+        return "the old `version` isn't a semantic version"
+    (old_core, old_release), (new_core, new_release) = _version_key(before), _version_key(after)
+    if new_core < old_core or (new_core == old_core and old_release and not new_release):
+        return "the new `version` is older than the old one"
+    if before.removeprefix("v") == after.removeprefix("v"):
+        return "`version` changed without a new version number"
     return None
 
 
@@ -146,7 +286,8 @@ def _same(before: dict[Any, Any], after: dict[Any, Any], key: Any) -> bool:
     return type(old) is type(new) and old == new
 
 
-def field_refusal(before: Any, after: Any, tag_commit: TagCommit | None = None) -> str | None:
+def field_refusal(before: Any, after: Any, tag_commit: TagCommit | None = None,
+                  now: float | None = None) -> str | None:
     """Return why this change to a package's YAML needs a person, or None if it only moves the version.
 
     `tag_commit` checks a schema URL pinned to a commit against the release tag for the new version;
@@ -163,6 +304,8 @@ def field_refusal(before: Any, after: Any, tag_commit: TagCommit | None = None) 
     if not isinstance(version, str) or not VERSION.fullmatch(version):
         return "the new `version` isn't a semantic version"
     old_version = before.get("version")
+    if "version" in changed and (refusal := _version_refusal(old_version, version)):
+        return refusal
     swaps = _version_swaps(old_version, version) if isinstance(old_version, str) else set()
 
     if "schema_file_url" in changed:
@@ -174,13 +317,15 @@ def field_refusal(before: Any, after: Any, tag_commit: TagCommit | None = None) 
         if refusal := _schema_url_refusal(old_url, new_url, swaps, version, tag_commit):
             return refusal
     if "updated_on" in changed:
-        return _updated_on_refusal(before.get("updated_on"), after.get("updated_on"))
+        return _updated_on_refusal(before.get("updated_on"), after.get("updated_on"),
+                                   time.time() if now is None else now)
     return None
 
 
 # A version update rewrites only these top-level lines, each a plain one-line `key: value`.
 VERSION_LINE = re.compile(r"(?P<key>version|schema_file_url|updated_on):(?P<value>.*)")
 PLAIN_VALUE = re.compile(r" [A-Za-z0-9][A-Za-z0-9._~%+:/-]*")
+UPDATED_ON_VALUE = re.compile(r" [0-9]{9,11}")
 
 
 def _other_lines(text: str) -> list[str] | None:
@@ -192,7 +337,8 @@ def _other_lines(text: str) -> list[str] | None:
         if match is None:
             others.append(line)
             continue
-        if match["key"] in seen or not PLAIN_VALUE.fullmatch(match["value"]):
+        value_form = UPDATED_ON_VALUE if match["key"] == "updated_on" else PLAIN_VALUE
+        if match["key"] in seen or not value_form.fullmatch(match["value"]):
             return None
         seen.add(match["key"])
     return others

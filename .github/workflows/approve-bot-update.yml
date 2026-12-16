@@ -2,7 +2,8 @@ name: Approve bot update
 
 # Runs master's copy of this file after "Check bot update" passes on a pulumi-bot PR. Only master can
 # use the auto-approve environment, which holds the approver app's key, so a workflow on any other
-# branch can't approve anything. Nothing from the PR branch is checked out or run here.
+# branch can't approve anything. Nothing from the PR branch is checked out or run here, and the job
+# that holds the key runs no third-party code.
 on:
   workflow_run:
     workflows: ["Check bot update"]
@@ -11,10 +12,9 @@ on:
 permissions: {}
 
 jobs:
-  approve:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: auto-approve
     permissions:
       contents: read
       pull-requests: read
@@ -24,6 +24,9 @@ jobs:
       github.event.workflow_run.actor.login == 'pulumi-bot' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       endsWith(github.event.workflow_run.head_branch, '/publish-metadata')
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
+      approve: ${{ steps.check.outputs.approve }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,7 +48,7 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
-          gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open \
+          gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base=master \
             -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" > "$RUNNER_TEMP/pulls.json"
           python3 scripts/ci/community-package/cli.py bot-update-pr --pulls "$RUNNER_TEMP/pulls.json" \
             --head-sha "$HEAD_SHA" > "$RUNNER_TEMP/pr.txt"
@@ -57,9 +60,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ steps.pr.outputs.base }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: scripts/ci/community-package/auto-approve-check.sh "$BASE_SHA" "$HEAD_SHA"
+        run: scripts/ci/community-package/auto-approve-check.sh master "$HEAD_SHA"
 
       - name: Hold for a maintainer
         if: steps.check.outputs.approve != 'true'
@@ -67,9 +69,16 @@ jobs:
           echo "::error::Not auto-approved: master's check refused this update. The job summary or the check step's log says why."
           exit 1
 
+  approve:
+    needs: verify
+    if: needs.verify.outputs.approve == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: auto-approve
+    permissions: {}
+    steps:
       - name: Mint a pull-request token from the approver app
         id: app-token
-        if: steps.check.outputs.approve == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.APPROVER_CLIENT_ID }}
@@ -77,10 +86,9 @@ jobs:
           permission-pull-requests: write
 
       - name: Approve the commit that was checked
-        if: steps.check.outputs.approve == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          PR: ${{ steps.pr.outputs.pr }}
+          PR: ${{ needs.verify.outputs.pr }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           current="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.head.sha')"

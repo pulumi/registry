@@ -535,6 +535,7 @@ All workflow files live in `.github/workflows/`.
 | `community-package-policy.yml` | Community package pipeline policy | PR touching the pipeline sources |
 | `publish-provider-update.yml` | provider docs build | `repository_dispatch` |
 | `bucket-cleanup.yml` | Scheduled jobs: Bucket cleanup | Daily 3:00 PM UTC |
+| `bucket-cleanup-testing.yml` | Scheduled jobs: Bucket cleanup testing | Daily 3:30 PM UTC |
 | `repo-url-audit.yml` | Scheduled jobs: Repo URL audit | Every Monday 2:00 PM UTC |
 
 ### 5.1 `pull-request.yml` — PR Validation + Preview Deploy
@@ -823,14 +824,20 @@ For `resource-provider`: Calls `resourcedocsgen metadata from-github` → create
 
 Runs `make ci_bucket_cleanup` which calls `scripts/ci/bucket-cleanup.sh`, which in turn calls `scripts/ci/remove-buckets.sh push` and `scripts/ci/remove-buckets.sh pr`.
 
-For each deletable bucket (associated with a closed PR):
+It runs in the production account, where the deletable buckets are the `push` buckets more than 10 builds behind the one serving the site. For each deletable bucket:
 
 1. Applies a lifecycle policy: all objects expire after 1 day.
-2. Adds a `CleanupStarted` tag with a timestamp.
+2. Adds a `CleanupStarted` tag with a timestamp, and a `Commit` tag with the commit from the bucket's `metadata.json`.
 3. If the bucket has been in cleanup state for 48+ hours, attempts `aws s3 rb`.
 4. Gives up (with an error) if cleanup has been stalled for 7+ days.
 
 Runs in the production environment (`388588623842:role/ContinuousDelivery`). Node 18.x / Go 1.20.x (older versions pinned in this workflow).
+
+#### `bucket-cleanup-testing.yml` — Remove Leftover PR Preview Buckets
+
+**Trigger**: Daily at 3:30 PM UTC; also `workflow_dispatch`
+
+Runs `scripts/ci/remove-buckets.sh pr` in the testing environment (`571684982431:role/ContinuousDelivery`), where PR previews live. A preview bucket is deletable when its pull request is closed, and it's removed with the same lifecycle steps as above. `DEPLOYMENT_ENVIRONMENT` is empty here because preview buckets are named `registry--origin-pr-<number>-<sha>`. Test-deploy buckets (`registry-testing-origin-*`) aren't touched.
 
 #### `repo-url-audit.yml` — Track Package Repo URL Drift
 
@@ -917,7 +924,7 @@ scripts/ci/pull-request-closed.sh
   4. aws ssm delete-parameter /registry/commits/<sha>/bucket
   5. Post PR comment: "Site previews have been removed."
 
-Daily bucket-cleanup.yml (3:00 PM UTC)
+Daily bucket-cleanup-testing.yml (3:30 PM UTC)
   - Catches any buckets not cleaned up by pull-request-closed.sh
   - Applies 1-day lifecycle expiration policy
   - Deletes bucket after 48+ hours in cleanup state
@@ -1214,6 +1221,7 @@ Note: `mise.toml` and every CI workflow use Node 26.15.0.
 | Link check | 3:00 PM every Monday | `check-links.yml` | `make check_links` |
 | Browser tests (scheduled) | 2:00 PM daily | `run-browser-tests.yml` | `make run-browser-tests` |
 | Stale bucket cleanup | 3:00 PM daily | `bucket-cleanup.yml` | `make ci_bucket_cleanup` |
+| Stale preview cleanup | 3:30 PM daily | `bucket-cleanup-testing.yml` | `scripts/ci/remove-buckets.sh pr` |
 | Package repo URL drift | 2:00 PM every Monday | `repo-url-audit.yml` | `scripts/ci/repo_url_audit.py` |
 
 ---
@@ -1257,7 +1265,7 @@ This is set automatically in CI. If local builds still fail, consider increasing
 
 ### S3 bucket cleanup failures
 
-**Symptom**: `bucket-cleanup.yml` fails or leaves stale buckets.
+**Symptom**: `bucket-cleanup.yml` or `bucket-cleanup-testing.yml` fails or leaves stale buckets.
 
 **Cause**: The lifecycle policy approach means buckets are not immediately deleted. The 2-step process (apply lifecycle → wait 48h → delete) is intentional. Buckets that have been in cleanup state for 7+ days will cause the cleanup script to exit non-zero.
 

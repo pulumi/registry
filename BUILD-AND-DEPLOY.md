@@ -576,7 +576,7 @@ PR opened / committed
         │
         ├── preview-mirror-tools  (skipped for fork PRs; skipped for automation/tfgen-provider-docs label)
         │       ├── Sparse checkout: scripts/generate-versioned-docs.sh, tools/resourcedocsgen/go.mod
-        │       ├── Fetch ESC secrets (pulumi-bot token, for the private module only)
+        │       ├── Fetch ESC secrets (read-only mirror-tools token from pulumi-registry-pr)
         │       └── go install registry-mirror-discover@<pinned commit> → upload artifact
         │
         ├── preview-build  (no secrets, no AWS, no OIDC; install scripts off)
@@ -636,13 +636,13 @@ PR opened / committed
 
 **Concurrency**: `registry-production-deploy`, `cancel-in-progress: false`. One deploy runs at a time; while it runs, GitHub keeps only the newest pending run and cancels older pending ones. Each deploy builds the whole site from `master`, so the newest commit covers the skipped ones. Package publishing is in `publish.yml`, which is not in this group.
 
-**ESC environment**: `github-secrets/pulumi-registry` (OIDC via `id-token: write`, granted only to the `prepare`, `upload`, `release`, and `notify` jobs)
+**ESC environment**: `github-secrets/pulumi-registry` for `release` and `notify`, and `github-secrets/pulumi-registry-pr` for `prepare` through the `build-mirror-tools` action (OIDC via `id-token: write`, granted only to the `prepare`, `upload`, `release`, and `notify` jobs)
 
 **Jobs**: the deploy is five jobs in a row, plus a `notify` job that posts to Slack when one of them fails. Only `upload` and `release` assume the AWS role, and neither installs site dependencies or runs the site build. `build` and `smoke-test` have no cloud credentials and are not in the `production` environment.
 
 | Job | Runner | Credentials | What it does |
 |---|---|---|---|
-| `prepare` | `ubuntu-latest` | ESC (bot token) | Records the `master` commit every later job checks out, builds `registry-mirror-discover` with the `build-mirror-tools` action, and passes the environment's Algolia and `DEPLOYMENT_ENVIRONMENT` variables to `build` as outputs |
+| `prepare` | `ubuntu-latest` | ESC (read-only mirror-tools token) | Records the `master` commit every later job checks out, builds `registry-mirror-discover` with the `build-mirror-tools` action, and passes the environment's Algolia and `DEPLOYMENT_ENVIRONMENT` variables to `build` as outputs |
 | `build` | `pulumi-service-ubuntu-24.04-16core` | none | `make ci-build-site`, then packs `public/`, `llm-docs-out/`, and `search-index.json` into the `site` artifact |
 | `upload` | `pulumi-service-ubuntu-24.04-16core` | AWS role | Unpacks the `site` artifact, syncs it to a new origin bucket, and applies the S3 redirects there |
 | `smoke-test` | `ubuntu-latest` | none | Runs the Cypress smoke tests against the new bucket's website URL |
@@ -1146,7 +1146,7 @@ Runs every Monday at 3:00 PM UTC in CI.
 A workflow run on any branch can open whatever the OIDC trust policy lets this repository open, whatever the workflow file says, because the branch controls the workflow file. So the secrets are split by who can reach them:
 
 - `pulumi-registry-pr` holds only what branch runs need: `REGISTRY_MIRROR_TOOLS_TOKEN`, a read-only token for the private `registry-mirror-tools` module, and `SLACK_WEBHOOK_URL`. Pull request runs, `test-ci-scripts.yml`, `testing-deploy.yml`, `/preview`, and the `build-mirror-tools` action open it.
-- `pulumi-registry` holds the rest, including `PULUMI_BOT_TOKEN` and `PULUMI_ACCESS_TOKEN`, and is for workflows that run only on `master`. The OIDC trust policy should let only `master` runs open it. Don't open it from a job that can run on another branch.
+- `pulumi-registry` holds the rest, including `PULUMI_BOT_TOKEN` and `PULUMI_ACCESS_TOKEN`, and is for workflows meant to run only on `master`. Several of them also have `workflow_dispatch`, so a branch can run its own copy: only the OIDC trust policy, which should let only `master` runs open this environment, keeps those runs out. Don't open it from a job that's meant to run on other branches.
 
 `testing-deploy.yml`'s release job deploys with the Pulumi Cloud token its OIDC login returns, so the token's team needs access to the testing stack and the stacks it references.
 
@@ -1182,7 +1182,7 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 
 | Variable | Source | Used in | Purpose |
 |---|---|---|---|
-| `PULUMI_ACCESS_TOKEN` | ESC (`pulumi-registry`) | production release, scheduled bucket cleanup | Authenticate with Pulumi Cloud (the test release uses its OIDC token instead) |
+| `PULUMI_ACCESS_TOKEN` | ESC (`pulumi-registry`) | production release, publish, scheduled bucket cleanup | Authenticate with Pulumi Cloud (the test release uses its OIDC token instead) |
 | `AWS_ACCESS_KEY_ID` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_SECRET_ACCESS_KEY` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_CI_ROLE_ARN` | ESC | preview | IAM role to assume in testing account |
@@ -1350,7 +1350,7 @@ Pulumi Cloud plays **four distinct roles** in this system:
 | Role | Mechanism | Purpose |
 |---|---|---|
 | **Registry API** | `api.pulumi.com/api/registry` | Stores published package versions; queried by the Pulumi CLI for package and plugin resolution |
-| **Secrets / ESC** | `github-secrets/pulumi-registry` environment | Provides CI secrets (tokens, keys) via OIDC; eliminates long-lived secrets in GitHub |
+| **Secrets / ESC** | `github-secrets/pulumi-registry` (master) and `github-secrets/pulumi-registry-pr` (branch runs) environments | Provides CI secrets (tokens, keys) via OIDC; eliminates long-lived secrets in GitHub |
 | **IaC State Backend** | `pulumi/registry/testing` and `pulumi/registry/production` stacks | Stores Terraform-like state for the AWS infrastructure (CloudFront, S3, policies) managed by `infrastructure/index.ts` |
 | **Stack References** | `pulumi/dwh-workflows-*` stacks | Exposes runtime service URLs and IAM role ARNs as stack outputs, consumed by the build and deploy pipeline |
 

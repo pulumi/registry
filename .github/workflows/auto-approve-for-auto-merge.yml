@@ -66,9 +66,9 @@ jobs:
           gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
             -f event=APPROVE -f commit_id="$HEAD_SHA" --silent
 
-      # A held update fails this job so it shows on the PR; the step summary says why.
+      # A held update fails this job so it shows on the PR; the step summary or the check step's log says why.
       - name: Hold for a maintainer
         if: steps.check.outputs.approve != 'true'
         run: |
-          echo "::error::Not auto-approved: this update needs a maintainer's review. The job summary says why."
+          echo "::error::Not auto-approved: this update needs a maintainer's review. The job summary or the check step's log says why."
           exit 1

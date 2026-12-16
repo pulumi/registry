@@ -1292,6 +1292,7 @@ class FieldRefusalTests(unittest.TestCase):
         base = STRIPE_BEFORE["schema_file_url"]
         for url in (base.replace("raw.githubusercontent.com", "evil.example.com").replace("v1.2.3", "v1.2.4"),
                     base.replace("stripe/pulumi-stripe", "stripe/pulumi-stripe2").replace("v1.2.3", "v1.2.4"),
+                    base.replace("/stripe/pulumi-stripe/", "/evil/pulumi-stripe/").replace("v1.2.3", "v1.2.4"),
                     base.replace("v1.2.3", "v1.2.4").replace("schema.json", "other.json"),
                     base.replace("v1.2.3", "v1.2.4") + "?x=1",
                     base.replace("v1.2.3", "v1.2.4").replace("https://", "http://"),

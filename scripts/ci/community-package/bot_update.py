@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import re
 import time
+import urllib.parse
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
+
+if TYPE_CHECKING:
+    from markdown_it.token import Token
 
 PACKAGE_YAML = re.compile(r"themes/default/data/registry/packages/(?P<name>[a-z0-9][a-z0-9-]*)\.yaml")
 PACKAGE_PAGE = re.compile(r"themes/default/content/registry/packages/(?P<name>[a-z0-9][a-z0-9-]*)/"
@@ -75,11 +79,12 @@ PAGE_NEW_KEYS = PAGE_CHANGEABLE_KEYS | {"layout"}
 PAGE_NEW_LAYOUTS = frozenset({"package", "installation", "overview"})
 EDIT_URL = re.compile(r"https://github\.com/[A-Za-z0-9._~%+/-]+")
 FRONT_MATTER_KEY = re.compile(r"(?P<key>[^\s#:][^:]*):")
-FENCE = re.compile(r" {0,3}(```|~~~)")
 # A Markdown link, image or reference definition target: `](target` or `[label]: target`.
 LINK_TARGET = re.compile(r"\]\(\s*<?(?P<inline>[^\s)>]*)|^\s{0,3}\[[^\]]+\]:\s*<?(?P<ref>\S*?)>?(\s|$)")
 SAFE_TARGET = re.compile(r"(https?://|mailto:)[^\s&\\]*|[#/.?]?[A-Za-z0-9._~%+/#?=-]*")
 SCRIPT_SCHEME = re.compile(r"(java|vb)script\s*:|data\s*:\s*text/html", re.IGNORECASE)
+SAFE_DESTINATION = re.compile(r"(https?://|mailto:)\S*|[^:/?#]*([/?#].*)?", re.IGNORECASE | re.DOTALL)
+STRIPPED_FROM_URLS = re.compile(r"[\x00-\x20\x7f]")
 
 
 def _split_page(text: str) -> tuple[str, str] | None:
@@ -104,23 +109,6 @@ def _front_matter(text: str) -> dict[Any, Any] | None:
     return parsed if isinstance(parsed, dict) else None
 
 
-def _live_lines(body: str) -> list[str]:
-    """The body's lines outside fenced code blocks, which Hugo renders as Markdown and raw HTML."""
-    live: list[str] = []
-    fence: str | None = None
-    for line in body.split("\n"):
-        if match := FENCE.match(line):
-            marker = match[1]
-            if fence is None:
-                fence = marker
-            elif marker == fence:
-                fence = None
-            continue
-        if fence is None:
-            live.append(line)
-    return live
-
-
 def _unsafe_line(line: str) -> bool:
     if PAGE_MARKUP.search(line) or SCRIPT_SCHEME.search(line):
         return True
@@ -131,19 +119,48 @@ def _unsafe_line(line: str) -> bool:
     return False
 
 
-def _unsafe_lines(body: str) -> dict[str, int]:
+def _tokens(tokens: list[Token]) -> list[Token]:
+    flat: list[Token] = []
+    for token in tokens:
+        flat.append(token)
+        flat.extend(_tokens(token.children or []))
+    return flat
+
+
+def _unsafe_destinations(body: str) -> list[str]:
+    """Link and image targets, as a CommonMark parser decodes them, that aren't http(s), mailto or relative."""
+    # Imported here so the community package check, which shares this module, doesn't need it installed.
+    from markdown_it import MarkdownIt
+
+    parser = MarkdownIt("commonmark")
+    parser.validateLink = lambda url: True  # type: ignore[method-assign]
+    unsafe: list[str] = []
+    for token in _tokens(parser.parse(body)):
+        if token.type == "html_block" or token.type == "html_inline":
+            unsafe.append(token.content)
+        target = token.attrs.get("href") if token.type == "link_open" else token.attrs.get("src")
+        if token.type in ("link_open", "image") and isinstance(target, str):
+            decoded = STRIPPED_FROM_URLS.sub("", urllib.parse.unquote(target))
+            if not SAFE_DESTINATION.fullmatch(decoded):
+                unsafe.append(target)
+    return unsafe
+
+
+def _unsafe_items(body: str) -> dict[str, int]:
+    """Every line that looks unsafe, fenced or not, and every unsafe destination the parser finds."""
+    items = [line for line in body.split("\n") if _unsafe_line(line)] + _unsafe_destinations(body)
     counts: dict[str, int] = {}
-    for line in _live_lines(body):
-        if _unsafe_line(line):
-            counts[line] = counts.get(line, 0) + 1
+    for item in items:
+        counts[item] = counts.get(item, 0) + 1
     return counts
 
 
 def page_refusal(filename: str, before: str | None, after: str) -> str | None:
     """Return why this change to a landing page needs a person, or None if it is safe to publish unreviewed.
 
-    Only `title`, `meta_desc` and `edit_url` may change in the front matter, and the rendered body (outside
-    code fences) may not gain HTML, a shortcode, or a link whose target isn't http(s), mailto or relative.
+    Only `title`, `meta_desc` and `edit_url` may change in the front matter, and the body may not gain HTML,
+    a shortcode, or a link whose target isn't http(s), mailto or relative. Lines in code fences count too,
+    so a fence the check reads differently from Hugo can't hide anything.
     """
     new = _split_page(after)
     old = _split_page(before) if before is not None else None
@@ -167,9 +184,9 @@ def page_refusal(filename: str, before: str | None, after: str) -> str | None:
             return f"`{filename}` has a `{key}` that isn't text"
     if "edit_url" in new_fm and not (isinstance(new_fm["edit_url"], str) and EDIT_URL.fullmatch(new_fm["edit_url"])):
         return f"`{filename}` has an `edit_url` that isn't a GitHub link"
-    old_unsafe = _unsafe_lines(old[1]) if old is not None else {}
-    for line, count in _unsafe_lines(new[1]).items():
-        if count > old_unsafe.get(line, 0):
+    old_unsafe = _unsafe_items(old[1]) if old is not None else {}
+    for item, count in _unsafe_items(new[1]).items():
+        if count > old_unsafe.get(item, 0):
             return f"`{filename}` adds HTML, a Hugo shortcode or a link that isn't http(s), mailto or relative"
     return None
 
@@ -262,17 +279,20 @@ def _updated_on_refusal(before: Any, after: Any, now: float) -> str | None:
     return None
 
 
-def _version_key(version: str) -> tuple[tuple[int, int, int], bool]:
+def _version_key(version: str) -> tuple[tuple[int, int, int], bool, list[tuple[int, int, str]]]:
+    """Semantic version precedence: the core, then a release above its prereleases, then each identifier."""
     match = VERSION.fullmatch(version)
     assert match is not None
-    return (int(match[1]), int(match[2]), int(match[3])), match[4] is None
+    pre = match[4][1:].split(".") if match[4] else []
+    # Numeric identifiers sort numerically and below alphanumeric ones.
+    ids = [(0, int(i), "") if i.isdigit() else (1, 0, i) for i in pre]
+    return (int(match[1]), int(match[2]), int(match[3])), match[4] is None, ids
 
 
 def _version_refusal(before: Any, after: str) -> str | None:
     if not isinstance(before, str) or not VERSION.fullmatch(before):
         return "the old `version` isn't a semantic version"
-    (old_core, old_release), (new_core, new_release) = _version_key(before), _version_key(after)
-    if new_core < old_core or (new_core == old_core and old_release and not new_release):
+    if _version_key(after) < _version_key(before):
         return "the new `version` is older than the old one"
     if before.removeprefix("v") == after.removeprefix("v"):
         return "`version` changed without a new version number"

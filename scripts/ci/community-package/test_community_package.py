@@ -1351,6 +1351,13 @@ class FieldRefusalTests(unittest.TestCase):
         prerelease = {**STRIPE_BEFORE, "version": "v1.2.3-rc.1"}
         self.assertIsNone(self.refusal(prerelease, {**prerelease, "version": "v1.2.3"}))
 
+    def test_prereleases_are_ordered_by_their_identifiers(self) -> None:
+        for before, after, older in (("v1.2.3-rc.2", "v1.2.3-rc.1", True), ("v1.2.3-rc.9", "v1.2.3-rc.10", False),
+                                     ("v1.2.3-beta", "v1.2.3-alpha", True), ("v1.2.3-alpha", "v1.2.3-alpha.1", False),
+                                     ("v1.2.3-alpha.beta", "v1.2.3-alpha.1", True), ("v1.2.3-rc.1", "v1.2.3-rc.2", False)):
+            refusal = self.refusal({**STRIPE_BEFORE, "version": before}, {**STRIPE_BEFORE, "version": after})
+            self.assertEqual("older" in str(refusal), older, (before, after, refusal))
+
     def test_an_updated_on_in_the_future_is_left_for_a_person(self) -> None:
         now = 1797289585.0
         self.assertIsNone(bot_update.field_refusal(STRIPE_BEFORE, STRIPE_AFTER, now=now))
@@ -1598,7 +1605,7 @@ class AutoApproveTests(unittest.TestCase):
         redirected = _page(version="v1.2.4", extra="redirect_to: https://example.com/\n")
         self.assertEqual(self._run([_file(YAML), _file(INDEX)], pages={(INDEX, AFTER_SHA): redirected})[0], 1)
         added = [_file(YAML), _file(INSTALL, status="added")]
-        code, loads = self._run(added)
+        code, loads = self._run(added, pages={(INSTALL, AFTER_SHA): _page(fence="")})
         self.assertEqual(code, 0)
         self.assertNotIn((INSTALL, BEFORE_SHA), loads)
 
@@ -1840,13 +1847,14 @@ def _pr(**overrides: Any) -> dict[str, Any]:
     return pr
 
 
-def _page(version: str = "v1.2.4", body: str = "", extra: str = "", title: str = "Stripe") -> str:
+def _page(version: str = "v1.2.4", body: str = "", extra: str = "", title: str = "Stripe",
+          fence: str = "```html\n<div>example</div>\n```\n") -> str:
     return ("---\n# WARNING: this file was fetched from https://raw.githubusercontent.com/stripe/pulumi-stripe/"
             f"{version}/docs/_index.md\n"
             f"edit_url: https://github.com/stripe/pulumi-stripe/blob/{version}/docs/_index.md\n"
             f"title: {title}\nmeta_desc: Stripe package.\nlayout: package\n{extra}---\n\n"
             "## Overview\n\nSee the [docs](https://stripe.com/docs) and [setup](/registry/packages/stripe/).\n\n"
-            "```html\n<div>example</div>\n```\n" + body)
+            + fence + body)
 
 
 class PageRefusalTests(unittest.TestCase):
@@ -1855,7 +1863,8 @@ class PageRefusalTests(unittest.TestCase):
 
     def test_a_version_update_of_the_page_passes(self) -> None:
         self.assertIsNone(self.refusal(_page("v1.2.3"), _page("v1.2.4", title="Stripe Provider")))
-        self.assertIsNone(self.refusal(None, _page()))
+        self.assertIsNone(self.refusal(None, _page(fence="")))
+        self.assertIn("adds HTML", str(self.refusal(None, _page())))
 
     def test_front_matter_beyond_title_description_and_edit_url_is_left_for_a_person(self) -> None:
         for extra in ("redirect_to: https://example.com/\n", "aliases: [/registry/packages/aws/]\n",
@@ -1894,6 +1903,26 @@ class PageRefusalTests(unittest.TestCase):
     def test_removing_a_fence_that_exposes_markup_is_left_for_a_person(self) -> None:
         unfenced = _page().replace("```html\n", "").replace("```\n", "")
         self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), unfenced)))
+
+
+    def test_a_fence_opener_commonmark_rejects_hides_nothing(self) -> None:
+        for opener in ("```a`b", "````", "  ~~~"):
+            body = f"{opener}\n[x](javascript:alert(1))\n"
+            self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))), opener)
+
+    def test_links_split_across_lines_or_encoded_are_left_for_a_person(self) -> None:
+        for body in ("[a]:\n&#106;avascript:alert(1)\n\n[click][a]\n",
+                     "[x](\n&#106;avascript:alert(1))\n",
+                     "> [y]: &#106;avascript:x\n\n[q][y]\n",
+                     "- [y]: &#x6A;avascript:x\n\n[q][y]\n",
+                     "[x](java\\script:alert(1))\n",
+                     "[x](jav&#x09;ascript:alert(1))\n"):
+            self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))), body)
+
+    def test_new_code_samples_count_too(self) -> None:
+        body = "```js\n[x](javascript:alert(1))\n```\n"
+        self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
+        self.assertIsNone(self.refusal(_page("v1.2.3", body=body), _page(body=body)))
 
 
 class BotPullRequestTests(unittest.TestCase):

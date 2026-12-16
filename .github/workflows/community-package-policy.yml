@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install check dependencies
+        run: pip install --require-hashes --only-binary=":all:" -r requirements-auto-approve.txt
+        working-directory: scripts/ci/community-package
       - name: Unit tests (pure, no network)
         run: python3 -m unittest discover -p 'test_*.py'
         working-directory: scripts/ci/community-package

@@ -88,8 +88,8 @@ SCRIPT_SCHEME = re.compile(r"(java|vb)script\s*:|data\s*:\s*text/html", re.IGNOR
 CHARACTER_REFERENCE = re.compile(r"&(#|[A-Za-z][A-Za-z0-9]*;)")
 # A script or data scheme anywhere in a line, read with backslash escapes removed.
 ANY_SCRIPT_SCHEME = re.compile(r"(java|vb)script:|(?<![a-z])data:", re.IGNORECASE)
-# A heading with an attribute block, which Hugo renders as attributes on the heading.
-HEADING_ATTRIBUTES = re.compile(r"\s{0,3}#.*\{.*\}\s*$")
+# An attribute block (`{#id}`, `{.class}`, `{key=value}`), which Hugo applies to a heading of any form.
+ATTRIBUTE_BLOCK = re.compile(r"\{\s*([#.][\w-]|[\w-]+\s*=)")
 SAFE_DESTINATION = re.compile(r"(https?://|mailto:)\S*|[^:/?#]*([/?#].*)?", re.IGNORECASE | re.DOTALL)
 STRIPPED_FROM_URLS = re.compile(r"[\x00-\x20\x7f]")
 
@@ -119,7 +119,7 @@ def _front_matter(text: str) -> dict[Any, Any] | None:
 def _unsafe_line(line: str) -> bool:
     if PAGE_MARKUP.search(line) or SCRIPT_SCHEME.search(line) or CHARACTER_REFERENCE.search(line):
         return True
-    if ANY_SCRIPT_SCHEME.search(line.replace("\\", "")) or HEADING_ATTRIBUTES.match(line):
+    if ANY_SCRIPT_SCHEME.search(line.replace("\\", "")) or ATTRIBUTE_BLOCK.search(line):
         return True
     for match in LINK_TARGET.finditer(line):
         target = match["inline"] if match["inline"] is not None else match["ref"]
@@ -171,7 +171,7 @@ def page_refusal(filename: str, before: str | None, after: str) -> str | None:
     a shortcode, or a link whose target isn't http(s), mailto or relative. Lines in code fences count too,
     so a fence the check reads differently from Hugo can't hide anything. Every line is checked on its own,
     whatever Markdown it belongs to, so a line that gains a character reference, a script or data scheme, or
-    a heading attribute block waits for a person too.
+    an attribute block waits for a person too.
     """
     new = _split_page(after)
     old = _split_page(before) if before is not None else None

@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install check dependencies
-        run: pip install --require-hashes --only-binary=":all:" -r requirements-auto-approve.txt
+        run: pip install --require-hashes --only-binary=":all:" -r auto-approve-requirements.txt
         working-directory: scripts/ci/community-package
       - name: Unit tests (pure, no network)
         run: python3 -m unittest discover -p 'test_*.py'

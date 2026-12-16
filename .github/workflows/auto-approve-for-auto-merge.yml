@@ -34,7 +34,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install --require-hashes --only-binary=":all:" -r scripts/ci/community-package/requirements-auto-approve.txt
+        run: pip install --require-hashes --only-binary=":all:" -r scripts/ci/community-package/auto-approve-requirements.txt
 
       - name: Check the files and fields the PR changes
         id: check

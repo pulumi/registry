@@ -1934,6 +1934,12 @@ class PageRefusalTests(unittest.TestCase):
                      "## Setup {onclick=alert(1)}\n"):
             self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))), body)
 
+    def test_script_schemes_and_attribute_blocks_in_plain_text_are_left_for_a_person(self) -> None:
+        for body in ("javascript\\:alert(1)\n", "vbscript\\:x\n", "see DATA:text/html,x\n", "JaVaScRiPt:x\n",
+                     "Setup {id=x}\n=====\n", "## Setup {#x} ##\n", "> ## H {.x}\n", "- ## H {#x}\n"):
+            with self.subTest(body=body):
+                self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
+
     def test_an_image_target_is_checked(self) -> None:
         # Only the parser, which decodes the target, sees this one.
         body = "![x](\nvbscript%3Ax)\n"
@@ -1941,6 +1947,7 @@ class PageRefusalTests(unittest.TestCase):
 
     def test_ordinary_text_passes(self) -> None:
         body = ("[l](https://a.com/a%20b) R&D, `a && b`, metadata: yes, [m](mailto:a@b.example)\n"
+                "`{\"a\": 1}` and `${bucket.name}`\n"
                 "![i](/logos/x.svg)\n## Heading\n")
         self.assertIsNone(self.refusal(_page("v1.2.3"), _page(body=body)))
 

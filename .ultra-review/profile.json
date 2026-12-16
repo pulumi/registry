@@ -74,10 +74,11 @@
         "infrastructure/*",
         "scripts/*",
         "Makefile",
-        "package.json"
+        "package.json",
+        "themes/default/theme/package.json"
       ],
       "lines": ["\\S"],
-      "why": "a push to master deploys the live site and publishes packages to the registry service through these files (push.yml runs make ci_push, and the build runs the root package.json's scripts), so a person reviews any edit to them"
+      "why": "a push to master deploys the live site and publishes packages to the registry service through these files (push.yml runs make ci-build-site, and the build runs the root and theme package.json scripts), so a person reviews any edit to them"
     },
     {
       "name": "Package publisher or repository changed",

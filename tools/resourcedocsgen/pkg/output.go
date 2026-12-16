@@ -15,10 +15,12 @@
 package pkg
 
 import (
+	"fmt"
 	"os"
 	"path"
 	"regexp"
 	"strings"
+	"unicode"
 
 	"github.com/pkg/errors"
 
@@ -125,12 +127,33 @@ func fenceRun(line string) (byte, int, string) {
 	return c, n, line[n:]
 }
 
+// CheckRelPath returns an error unless relPath is a relative, slash-separated
+// path in which every segment contains a letter or digit. Generated paths are
+// built from names in package schemas, so they are checked before writing.
+func CheckRelPath(relPath string) error {
+	if relPath == "" {
+		return errors.New("empty output path")
+	}
+	if strings.Contains(relPath, "\\") {
+		return fmt.Errorf("output path %q contains a backslash", relPath)
+	}
+	for _, seg := range strings.Split(relPath, "/") {
+		if !strings.ContainsFunc(seg, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) {
+			return fmt.Errorf("output path %q has a segment %q without a letter or digit", relPath, seg)
+		}
+	}
+	return nil
+}
+
 // EmitFile writes the file with the provided contents in the output
-// directory outDir.
+// directory outDir. relPath must pass CheckRelPath.
 func EmitFile(outDir, relPath string, contents []byte) error {
 	// Do not emit a file if there are no contents to write.
 	if contents == nil {
 		return nil
+	}
+	if err := CheckRelPath(relPath); err != nil {
+		return err
 	}
 	if strings.HasSuffix(relPath, ".md") {
 		contents = neutralizeHugoShortcodes(contents)

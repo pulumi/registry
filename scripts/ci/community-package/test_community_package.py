@@ -1250,6 +1250,215 @@ INDEX = "themes/default/content/registry/packages/stripe/_index.md"
 INSTALL = "themes/default/content/registry/packages/stripe/installation-configuration.md"
 
 
+BEFORE_SHA = "a" * 40
+AFTER_SHA = "b" * 40
+STRIPE_BEFORE: dict[str, Any] = {
+    "category": "Cloud", "name": "stripe", "publisher": "Stripe",
+    "repo_url": "https://github.com/stripe/pulumi-stripe",
+    "schema_file_url": "https://raw.githubusercontent.com/stripe/pulumi-stripe/v1.2.3/provider/schema.json",
+    "title": "Stripe", "updated_on": 1797261388, "version": "v1.2.3",
+}
+STRIPE_AFTER: dict[str, Any] = {
+    **STRIPE_BEFORE,
+    "schema_file_url": "https://raw.githubusercontent.com/stripe/pulumi-stripe/v1.2.4/provider/schema.json",
+    "updated_on": 1797289585, "version": "v1.2.4",
+}
+
+
+HCL_SHA = "4e7929fc48a7155ea7f9c387b04b268f4c7b7c50"
+HCL_URL = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/{}/registry/schema.json"
+HCL_BEFORE: dict[str, Any] = {"version": "0.20.5", "schema_file_url": HCL_URL.format("a" * 40), "updated_on": 1}
+HCL_AFTER: dict[str, Any] = {"version": "0.20.6", "schema_file_url": HCL_URL.format(HCL_SHA), "updated_on": 2}
+
+
+def _yaml_text(fields: dict[str, Any]) -> str:
+    return yaml.safe_dump(fields, sort_keys=False, width=1000)
+
+
+class FieldRefusalTests(unittest.TestCase):
+    refusal = staticmethod(bot_update.field_refusal)
+
+    def test_a_version_update_passes(self) -> None:
+        self.assertIsNone(self.refusal(STRIPE_BEFORE, STRIPE_AFTER))
+
+    def test_a_bridged_provider_update_passes(self) -> None:
+        url = "https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/dell/powerscale/{}/schema.json"
+        before = {"name": "powerscale", "version": "1.8.3", "schema_file_url": url.format("1.8.3"),
+                  "updated_on": 1790681724}
+        after = {**before, "version": "1.8.4", "schema_file_url": url.format("1.8.4"), "updated_on": 1797291325}
+        self.assertIsNone(self.refusal(before, after))
+
+    def test_a_schema_url_pinned_to_the_tagged_commit_passes(self) -> None:
+        lookups: list[tuple[str, str]] = []
+
+        def tag_commit(slug: str, tag: str) -> str | None:
+            lookups.append((slug, tag))
+            return HCL_SHA
+
+        self.assertIsNone(self.refusal(HCL_BEFORE, HCL_AFTER, tag_commit))
+        self.assertEqual(lookups, [("pulumi/pulumi-hcl", "sdk/go/v0.20.6")])
+        lookups.clear()
+        self.assertIsNone(self.refusal(HCL_BEFORE, {**HCL_AFTER, "version": "v0.20.6"}, tag_commit))
+        self.assertEqual(lookups, [("pulumi/pulumi-hcl", "sdk/go/v0.20.6")])
+
+    def test_a_commit_that_isnt_the_tagged_one_is_left_for_a_person(self) -> None:
+        refusal = "the commit `schema_file_url` is pinned to isn't the one tagged `sdk/go/v0.20.6`"
+        for tag_commit in (lambda slug, tag: "c" * 40, lambda slug, tag: None, None):
+            self.assertEqual(self.refusal(HCL_BEFORE, HCL_AFTER, tag_commit), refusal)
+
+    def test_a_commit_pin_may_not_move_repository_or_sit_elsewhere(self) -> None:
+        def tagged(slug: str, tag: str) -> str | None:
+            return HCL_SHA
+
+        for old, new in (("/pulumi/pulumi-hcl/", "/evil/pulumi-hcl/"), ("/pulumi/pulumi-hcl/", "/pulumi/other/")):
+            after = {**HCL_AFTER, "schema_file_url": HCL_AFTER["schema_file_url"].replace(old, new)}
+            self.assertEqual(self.refusal(HCL_BEFORE, after, tagged),
+                             "`schema_file_url` changed more than the version in its path", new)
+        versioned_repo = "https://raw.githubusercontent.com/pulumi/pulumi-hcl-{}/{}/schema.json"
+        before = {**HCL_BEFORE, "schema_file_url": versioned_repo.format("0.20.5", "a" * 40)}
+        after = {**HCL_AFTER, "schema_file_url": versioned_repo.format("0.20.6", HCL_SHA)}
+        self.assertEqual(self.refusal(before, after, tagged),
+                         "`schema_file_url` changed more than the version in its path")
+        url = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/main/{}/schema.json"
+        before = {**HCL_BEFORE, "schema_file_url": url.format("a" * 40)}
+        after = {**HCL_AFTER, "schema_file_url": url.format(HCL_SHA)}
+        self.assertEqual(self.refusal(before, after, tagged),
+                         "`schema_file_url` changed more than the version in its path")
+        other_host = "https://example.com/pulumi/pulumi-hcl/{}/schema.json"
+        before = {**HCL_BEFORE, "schema_file_url": other_host.format("a" * 40)}
+        after = {**HCL_AFTER, "schema_file_url": other_host.format(HCL_SHA)}
+        self.assertEqual(self.refusal(before, after, tagged),
+                         "`schema_file_url` changed more than the version in its path")
+
+    def test_a_timestamp_only_refresh_passes(self) -> None:
+        self.assertIsNone(self.refusal(STRIPE_BEFORE, {**STRIPE_BEFORE, "updated_on": 1797300000}))
+
+    def test_prerelease_and_build_versions_pass(self) -> None:
+        for version in ("1.2.4-alpha.1", "v1.2.4-rc.2+build.7", "0.0.1"):
+            after = {**STRIPE_AFTER, "version": version,
+                     "schema_file_url": STRIPE_BEFORE["schema_file_url"].replace("v1.2.3", version)}
+            self.assertIsNone(self.refusal(STRIPE_BEFORE, after), version)
+
+    def test_any_other_field_is_left_for_a_person(self) -> None:
+        for name, value in (("publisher", "Someone Else"), ("repo_url", "https://github.com/x/y"),
+                            ("description", "new words"), ("package_status", "ga"), ("name", "stripe2"),
+                            ("logo_url", "https://example.com/a.svg")):
+            refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, name: value})
+            self.assertIn(f"`{name}`", str(refusal), name)
+
+    def test_an_added_or_removed_field_is_left_for_a_person(self) -> None:
+        self.assertIn("`keywords`", str(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "keywords": ["x"]})))
+        removed = {k: v for k, v in STRIPE_AFTER.items() if k != "category"}
+        self.assertIn("`category`", str(self.refusal(STRIPE_BEFORE, removed)))
+
+    def test_an_odd_field_name_is_not_echoed(self) -> None:
+        refusal = str(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "a`b @team": 1}))
+        self.assertIn("unusual name", refusal)
+        self.assertNotIn("@team", refusal)
+
+    def test_a_version_that_is_not_semver_is_left_for_a_person(self) -> None:
+        for version in ("1.2.4;id", "1.2.4 ", "$(id)", "`id`", "1.2.4\n", "'1.2.4'", "1.2", "latest", "01.2.3", ""):
+            after = {**STRIPE_AFTER, "version": version}
+            self.assertIn("semantic version", str(self.refusal(STRIPE_BEFORE, after)), repr(version))
+        self.assertIsNotNone(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "version": 1.2}))
+
+    def test_a_schema_url_with_a_segment_added_or_dropped_is_left_for_a_person(self) -> None:
+        moved = STRIPE_AFTER["schema_file_url"]
+        for url in (moved + "/extra", moved.rsplit("/", 1)[0]):
+            refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "schema_file_url": url})
+            self.assertEqual(refusal, "`schema_file_url` moved to a different host or path", url)
+
+    def test_a_commit_sha_may_only_be_swapped_for_another(self) -> None:
+        url = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/{}/registry/schema.json"
+        before = {"version": "0.20.5", "schema_file_url": url.format("a" * 40), "updated_on": 1}
+        for segment in ("main", "0.20.6x"):
+            after = {"version": "0.20.6", "schema_file_url": url.format(segment), "updated_on": 2}
+            self.assertEqual(self.refusal(before, after),
+                             "`schema_file_url` changed more than the version in its path", segment)
+        before_tag = {**before, "schema_file_url": url.format("main")}
+        after_sha = {"version": "0.20.6", "schema_file_url": url.format("b" * 40), "updated_on": 2}
+        self.assertEqual(self.refusal(before_tag, after_sha),
+                         "`schema_file_url` changed more than the version in its path")
+
+    def test_a_schema_url_change_without_a_new_version_is_left_for_a_person(self) -> None:
+        url = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/{}/registry/schema.json"
+        before = {"version": "0.20.5", "schema_file_url": url.format("a" * 40), "updated_on": 1}
+        after = {**before, "schema_file_url": url.format("b" * 40), "updated_on": 2}
+        self.assertEqual(self.refusal(before, after), "`schema_file_url` changed without a new `version`")
+
+    def test_a_change_of_type_or_an_added_null_counts_as_a_change(self) -> None:
+        for before_value, after_value in ((False, 0), (True, 1), (1, 1.0)):
+            before = {**STRIPE_BEFORE, "featured": before_value}
+            after = {**STRIPE_AFTER, "featured": after_value}
+            self.assertIn("`featured`", str(self.refusal(before, after)), (before_value, after_value))
+        self.assertIn("`featured`", str(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "featured": None})))
+
+    def test_a_schema_url_that_moves_is_left_for_a_person(self) -> None:
+        base = STRIPE_BEFORE["schema_file_url"]
+        for url in (base.replace("raw.githubusercontent.com", "evil.example.com").replace("v1.2.3", "v1.2.4"),
+                    base.replace("stripe/pulumi-stripe", "stripe/pulumi-stripe2").replace("v1.2.3", "v1.2.4"),
+                    base.replace("/stripe/pulumi-stripe/", "/evil/pulumi-stripe/").replace("v1.2.3", "v1.2.4"),
+                    base.replace("v1.2.3", "v1.2.4").replace("schema.json", "other.json"),
+                    base.replace("v1.2.3", "v1.2.4") + "?x=1",
+                    base.replace("v1.2.3", "v1.2.4").replace("https://", "http://"),
+                    base.replace("v1.2.3", "v1.2.4").replace("provider/", "provider/extra/")):
+            self.assertIsNotNone(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "schema_file_url": url}), url)
+
+    def test_a_schema_url_added_or_not_text_is_left_for_a_person(self) -> None:
+        before = {k: v for k, v in STRIPE_BEFORE.items() if k != "schema_file_url"}
+        self.assertIsNotNone(self.refusal(before, STRIPE_AFTER))
+        self.assertIsNotNone(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "schema_file_url": ["x"]}))
+
+    def test_a_bad_timestamp_is_left_for_a_person(self) -> None:
+        for stamp in ("1797289585", True, None, 1797289585.0):
+            refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "updated_on": stamp})
+            self.assertEqual(refusal, "`updated_on` isn't a timestamp", stamp)
+        refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "updated_on": 1797000000})
+        self.assertEqual(refusal, "`updated_on` moved backwards")
+
+    def test_unreadable_yaml_is_left_for_a_person(self) -> None:
+        self.assertIsNotNone(self.refusal(None, STRIPE_AFTER))
+        self.assertIsNotNone(self.refusal(STRIPE_BEFORE, "version: 1"))
+
+
+class LineRefusalTests(unittest.TestCase):
+    refusal = staticmethod(bot_update.line_refusal)
+    BEFORE = ("name: stripe\ntitle: Stripe\npublisher: Stripe\n"
+              "schema_file_url: https://raw.githubusercontent.com/stripe/pulumi-stripe/v1.2.3/provider/schema.json\n"
+              "updated_on: 1797261388\nversion: v1.2.3\n")
+    AFTER = BEFORE.replace("v1.2.3", "v1.2.4").replace("1797261388", "1797289585")
+
+    def test_a_version_update_passes(self) -> None:
+        self.assertIsNone(self.refusal(self.BEFORE, self.AFTER))
+        self.assertIsNone(self.refusal(self.BEFORE, self.BEFORE.replace("1797261388", "1797300000")))
+
+    def test_any_other_line_change_is_left_for_a_person(self) -> None:
+        refusal = "a line other than `version`, `schema_file_url` or `updated_on` changed"
+        for after in (self.AFTER.replace("title: Stripe", "title: Stripe "),
+                      self.AFTER + "# note\n",
+                      self.AFTER.replace("name: stripe\n", ""),
+                      self.AFTER.replace("name: stripe\n", "name: stripe\n  version: v9.9.9\n"),
+                      self.AFTER.replace("title: Stripe\n", "title: Stripe\r\n")):
+            self.assertEqual(self.refusal(self.BEFORE, after), refusal, after)
+
+    def test_a_version_line_that_isnt_one_plain_line_is_left_for_a_person(self) -> None:
+        refusal = "`version`, `schema_file_url` or `updated_on` isn't a single plain line"
+        for line in ('version: "v1.2.4"', "version: v1.2.4 # x", "version: &v v1.2.4", "version: !!str v1.2.4",
+                     "version: |", "version:", "version:  v1.2.4", "version: v1.2.4\nversion: v1.2.4",
+                     "version: [v1.2.4]", "version: -v1.2.4", "version: v1.2.4\r"):
+            after = self.AFTER.replace("version: v1.2.4", line)
+            self.assertEqual(self.refusal(self.BEFORE, after), refusal, line)
+
+    def test_a_before_text_that_isnt_plain_is_left_for_a_person(self) -> None:
+        before = self.BEFORE.replace("version: v1.2.3", 'version: "v1.2.3"')
+        self.assertEqual(self.refusal(before, self.AFTER),
+                         "a line other than `version`, `schema_file_url` or `updated_on` changed")
+
+    def test_an_added_version_line_passes(self) -> None:
+        before = self.BEFORE.replace("updated_on: 1797261388\n", "")
+        self.assertIsNone(self.refusal(before, self.AFTER))
+
+
 class AutoApproveTests(unittest.TestCase):
     refusal = staticmethod(bot_update.auto_approve_refusal)
 
@@ -1294,15 +1503,85 @@ class AutoApproveTests(unittest.TestCase):
         self.assertIsNotNone(self.refusal([]))
         self.assertIsNotNone(self.refusal([_file(YAML), _file(INDEX), _file(INSTALL), _file(INDEX)]))
 
-    def test_the_cli_exits_nonzero_on_a_refusal(self) -> None:
+    def _run(self, files: list[dict[str, Any]], after: dict[str, Any] | str | None = None,
+             before_ref: str = BEFORE_SHA, after_ref: str = AFTER_SHA) -> tuple[int, list[tuple[str, str]]]:
+        loads: list[tuple[str, str]] = []
+
+        def load(path: str, ref: str) -> str:
+            loads.append((path, ref))
+            if ref == BEFORE_SHA:
+                return _yaml_text(STRIPE_BEFORE)
+            return after if isinstance(after, str) else _yaml_text(after or STRIPE_AFTER)
+
+        def no_lookup(slug: str, tag: str) -> str | None:
+            raise AssertionError("no tag lookup expected")
+
         with tempfile.TemporaryDirectory() as scratch:
-            files = Path(scratch) / "files.json"
-            files.write_text(json.dumps([_file(YAML), _file(".github/workflows/push.yml")]))
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps(files))
+            args = argparse.Namespace(files=str(listed), before=before_ref, after=after_ref)
             with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(cli.main(["auto-approve-check", "--files", str(files)]), 1)
-            files.write_text(json.dumps([_file(YAML), _file(INDEX)]))
-            with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(cli.main(["auto-approve-check", "--files", str(files)]), 0)
+                return cli.run_auto_approve_check(args, load=load, tag_commit=no_lookup), loads
+
+    def test_the_cli_exits_nonzero_on_a_refusal(self) -> None:
+        self.assertEqual(self._run([_file(YAML), _file(".github/workflows/push.yml")])[0], 1)
+        code, loads = self._run([_file(YAML), _file(INDEX)])
+        self.assertEqual(code, 0)
+        self.assertEqual(loads, [(YAML, BEFORE_SHA), (YAML, AFTER_SHA)])
+
+    def test_the_cli_refuses_a_field_change_the_file_list_allows(self) -> None:
+        self.assertEqual(self._run([_file(YAML), _file(INDEX)], {**STRIPE_AFTER, "publisher": "someone"})[0], 1)
+        self.assertEqual(self._run([_file(YAML), _file(INDEX)], {**STRIPE_AFTER, "version": "1.2.4;id"})[0], 1)
+
+    def test_the_cli_refuses_a_text_change_the_parsed_fields_hide(self) -> None:
+        after = _yaml_text(STRIPE_AFTER)
+        self.assertEqual(self._run([_file(YAML)], after)[0], 0)
+        for changed in (after + "# a comment\n", after.replace("version: v1.2.4", "version: v1.2.3\nversion: v1.2.4"),
+                        after.replace("version: v1.2.4", "version: 'v1.2.4'")):
+            self.assertEqual(self._run([_file(YAML)], changed)[0], 1, changed)
+
+    def test_the_cli_refuses_without_commits_to_compare(self) -> None:
+        code, loads = self._run([_file(YAML), _file(INDEX)], before_ref="")
+        self.assertEqual(code, 1)
+        self.assertEqual(loads, [])
+        code, loads = self._run([_file(YAML), _file(INDEX)], after_ref="HEAD")
+        self.assertEqual(code, 1)
+        self.assertEqual(loads, [])
+
+    def test_the_cli_keeps_a_refusal_on_one_line(self) -> None:
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML), _file("x\n::set-output name=approve::true")]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(cli.run_auto_approve_check(args), 1)
+        self.assertEqual(len(out.getvalue().splitlines()), 1)
+        self.assertNotIn("\n::", out.getvalue())
+
+    def test_the_cli_does_not_echo_a_parser_error(self) -> None:
+        def unparseable(path: str, ref: str) -> str:
+            return "version: [\n\t::set-output name=approve::true\n"
+
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML)]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                self.assertEqual(cli.run_auto_approve_check(args, load=unparseable), 1)
+        self.assertNotIn("set-output", err.getvalue())
+
+    def test_the_cli_refuses_when_the_yaml_cannot_be_read(self) -> None:
+        def unreadable(path: str, ref: str) -> str:
+            raise urllib.error.URLError("down")
+
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML)]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cli.run_auto_approve_check(args, load=unreadable), 1)
 
     def test_the_workflow_checks_files_from_the_base_branch_before_approving(self) -> None:
         workflow = yaml.safe_load((Path(__file__).resolve().parents[3]
@@ -1317,8 +1596,19 @@ class AutoApproveTests(unittest.TestCase):
         self.assertEqual(steps[check].get("id"), "check")
         self.assertEqual(steps[approve].get("if"), "steps.check.outputs.approve == 'true'")
         self.assertIn("commit_id=", runs[approve])
+        self.assertIn('--before "$merge_base" --after "$HEAD_SHA"', runs[check])
+        self.assertNotIn("${{", runs[check])
+        script = runs[check]
+        stop, resume = script.index('echo "::stop-commands::$stop_token"'), script.index('echo "::$stop_token::"')
+        self.assertLess(stop, script.index("auto-approve-check"))
+        self.assertLess(script.index("auto-approve-check"), resume)
+        self.assertLess(resume, script.index('>> "$GITHUB_OUTPUT"'))
+        hold = next(i for i, r in enumerate(runs) if "exit 1" in r)
+        self.assertEqual(steps[hold].get("if"), "steps.check.outputs.approve != 'true'")
+        self.assertEqual(workflow["on"] if "on" in workflow else workflow[True], "pull_request")
         job_if = workflow["jobs"]["auto-approve"]["if"]
         self.assertIn("github.event.pull_request.user.login == 'pulumi-bot'", job_if)
+        self.assertIn("github.event.sender.login == 'pulumi-bot'", job_if)
         self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", job_if)
         self.assertIn("endsWith(github.event.pull_request.head.ref, '/publish-metadata')", job_if)
 

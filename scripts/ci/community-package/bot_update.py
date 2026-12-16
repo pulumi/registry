@@ -7,6 +7,8 @@ PACKAGE_YAML = re.compile(r"themes/default/data/registry/packages/(?P<name>[a-z0
 PACKAGE_PAGE = re.compile(r"themes/default/content/registry/packages/(?P<name>[a-z0-9][a-z0-9-]*)/"
                           r"(?P<page>_index|installation-configuration)\.md")
 MAX_FILES = 3
+# Raw HTML (tags, comments, doctype) or a Hugo shortcode in an added page line.
+PAGE_MARKUP = re.compile(r"<[A-Za-z!/?]|\{\{[<%]")
 
 
 def _refusal_for(change: dict[str, Any]) -> tuple[str | None, str | None]:
@@ -43,4 +45,20 @@ def auto_approve_refusal(files: list[dict[str, Any]]) -> str | None:
         return "the PR changes more than one package: " + ", ".join(sorted(names))
     if not has_yaml:
         return "the PR doesn't change the package's YAML"
+    for change in files:
+        if refusal := _page_markup_refusal(change):
+            return refusal
+    return None
+
+
+def _page_markup_refusal(change: dict[str, Any]) -> str | None:
+    filename = str(change.get("filename") or "")
+    if not PACKAGE_PAGE.fullmatch(filename):
+        return None
+    patch = change.get("patch")
+    if not isinstance(patch, str):
+        return f"GitHub didn't return the diff of `{filename}`, so its new lines couldn't be checked"
+    for line in patch.split("\n"):
+        if line.startswith("+") and not line.startswith("+++") and PAGE_MARKUP.search(line):
+            return f"`{filename}` adds HTML or a Hugo shortcode"
     return None

@@ -1241,8 +1241,10 @@ class ApproversTests(unittest.TestCase):
         self.assertEqual(cli.approvers(reviews, "head", _writers("github-actions[bot]", "pulumi-bot")), set())
 
 
-def _file(filename: str, status: str = "modified") -> dict[str, Any]:
-    return {"filename": filename, "status": status}
+def _file(filename: str, status: str = "modified", patch: str | None = None) -> dict[str, Any]:
+    if patch is None:
+        patch = "@@ -1,2 +1,2 @@\n title: Stripe\n-version: 1.0.0\n+version: 1.1.0"
+    return {"filename": filename, "status": status, "patch": patch}
 
 
 YAML = "themes/default/data/registry/packages/stripe.yaml"
@@ -1293,6 +1295,23 @@ class AutoApproveTests(unittest.TestCase):
     def test_no_files_or_too_many_are_left_for_a_person(self) -> None:
         self.assertIsNotNone(self.refusal([]))
         self.assertIsNotNone(self.refusal([_file(YAML), _file(INDEX), _file(INSTALL), _file(INDEX)]))
+
+    def test_a_page_that_adds_html_or_a_shortcode_is_left_for_a_person(self) -> None:
+        for added in ('<script src="https://example.com/x.js"></script>', "<!-- note -->",
+                      "</div>", '{{< notes type="info" >}}', "{{% notes %}}", "text <img src=x>"):
+            patch = f"@@ -1,1 +1,2 @@\n Intro\n+{added}"
+            for page in (INDEX, INSTALL):
+                refusal = self.refusal([_file(YAML), _file(page, patch=patch)])
+                self.assertIn("adds HTML or a Hugo shortcode", str(refusal), added)
+
+    def test_html_on_removed_or_unchanged_lines_is_fine(self) -> None:
+        patch = "@@ -1,2 +1,2 @@\n <div>kept</div>\n-<b>old</b>\n+Plain text, 1 < 2 and {{ not a shortcode }}"
+        self.assertIsNone(self.refusal([_file(YAML), _file(INDEX, patch=patch)]))
+
+    def test_a_page_without_a_diff_is_left_for_a_person(self) -> None:
+        page = _file(INDEX)
+        del page["patch"]
+        self.assertIn("didn't return the diff", str(self.refusal([_file(YAML), page])))
 
     def test_the_cli_exits_nonzero_on_a_refusal(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:

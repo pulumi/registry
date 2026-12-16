@@ -308,7 +308,10 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 				continue
 			}
 
-			content = normalizeDocs(content)
+			content, err = filterFrontMatter(normalizeDocs(content), url)
+			if err != nil {
+				return err
+			}
 
 			frontmatter := []byte(`---
 # WARNING: this file was fetched from ` + url + `
@@ -750,7 +753,10 @@ func readDocsFile(client HTTPDoer, url string) ([]byte, error) {
 		return nil, err
 	}
 
-	content = normalizeDocs(content)
+	content, err = filterFrontMatter(normalizeDocs(content), url)
+	if err != nil {
+		return nil, err
+	}
 
 	rest, ok := bytes.CutPrefix(bytes.TrimLeft(content, "\n\t\r "), []byte("---\n"))
 	if !ok {

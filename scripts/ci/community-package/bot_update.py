@@ -59,6 +59,6 @@ def _page_markup_refusal(change: dict[str, Any]) -> str | None:
     if not isinstance(patch, str):
         return f"GitHub didn't return the diff of `{filename}`, so its new lines couldn't be checked"
     for line in patch.split("\n"):
-        if line.startswith("+") and not line.startswith("+++") and PAGE_MARKUP.search(line):
+        if line.startswith("+") and PAGE_MARKUP.search(line):
             return f"`{filename}` adds HTML or a Hugo shortcode"
     return None

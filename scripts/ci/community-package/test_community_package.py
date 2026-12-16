@@ -1297,7 +1297,7 @@ class AutoApproveTests(unittest.TestCase):
         self.assertIsNotNone(self.refusal([_file(YAML), _file(INDEX), _file(INSTALL), _file(INDEX)]))
 
     def test_a_page_that_adds_html_or_a_shortcode_is_left_for_a_person(self) -> None:
-        for added in ('<script src="https://example.com/x.js"></script>', "<!-- note -->",
+        for added in ('<script src="https://example.com/x.js"></script>', "<!-- note -->", "++<b>x</b>",
                       "</div>", '{{< notes type="info" >}}', "{{% notes %}}", "text <img src=x>"):
             patch = f"@@ -1,1 +1,2 @@\n Intro\n+{added}"
             for page in (INDEX, INSTALL):

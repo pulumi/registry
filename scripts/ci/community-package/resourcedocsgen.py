@@ -34,12 +34,13 @@ def generate_metadata(slug: str, schema_file: str, tag: str, provider_name: str,
 def print_dropped_front_matter(stderr: str, label: str) -> None:
     """Show the front matter keys resourcedocsgen dropped from a fetched page.
 
-    Each line is indented so that no line from the page can start a workflow command.
+    Each line starts with "| ", so no line from the page can start a workflow command
+    (the runner ignores leading whitespace when it looks for "::").
     """
     dropped = [line for line in stderr.splitlines() if "Dropping front matter key" in line]
     if not dropped:
         return
     print(f"::group::resourcedocsgen dropped front matter keys from {label}", file=sys.stderr)
     for line in dropped:
-        print(f"  {line}", file=sys.stderr)
+        print(f"| {line}", file=sys.stderr)
     print("::endgroup::", file=sys.stderr)

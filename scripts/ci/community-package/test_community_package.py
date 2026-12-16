@@ -1833,7 +1833,7 @@ class DroppedFrontMatterTests(unittest.TestCase):
         self.assertEqual(lines[0], "::group::resourcedocsgen dropped front matter keys from o/r@v1")
         self.assertEqual(len(lines), 3)
         self.assertIn("key=weight", lines[1])
-        self.assertTrue(lines[1].startswith("  "))
+        self.assertTrue(lines[1].startswith("| "))
         self.assertEqual(lines[2], "::endgroup::")
 
     def test_nothing_is_shown_when_no_key_was_dropped(self) -> None:

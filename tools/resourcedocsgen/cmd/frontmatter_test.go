@@ -56,6 +56,11 @@ func TestFilterFrontMatter(t *testing.T) {
 			want:  "---\ntitle: Example\nlayout: package\n---\nBody.\n",
 		},
 		{
+			name:  "only ASCII case is ignored when matching keys",
+			input: "---\ntitle: Example\nde\u017fcription: Other\n---\nBody.\n",
+			want:  "---\ntitle: Example\n---\nBody.\n",
+		},
+		{
 			name:  "a layout that isn't in use is dropped",
 			input: "---\ntitle: Example\nlayout: something-else\n---\nBody.\n",
 			want:  "---\ntitle: Example\n---\nBody.\n",

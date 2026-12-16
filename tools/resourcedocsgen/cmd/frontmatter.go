@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -66,7 +67,7 @@ func filterFrontMatter(content []byte, source string) ([]byte, error) {
 		seen := map[string]bool{}
 		for i := 0; i+1 < len(pairs); i += 2 {
 			key, value := pairs[i], pairs[i+1]
-			name := strings.ToLower(key.Value)
+			name := asciiLower(key.Value)
 			if seen[name] {
 				return nil, fmt.Errorf("front matter in %s sets %q more than once", source, name)
 			}
@@ -128,19 +129,25 @@ func dropReason(key, value *yaml.Node) string {
 	default:
 		return "value is not a string"
 	}
-	if strings.EqualFold(key.Value, "layout") && !fetchedPageLayouts[value.Value] {
+	if asciiLower(key.Value) == "layout" && !fetchedPageLayouts[value.Value] {
 		return "not an allowed layout"
 	}
 	return ""
 }
 
 func allowedFrontMatterKey(key string) bool {
-	for _, k := range fetchedFrontMatterKeys {
-		if strings.EqualFold(key, k) {
-			return true
+	return slices.Contains(fetchedFrontMatterKeys, asciiLower(key))
+}
+
+// asciiLower lowercases only A-Z, so a key matches an allowed name only if it
+// is that name in ASCII letters of any case.
+func asciiLower(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= 'A' && r <= 'Z' {
+			return r + ('a' - 'A')
 		}
-	}
-	return false
+		return r
+	}, s)
 }
 
 // yamlString writes s as a one-line YAML string. A value of printable

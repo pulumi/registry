@@ -297,6 +297,18 @@ def run_auto_approve_check(args: argparse.Namespace,
     return 0
 
 
+def run_bot_update_pr(args: argparse.Namespace) -> int:
+    found = bot_update.bot_pull_request(json.loads(Path(args.pulls).read_text()), args.head_sha, github_api.repo())
+    if isinstance(found, str):
+        print(f"Not approving: {found}.")
+        _write_step_summary(f"Not approved: {found}.")
+        return 1
+    number, base_sha = found
+    print(f"pr={number}")
+    print(f"base={base_sha}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="community-package")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -328,6 +340,12 @@ def main(argv: list[str]) -> int:
                               help="Commit the PR branched from (the compare API's merge base)")
     auto_approve.add_argument("--after", metavar="SHA", required=True, help="The PR's head commit")
     auto_approve.set_defaults(run=run_auto_approve_check)
+
+    bot_pr = sub.add_parser("bot-update-pr")
+    bot_pr.add_argument("--pulls", metavar="PATH", required=True,
+                        help="JSON array of open pull requests, as the GitHub pulls API lists them")
+    bot_pr.add_argument("--head-sha", required=True, help="The commit the first check passed")
+    bot_pr.set_defaults(run=run_bot_update_pr)
 
     preview = sub.add_parser("preview")
     preview.add_argument("--pr", type=int, required=True)

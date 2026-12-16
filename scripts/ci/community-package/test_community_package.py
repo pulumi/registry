@@ -1241,8 +1241,10 @@ class ApproversTests(unittest.TestCase):
         self.assertEqual(cli.approvers(reviews, "head", _writers("github-actions[bot]", "pulumi-bot")), set())
 
 
-def _file(filename: str, status: str = "modified") -> dict[str, Any]:
-    return {"filename": filename, "status": status}
+def _file(filename: str, status: str = "modified", patch: str | None = None) -> dict[str, Any]:
+    if patch is None:
+        patch = "@@ -1,2 +1,2 @@\n title: Stripe\n-version: 1.0.0\n+version: 1.1.0"
+    return {"filename": filename, "status": status, "patch": patch}
 
 
 YAML = "themes/default/data/registry/packages/stripe.yaml"
@@ -1503,6 +1505,23 @@ class AutoApproveTests(unittest.TestCase):
         self.assertIsNotNone(self.refusal([]))
         self.assertIsNotNone(self.refusal([_file(YAML), _file(INDEX), _file(INSTALL), _file(INDEX)]))
 
+    def test_a_page_that_adds_html_or_a_shortcode_is_left_for_a_person(self) -> None:
+        for added in ('<script src="https://example.com/x.js"></script>', "<!-- note -->", "++<b>x</b>",
+                      "</div>", '{{< notes type="info" >}}', "{{% notes %}}", "text <img src=x>"):
+            patch = f"@@ -1,1 +1,2 @@\n Intro\n+{added}"
+            for page in (INDEX, INSTALL):
+                refusal = self.refusal([_file(YAML), _file(page, patch=patch)])
+                self.assertIn("adds HTML or a Hugo shortcode", str(refusal), added)
+
+    def test_html_on_removed_or_unchanged_lines_is_fine(self) -> None:
+        patch = "@@ -1,2 +1,2 @@\n <div>kept</div>\n-<b>old</b>\n+Plain text, 1 < 2 and {{ not a shortcode }}"
+        self.assertIsNone(self.refusal([_file(YAML), _file(INDEX, patch=patch)]))
+
+    def test_a_page_without_a_diff_is_left_for_a_person(self) -> None:
+        page = _file(INDEX)
+        del page["patch"]
+        self.assertIn("didn't return the diff", str(self.refusal([_file(YAML), page])))
+
     def _run(self, files: list[dict[str, Any]], after: dict[str, Any] | str | None = None,
              before_ref: str = BEFORE_SHA, after_ref: str = AFTER_SHA) -> tuple[int, list[tuple[str, str]]]:
         loads: list[tuple[str, str]] = []
@@ -1583,34 +1602,153 @@ class AutoApproveTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(cli.run_auto_approve_check(args, load=unreadable), 1)
 
-    def test_the_workflow_checks_files_from_the_base_branch_before_approving(self) -> None:
-        workflow = yaml.safe_load((Path(__file__).resolve().parents[3]
-                                   / ".github/workflows/auto-approve-for-auto-merge.yml").read_text())
-        steps = workflow["jobs"]["auto-approve"]["steps"]
+    def test_the_check_script_stops_workflow_commands_around_the_check(self) -> None:
+        script = (Path(__file__).resolve().parent / "auto-approve-check.sh").read_text()
+        stop, resume = script.index('echo "::stop-commands::$stop_token"'), script.index('echo "::$stop_token::"')
+        check = script.index("auto-approve-check --files")
+        self.assertLess(stop, check)
+        self.assertLess(check, resume)
+        self.assertLess(resume, script.index('>> "$GITHUB_OUTPUT"'))
+        self.assertIn('--before "$merge_base" --after "$head_sha"', script)
+
+    def test_the_pr_workflow_checks_from_the_base_branch_and_cannot_approve(self) -> None:
+        workflow = _workflow("auto-approve-for-auto-merge.yml")
+        self.assertEqual(workflow["name"], CHECK_WORKFLOW_NAME)
+        self.assertEqual(workflow["on"] if "on" in workflow else workflow[True], "pull_request")
+        self.assertEqual(workflow["permissions"], {})
+        job = workflow["jobs"]["check"]
+        self.assertEqual(job["permissions"], {"contents": "read"})
+        self.assertNotIn("environment", job)
+        steps = job["steps"]
         checkout = next(s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@"))
         self.assertEqual(checkout["with"]["ref"], "${{ github.event.pull_request.base.sha }}")
+        self.assertFalse(checkout["with"]["persist-credentials"])
         runs = [s.get("run", "") for s in steps]
-        check = next(i for i, r in enumerate(runs) if "auto-approve-check" in r)
-        approve = next(i for i, r in enumerate(runs) if "event=APPROVE" in r)
-        self.assertLess(check, approve)
+        self.assertFalse(any("event=APPROVE" in r for r in runs))
+        check = next(i for i, r in enumerate(runs) if "auto-approve-check.sh" in r)
         self.assertEqual(steps[check].get("id"), "check")
-        self.assertEqual(steps[approve].get("if"), "steps.check.outputs.approve == 'true'")
-        self.assertIn("commit_id=", runs[approve])
-        self.assertIn('--before "$merge_base" --after "$HEAD_SHA"', runs[check])
         self.assertNotIn("${{", runs[check])
-        script = runs[check]
-        stop, resume = script.index('echo "::stop-commands::$stop_token"'), script.index('echo "::$stop_token::"')
-        self.assertLess(stop, script.index("auto-approve-check"))
-        self.assertLess(script.index("auto-approve-check"), resume)
-        self.assertLess(resume, script.index('>> "$GITHUB_OUTPUT"'))
         hold = next(i for i, r in enumerate(runs) if "exit 1" in r)
         self.assertEqual(steps[hold].get("if"), "steps.check.outputs.approve != 'true'")
-        self.assertEqual(workflow["on"] if "on" in workflow else workflow[True], "pull_request")
-        job_if = workflow["jobs"]["auto-approve"]["if"]
-        self.assertIn("github.event.pull_request.user.login == 'pulumi-bot'", job_if)
-        self.assertIn("github.event.sender.login == 'pulumi-bot'", job_if)
-        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", job_if)
-        self.assertIn("endsWith(github.event.pull_request.head.ref, '/publish-metadata')", job_if)
+        for condition in ("github.event.pull_request.user.login == 'pulumi-bot'",
+                          "github.event.sender.login == 'pulumi-bot'",
+                          "github.event.pull_request.head.repo.full_name == github.repository",
+                          "endsWith(github.event.pull_request.head.ref, '/publish-metadata')"):
+            self.assertIn(condition, job["if"])
+
+    def test_the_approver_runs_from_master_and_checks_again_before_approving(self) -> None:
+        workflow = _workflow("approve-bot-update.yml")
+        trigger = workflow["on"] if "on" in workflow else workflow[True]
+        self.assertEqual(trigger, {"workflow_run": {"workflows": [CHECK_WORKFLOW_NAME], "types": ["completed"]}})
+        self.assertEqual(workflow["permissions"], {})
+        job = workflow["jobs"]["approve"]
+        self.assertEqual(job["environment"], "auto-approve")
+        self.assertEqual(job["permissions"], {"contents": "read", "pull-requests": "read"})
+        for condition in ("github.event.workflow_run.conclusion == 'success'",
+                          "github.event.workflow_run.event == 'pull_request'",
+                          "github.event.workflow_run.actor.login == 'pulumi-bot'",
+                          "github.event.workflow_run.head_repository.full_name == github.repository",
+                          "endsWith(github.event.workflow_run.head_branch, '/publish-metadata')"):
+            self.assertIn(condition, job["if"])
+        steps = job["steps"]
+        checkouts = [s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")]
+        self.assertEqual(len(checkouts), 1)
+        self.assertEqual(checkouts[0]["with"]["ref"], "${{ github.event.repository.default_branch }}")
+        self.assertFalse(checkouts[0]["with"]["persist-credentials"])
+        names = [s.get("id") or s.get("name") for s in steps]
+        find, check, mint = names.index("pr"), names.index("check"), names.index("app-token")
+        approve = next(i for i, s in enumerate(steps) if "event=APPROVE" in s.get("run", ""))
+        self.assertLess(find, check)
+        self.assertLess(check, mint)
+        self.assertLess(mint, approve)
+        self.assertIn("bot-update-pr", steps[find]["run"])
+        self.assertIn("auto-approve-check.sh", steps[check]["run"])
+        self.assertEqual(steps[check]["env"]["HEAD_SHA"], "${{ github.event.workflow_run.head_sha }}")
+        self.assertEqual(steps[check]["env"]["BASE_SHA"], "${{ steps.pr.outputs.base }}")
+        for i in (mint, approve):
+            self.assertEqual(steps[i].get("if"), "steps.check.outputs.approve == 'true'")
+        self.assertTrue(steps[mint]["uses"].startswith("actions/create-github-app-token@"))
+        self.assertEqual(steps[mint]["with"]["permission-pull-requests"], "write")
+        self.assertEqual(sorted(k for k in steps[mint]["with"] if k.startswith("permission-")),
+                         ["permission-pull-requests"])
+        self.assertEqual(steps[approve]["env"]["GH_TOKEN"], "${{ steps.app-token.outputs.token }}")
+        self.assertIn('commit_id="$HEAD_SHA"', steps[approve]["run"])
+        self.assertLess(steps[approve]["run"].index('!= "$HEAD_SHA"'), steps[approve]["run"].index("event=APPROVE"))
+        for step in steps:
+            self.assertNotIn("${{", step.get("run", ""))
+            self.assertNotIn("secrets.", str(step.get("env", "")))
+        self.assertEqual([i for i, s in enumerate(steps) if "secrets." in str(s.get("with", ""))], [mint])
+
+
+CHECK_WORKFLOW_NAME = "Check bot update"
+
+
+def _workflow(name: str) -> dict[Any, Any]:
+    workflow: dict[Any, Any] = yaml.safe_load((Path(__file__).resolve().parents[3] / ".github/workflows" / name)
+                                              .read_text())
+    return workflow
+
+
+def _pr(**overrides: Any) -> dict[str, Any]:
+    pr: dict[str, Any] = {
+        "number": 42, "state": "open", "user": {"login": "pulumi-bot"},
+        "head": {"sha": AFTER_SHA, "ref": "stripe/publish-metadata", "repo": {"full_name": "pulumi/registry"}},
+        "base": {"sha": BEFORE_SHA, "ref": "master"},
+    }
+    for key, value in overrides.items():
+        if key in ("head", "base"):
+            pr[key] = {**pr[key], **value}
+        else:
+            pr[key] = value
+    return pr
+
+
+class BotPullRequestTests(unittest.TestCase):
+    def find(self, pulls: Any, head_sha: str = AFTER_SHA) -> tuple[int, str] | str:
+        return bot_update.bot_pull_request(pulls, head_sha, "pulumi/registry")
+
+    def test_the_bot_pr_at_the_checked_commit_is_found(self) -> None:
+        self.assertEqual(self.find([_pr()]), (42, BEFORE_SHA))
+        self.assertEqual(self.find([_pr(number=7, head={"sha": "c" * 40}), _pr()]), (42, BEFORE_SHA))
+
+    def test_a_pr_that_moved_past_the_checked_commit_is_not_approved(self) -> None:
+        self.assertIn("0 open pull requests", str(self.find([_pr(head={"sha": "c" * 40})])))
+
+    def test_two_prs_at_the_same_commit_are_not_approved(self) -> None:
+        self.assertIn("2 open pull requests", str(self.find([_pr(), _pr(number=43)])))
+
+    def test_a_pr_that_is_not_a_bot_update_is_not_approved(self) -> None:
+        for pr, reason in ((_pr(state="closed"), "isn't open"),
+                           (_pr(user={"login": "someone"}), "wasn't opened by pulumi-bot"),
+                           (_pr(head={"repo": {"full_name": "fork/registry"}}), "isn't in this repository"),
+                           (_pr(head={"repo": None}), "isn't in this repository"),
+                           (_pr(head={"ref": "stripe/other"}), "publish-metadata"),
+                           (_pr(base={"ref": "release"}), "doesn't target master"),
+                           (_pr(number="42"), "missing"),
+                           (_pr(number=True), "missing"),
+                           (_pr(base={"sha": "HEAD"}), "missing")):
+            self.assertIn(reason, str(self.find([pr])), pr)
+
+    def test_bad_input_is_not_approved(self) -> None:
+        self.assertIsInstance(self.find([_pr()], head_sha="HEAD"), str)
+        self.assertIsInstance(self.find([_pr()], head_sha=""), str)
+        self.assertIsInstance(self.find({"message": "Not Found"}), str)
+        self.assertIsInstance(self.find(["x", None]), str)
+
+    def test_the_cli_prints_outputs_only_when_the_pr_is_found(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch, \
+                patch.dict(os.environ, {"GITHUB_REPOSITORY": "pulumi/registry", "GITHUB_STEP_SUMMARY": ""}):
+            pulls = Path(scratch) / "pulls.json"
+            pulls.write_text(json.dumps([_pr()]))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(cli.main(["bot-update-pr", "--pulls", str(pulls), "--head-sha", AFTER_SHA]), 0)
+            self.assertEqual(out.getvalue().splitlines(), ["pr=42", f"base={BEFORE_SHA}"])
+            pulls.write_text(json.dumps([_pr(user={"login": "someone"})]))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(cli.main(["bot-update-pr", "--pulls", str(pulls), "--head-sha", AFTER_SHA]), 1)
+            self.assertNotIn("pr=", out.getvalue())
 
 
 class HasWriteAccessTests(unittest.TestCase):

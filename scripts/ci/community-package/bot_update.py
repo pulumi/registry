@@ -8,6 +8,8 @@ PACKAGE_YAML = re.compile(r"themes/default/data/registry/packages/(?P<name>[a-z0
 PACKAGE_PAGE = re.compile(r"themes/default/content/registry/packages/(?P<name>[a-z0-9][a-z0-9-]*)/"
                           r"(?P<page>_index|installation-configuration)\.md")
 MAX_FILES = 3
+# Raw HTML (tags, comments, doctype) or a Hugo shortcode in an added page line.
+PAGE_MARKUP = re.compile(r"<[A-Za-z!/?]|\{\{[<%]")
 
 
 def _refusal_for(change: dict[str, Any]) -> tuple[str | None, str | None]:
@@ -44,6 +46,22 @@ def auto_approve_refusal(files: list[dict[str, Any]]) -> str | None:
         return "the PR changes more than one package: " + ", ".join(sorted(names))
     if not has_yaml:
         return "the PR doesn't change the package's YAML"
+    for change in files:
+        if refusal := _page_markup_refusal(change):
+            return refusal
+    return None
+
+
+def _page_markup_refusal(change: dict[str, Any]) -> str | None:
+    filename = str(change.get("filename") or "")
+    if not PACKAGE_PAGE.fullmatch(filename):
+        return None
+    patch = change.get("patch")
+    if not isinstance(patch, str):
+        return f"GitHub didn't return the diff of `{filename}`, so its new lines couldn't be checked"
+    for line in patch.split("\n"):
+        if line.startswith("+") and PAGE_MARKUP.search(line):
+            return f"`{filename}` adds HTML or a Hugo shortcode"
     return None
 
 
@@ -192,3 +210,34 @@ def line_refusal(before: str, after: str) -> str | None:
     if old != new:
         return "a line other than `version`, `schema_file_url` or `updated_on` changed"
     return None
+
+
+BOT_LOGIN = "pulumi-bot"
+BOT_BRANCH_SUFFIX = "/publish-metadata"
+BASE_BRANCH = "master"
+
+
+def bot_pull_request(pulls: Any, head_sha: str, repo: str) -> tuple[int, str] | str:
+    """Return the number and base commit of the one open bot update PR at head_sha, or why there isn't one."""
+    if not COMMIT_SHA.fullmatch(head_sha):
+        return "the run didn't name a commit"
+    matches = [pr for pr in pulls if isinstance(pr, dict) and (pr.get("head") or {}).get("sha") == head_sha] \
+        if isinstance(pulls, list) else []
+    if len(matches) != 1:
+        return f"{len(matches)} open pull requests are at the checked commit; expected 1"
+    pr = matches[0]
+    head, base = pr.get("head") or {}, pr.get("base") or {}
+    number, base_sha = pr.get("number"), base.get("sha")
+    if pr.get("state") != "open":
+        return "the pull request isn't open"
+    if (pr.get("user") or {}).get("login") != BOT_LOGIN:
+        return f"the pull request wasn't opened by {BOT_LOGIN}"
+    if (head.get("repo") or {}).get("full_name") != repo:
+        return "the pull request's branch isn't in this repository"
+    if not str(head.get("ref") or "").endswith(BOT_BRANCH_SUFFIX):
+        return f"the pull request's branch doesn't end in {BOT_BRANCH_SUFFIX}"
+    if base.get("ref") != BASE_BRANCH:
+        return f"the pull request doesn't target {BASE_BRANCH}"
+    if type(number) is not int or number <= 0 or not COMMIT_SHA.fullmatch(str(base_sha or "")):
+        return "the pull request's number or base commit is missing"
+    return number, str(base_sha)

@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/community-package-*.yml
       - .github/workflows/auto-approve-for-auto-merge.yml
+      - .github/workflows/approve-bot-update.yml
       - scripts/ci/community-package/**
 
 permissions:

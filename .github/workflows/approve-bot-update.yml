@@ -1,0 +1,92 @@
+name: Approve bot update
+
+# Runs master's copy of this file after "Check bot update" passes on a pulumi-bot PR. Only master can
+# use the auto-approve environment, which holds the approver app's key, so a workflow on any other
+# branch can't approve anything. Nothing from the PR branch is checked out or run here.
+on:
+  workflow_run:
+    workflows: ["Check bot update"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: auto-approve
+    permissions:
+      contents: read
+      pull-requests: read
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'pulumi-bot' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      endsWith(github.event.workflow_run.head_branch, '/publish-metadata')
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: scripts/ci/community-package
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pyyaml
+
+      - name: Find the pull request at the checked commit
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open \
+            -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" > "$RUNNER_TEMP/pulls.json"
+          python3 scripts/ci/community-package/cli.py bot-update-pr --pulls "$RUNNER_TEMP/pulls.json" \
+            --head-sha "$HEAD_SHA" > "$RUNNER_TEMP/pr.txt"
+          cat "$RUNNER_TEMP/pr.txt" >> "$GITHUB_OUTPUT"
+
+      # Checked again with master's script; the first run's result isn't trusted.
+      - name: Check the files and fields the PR changes
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ steps.pr.outputs.base }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: scripts/ci/community-package/auto-approve-check.sh "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Hold for a maintainer
+        if: steps.check.outputs.approve != 'true'
+        run: |
+          echo "::error::Not auto-approved: master's check refused this update. The job summary or the check step's log says why."
+          exit 1
+
+      - name: Mint a pull-request token from the approver app
+        id: app-token
+        if: steps.check.outputs.approve == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.APPROVER_CLIENT_ID }}
+          private-key: ${{ secrets.APPROVER_PRIVATE_KEY }}
+          permission-pull-requests: write
+
+      - name: Approve the commit that was checked
+        if: steps.check.outputs.approve == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR: ${{ steps.pr.outputs.pr }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          current="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.head.sha')"
+          if [ "$current" != "$HEAD_SHA" ]; then
+            echo "::error::The PR moved to another commit after it was checked; the next check run handles it."
+            exit 1
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
+            -f event=APPROVE -f commit_id="$HEAD_SHA" --silent

@@ -308,7 +308,10 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 				continue
 			}
 
-			content = normalizeDocs(content)
+			content, err = filterFrontMatter(normalizeDocs(content), url)
+			if err != nil {
+				return err
+			}
 
 			frontmatter := []byte(`---
 # WARNING: this file was fetched from ` + url + `
@@ -320,12 +323,7 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 			}
 			frontmatter = append(frontmatter, []byte(`edit_url: `+editURL+"\n")...)
 
-			if rest, ok := bytes.CutPrefix(bytes.TrimLeft(content, "\n\t\r "), []byte("---\n")); ok {
-				content = append(frontmatter, rest...)
-			} else {
-				return fmt.Errorf(`expected file %s to start with YAML front-matter ("---\n"), found leading %q`,
-					url, strings.Split(string(content), "\n")[0])
-			}
+			content = append(frontmatter, bytes.TrimPrefix(content, []byte("---\n"))...)
 
 			if err := pkg.EmitFile(packageDocsDir, remoteFile.name, content); err != nil {
 				return errors.Wrapf(err, "writing %s file", remoteFile.name)
@@ -750,13 +748,12 @@ func readDocsFile(client HTTPDoer, url string) ([]byte, error) {
 		return nil, err
 	}
 
-	content = normalizeDocs(content)
-
-	rest, ok := bytes.CutPrefix(bytes.TrimLeft(content, "\n\t\r "), []byte("---\n"))
-	if !ok {
-		return nil, fmt.Errorf(`expected file %s to start with YAML front-matter ("---\n"), found leading %q`,
-			url, strings.Split(string(content), "\n")[0])
+	content, err = filterFrontMatter(normalizeDocs(content), url)
+	if err != nil {
+		return nil, err
 	}
+
+	rest := bytes.TrimPrefix(content, []byte("---\n"))
 
 	if strings.HasPrefix(url, "https://raw.githubusercontent.com/") {
 		editURL := computeEditURLFromGitHubUserContentURL(url)

@@ -26,6 +26,8 @@ layout: package
 | `meta_desc` | One sentence, used as the page's meta description. Include the package name. |
 | `layout` | Use `package`. |
 
+`resourcedocsgen` keeps only `title`, `meta_desc`, `description` and `layout` from a fetched page, and `layout` must be `package`, `overview` or `installation`. It drops any other key with a warning in the job log, and refuses a page whose front matter it can't read.
+
 `resourcedocsgen` prepends a `# WARNING:` comment and an `edit_url:` key when it publishes; you do not write those.
 
 ---

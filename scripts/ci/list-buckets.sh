@@ -94,7 +94,8 @@ for bucket in $buckets; do
     metadata="$(aws s3 cp "s3://${bucket}/registry/metadata.json" 2>/dev/null - || echo '')"
     if [ ! -z "$metadata" ]; then
         bucket_url="$(echo $metadata | jq -r '.url')"
-        bucket_name="$(echo $metadata | jq -r '.bucket')"
+        # The name S3 listed, never the one recorded in the bucket's own metadata.json.
+        bucket_name="$bucket"
         bucket_timestamp="$(echo $metadata | jq -r '.timestamp / 1000 | strftime("%Y-%m-%d %H:%M:%S UTC")')"
         bucket_commit="$(echo $metadata | jq -r '.commit')"
 

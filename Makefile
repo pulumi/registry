@@ -37,7 +37,7 @@ lint-resourcedocsgen:
 	cd tools/resourcedocsgen/ && golangci-lint run --config ../../.golangci.yml
 
 .PHONY: test
-test: test-infra test-preview-comment test-publish-agent-branch test-unpack-preview-site test-theme
+test: test-infra test-preview-comment test-publish-agent-branch test-unpack-preview-site test-list-buckets test-theme
 	cd ./tools/resourcedocsgen && go test ./...
 
 .PHONY: test-infra
@@ -60,6 +60,11 @@ test-preview-comment:
 .PHONY: test-unpack-preview-site
 test-unpack-preview-site:
 	./scripts/ci/test-unpack-preview-site.sh
+
+# Covers which buckets scripts/ci/list-buckets.sh reports as deletable. Offline: aws and curl are stubbed.
+.PHONY: test-list-buckets
+test-list-buckets:
+	./scripts/ci/test-list-buckets.sh
 
 # Covers the checks the check-links workflow applies before pushing the agent's branch.
 .PHONY: test-publish-agent-branch

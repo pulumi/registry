@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import tempfile
+from collections import defaultdict
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -28,6 +30,7 @@ def _publisher_known(publisher: str, names: dict[str, str]) -> bool:
 
 
 PULUMI_PUBLISHER_SLUG = "pulumi"
+IDENTITY_CHANGE_APPROVALS = 2
 
 
 def _publishes_as_pulumi(publisher: str, names: dict[str, str]) -> bool:
@@ -67,6 +70,37 @@ def _package_name_refused(name: str) -> str:
             "Fix `name` in the schema, cut a release, then comment `/check`.")
 
 
+def github_owner(repo_url: str) -> str | None:
+    slug = _github_slug(repo_url)
+    return slug.split("/")[0] if slug else None
+
+
+def _publisher_slug(publisher: str, names: dict[str, str]) -> str:
+    return names.get(publisher, publisher).strip().lower()
+
+
+def publisher_owners(packages: Iterable[dict[str, Any]], names: dict[str, str]) -> dict[str, set[str]]:
+    owners: dict[str, set[str]] = defaultdict(set)
+    for data in packages:
+        slug = _publisher_slug(str(data.get("publisher") or "").strip(), names)
+        owner = github_owner(str(data.get("repo_url") or ""))
+        if slug and owner and slug != PULUMI_PUBLISHER_SLUG:
+            owners[slug].add(owner)
+    return dict(owners)
+
+
+def foreign_publisher(publisher: str, repo_url: str, names: dict[str, str],
+                      owners: dict[str, set[str]]) -> str | None:
+    slug = _publisher_slug(publisher, names)
+    owner = github_owner(repo_url)
+    claimed = owners.get(slug)
+    if not slug or slug == PULUMI_PUBLISHER_SLUG or owner is None or not claimed or owner in claimed:
+        return None
+    holders = ", ".join(f"`{o}`" for o in sorted(claimed))
+    return (f"`{publisher}` publishes as `{slug}`, which belongs to packages from {holders}, but this "
+            f"package's repository is owned by `{owner}`.")
+
+
 def _schema_version_matches(schema_version: str, tag: str) -> bool:
     return not schema_version or schema_version.lstrip("v") == tag.lstrip("v")
 
@@ -95,7 +129,7 @@ def _unverifiable(entry: Entry, reason: str) -> Manifest:
     )
 
 
-def verify(entry: Entry) -> Manifest:
+def verify(entry: Entry, owners: dict[str, set[str]] | None = None) -> Manifest:
     tag = github_api.latest_release_tag(entry.repoSlug)
     if tag is None:
         return _unverifiable(entry, f"`{entry.repoSlug}` has no published GitHub release. The check "
@@ -115,6 +149,12 @@ def verify(entry: Entry) -> Manifest:
     publisher_names = _load_publisher_names()
     if _publishes_as_pulumi(publisher, publisher_names):
         return _unverifiable(entry, _pulumi_publisher_refused(name, publisher))
+    foreign = foreign_publisher(publisher, f"https://github.com/{entry.repoSlug}", publisher_names, owners or {})
+    if foreign:
+        return _unverifiable(entry, f"{foreign} A new package publishes under its own publisher. If "
+                                    f"`{entry.repoSlug.split('/')[0]}` really publishes for `{publisher}`, a "
+                                    f"maintainer adds the package by hand in a PR with "
+                                    f"{IDENTITY_CHANGE_APPROVALS} approvals.")
     publisher_known = _publisher_known(publisher, publisher_names)
     schema_version = str(schema.get("version", "")).strip()
     schema_version_matches = _schema_version_matches(schema_version, tag)
@@ -214,14 +254,11 @@ def _automated_identity_change(name: str, changes: list[str]) -> str:
             "changes these fields in a reviewed PR first, and this update then applies cleanly.")
 
 
-IDENTITY_CHANGE_APPROVALS = 2
-
-
-def _identity_change_needs_approvals(name: str, changes: list[str], approvals: int) -> str:
-    listed = "; ".join(changes)
-    return (f"This PR changes who stands behind `{name}`: {listed}. That needs {IDENTITY_CHANGE_APPROVALS} "
-            f"approvals of the latest commit from people with write access, and it has {approvals}. After the last approval, "
-            "re-run this check.")
+def _needs_approvals(name: str, changes: list[str], foreign: str | None, approvals: int) -> str:
+    reasons = [f"This PR changes who stands behind `{name}`: {'; '.join(changes)}."] if changes else []
+    reasons += [foreign] if foreign else []
+    return (f"{' '.join(reasons)} That needs {IDENTITY_CHANGE_APPROVALS} approvals of the latest commit from "
+            f"people with write access, and it has {approvals}. After the last approval, re-run this check.")
 
 
 NEW_PACKAGE_APPROVALS = 1
@@ -234,7 +271,8 @@ def _automated_new_package(name: str, approvals: int) -> str:
 
 
 def verify_package_yaml(yaml_path: Path, repo_root: Path, before: dict[str, Any] | None = None,
-                        automated: bool = False, approvals: int = 0) -> Manifest:
+                        automated: bool = False, approvals: int = 0,
+                        owners: dict[str, set[str]] | None = None) -> Manifest:
     name = yaml_path.stem
     try:
         data = yaml.safe_load(yaml_path.read_text()) or {}
@@ -250,15 +288,19 @@ def verify_package_yaml(yaml_path: Path, repo_root: Path, before: dict[str, Any]
     changes = identity_changes(before, data)
     if changes and automated:
         return _unverifiable_package(name, str(yaml_path), _automated_identity_change(name, changes))
-    if changes and approvals < IDENTITY_CHANGE_APPROVALS:
+    publisher_names = _load_publisher_names()
+    foreign = foreign_publisher(publisher, str(data.get("repo_url") or ""), publisher_names, owners or {})
+    if foreign and automated:
         return _unverifiable_package(name, str(yaml_path),
-                                     _identity_change_needs_approvals(name, changes, approvals))
+                                     f"{foreign} An automated update may not publish under another owner's "
+                                     "publisher.")
+    if (changes or foreign) and approvals < IDENTITY_CHANGE_APPROVALS:
+        return _unverifiable_package(name, str(yaml_path), _needs_approvals(name, changes, foreign, approvals))
     if not before and automated and approvals < NEW_PACKAGE_APPROVALS:
         return _unverifiable_package(name, str(yaml_path), _automated_new_package(name, approvals))
     if data.get("deprecated"):
         return _delisted(name, str(yaml_path), version)
 
-    publisher_names = _load_publisher_names()
     repo = _github_slug(str(data.get("repo_url") or ""))
     if _publishes_as_pulumi(publisher, publisher_names) and repo in _community_repos(repo_root):
         return _unverifiable_package(name, str(yaml_path), _pulumi_publisher_refused(name, publisher))

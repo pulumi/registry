@@ -1,5 +1,7 @@
+# This workflow can be run on any branch, so it opens only the environment that branch runs
+# can open, and the release job deploys with the Pulumi Cloud token its OIDC login returns.
 env:
-  ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
+  ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry-pr
   ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
 name: Build and deploy - test environment
 on:
@@ -215,11 +217,6 @@ jobs:
           organization: pulumi
           requested-token-type: urn:pulumi:token-type:access_token:organization
           export-environment-variables: false
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
-        with:
-          pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -252,7 +249,7 @@ jobs:
       - name: Point the site at the new bucket
         run: ./scripts/ci/release.sh
         env:
-          PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
+          PULUMI_ACCESS_TOKEN: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
           PULUMI_STACK_NAME: ${{ vars.PULUMI_STACK_NAME }}
           PULUMI_DOCS_STACK_NAME: ${{ vars.PULUMI_DOCS_STACK_NAME }}
 

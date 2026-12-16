@@ -541,7 +541,7 @@ All workflow files live in `.github/workflows/`.
 
 **Trigger**: Pull request to `master`, or `workflow_dispatch` with a `pr` input (sent by `claude.yml` after `@claude` pushes; see below)
 
-**ESC environment**: `github-secrets/pulumi-registry` (OIDC, no long-lived secrets exported automatically)
+**ESC environment**: `github-secrets/pulumi-registry-pr` (OIDC, no long-lived secrets exported automatically). See [9.1](#91-pulumi-esc) for why PR runs use this environment.
 
 **Flow**:
 
@@ -1141,7 +1141,14 @@ Runs every Monday at 3:00 PM UTC in CI.
 
 ### 9.1 Pulumi ESC
 
-**Environment**: `pulumi/github-secrets/pulumi-registry`
+**Environments**: `pulumi/github-secrets/pulumi-registry` and `pulumi/github-secrets/pulumi-registry-pr`
+
+A workflow run on any branch can open whatever the OIDC trust policy lets this repository open, whatever the workflow file says, because the branch controls the workflow file. So the secrets are split by who can reach them:
+
+- `pulumi-registry-pr` holds only what branch runs need: `REGISTRY_MIRROR_TOOLS_TOKEN`, a read-only token for the private `registry-mirror-tools` module, and `SLACK_WEBHOOK_URL`. Pull request runs, `test-ci-scripts.yml`, `testing-deploy.yml`, `/preview`, and the `build-mirror-tools` action open it.
+- `pulumi-registry` holds the rest, including `PULUMI_BOT_TOKEN` and `PULUMI_ACCESS_TOKEN`, and is for workflows that run only on `master`. The OIDC trust policy should let only `master` runs open it. Don't open it from a job that can run on another branch.
+
+`testing-deploy.yml`'s release job deploys with the Pulumi Cloud token its OIDC login returns, so the token's team needs access to the testing stack and the stacks it references.
 
 Every workflow that reads ESC (all but `pull-request-closed.yml` and `claude.yml`, which read none) uses OIDC token exchange to authenticate with Pulumi ESC — no long-lived secrets are stored in GitHub Actions secrets directly (except for `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` used in the testing environment for PR preview deploys).
 
@@ -1175,12 +1182,13 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 
 | Variable | Source | Used in | Purpose |
 |---|---|---|---|
-| `PULUMI_ACCESS_TOKEN` | ESC | release, scheduled bucket cleanup | Authenticate with Pulumi Cloud |
+| `PULUMI_ACCESS_TOKEN` | ESC (`pulumi-registry`) | production release, scheduled bucket cleanup | Authenticate with Pulumi Cloud (the test release uses its OIDC token instead) |
 | `AWS_ACCESS_KEY_ID` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_SECRET_ACCESS_KEY` | GitHub secret | preview (testing) | Initial AWS auth for testing environment |
 | `AWS_CI_ROLE_ARN` | ESC | preview | IAM role to assume in testing account |
 | `GITHUB_TOKEN` | GitHub Actions | build, preview, PR-closed cleanup, metadata | GitHub API access |
-| `PULUMI_BOT_TOKEN` | ESC | registry-mirror tools build (prepare, test deploy, publish, `preview-mirror-tools` in PR previews and `/preview`, `test-ci-scripts.yml`), publish, metadata PRs | Bot token for the private tools module and PR creation |
+| `PULUMI_BOT_TOKEN` | ESC (`pulumi-registry`) | publish, metadata PRs, link-check PRs | Bot token for PR creation |
+| `REGISTRY_MIRROR_TOOLS_TOKEN` | ESC (`pulumi-registry-pr`) | registry-mirror tools build (prepare, test deploy, publish, `preview-mirror-tools` in PR previews and `/preview`, `test-ci-scripts.yml`) | Read-only access to the private tools module |
 | `ALGOLIA_APP_ID` | GitHub var | build, preview | Algolia application ID |
 | `ALGOLIA_APP_SEARCH_KEY` | GitHub var | build, preview | Algolia public search key |
 | `PULUMI_STACK_NAME` | GitHub var | release, scheduled bucket cleanup | Pulumi stack to select (e.g., `pulumi/registry/production`) |
@@ -1188,7 +1196,7 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 | `DEPLOYMENT_ENVIRONMENT` | GitHub var | build, scheduled bucket cleanup | e.g., `testing` or `production` |
 | `NODE_OPTIONS` | Hardcoded | build, browser tests | `--max_old_space_size=8192` |
 | `SLACK_ACCESS_TOKEN` | ESC | link check, cleanup | Slack Web API token for posting messages |
-| `SLACK_WEBHOOK_URL` | ESC | notify jobs | Slack incoming webhook for failure alerts |
+| `SLACK_WEBHOOK_URL` | ESC (both) | notify jobs | Slack incoming webhook for failure alerts |
 | `ASSET_BUNDLE_ID` | `build.sh` (computed) | Hugo templates | Unique suffix for CSS/JS cache-busting |
 | `CSS_BUNDLE` / `JS_BUNDLE` | `build.sh` (computed) | Hugo templates | Paths to versioned asset bundles |
 

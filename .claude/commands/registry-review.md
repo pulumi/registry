@@ -14,69 +14,23 @@ description: Review registry changes for quality before committing (checks code,
 
 Reviews `pulumi/registry` changes for code quality, YAML validity, CI correctness, and infrastructure safety.
 
-The `PR_NUMBER` argument is optional. If not provided in interactive mode, the command will auto-detect scope from IDE context (open files), uncommitted changes, or branch changes.
+The `PR_NUMBER` argument is optional. If not provided, the command will auto-detect scope from IDE context (open files), uncommitted changes, or branch changes.
 
 ---
 
-## Context Detection
+## Scope Detection
 
-This command operates in two modes based on execution context:
+The review is provided directly in the conversation (never posted with `gh pr comment`). Full tool access is available. Scope is auto-detected from:
 
-**CI Mode** - Detected when the prompt includes "You are running in a CI environment"
-
-- Minimizes token usage by working primarily from diffs
-- Posts review as a PR comment using `gh pr comment`
-- Tool access is restricted (no `make` commands, limited to Read, Glob, Grep, and gh commands)
-- Applies special handling for efficiency (e.g., trailing newline checks)
-
-**Interactive Mode** - When running in IDE or terminal (outside CI)
-
-- Provides review directly in the conversation (never uses `gh pr comment`)
-- Full tool access available
-- Auto-detects scope from:
-  1. Open files in IDE (from system reminders)
-  2. Uncommitted changes (git status)
-  3. Branch changes (git merge-base)
+1. Open files in IDE (from system reminders)
+2. Uncommitted changes (git status)
+3. Branch changes (git merge-base)
 
 ---
 
 ## Instructions for Registry Review
 
-Follow the appropriate section below based on your execution context:
-
-### Continuous Integration (CI) Context
-
-When running in CI (e.g., GitHub Actions), follow these efficiency guidelines to minimize token usage:
-
-1. Start by running `gh pr view <PR_NUMBER> --json title,body,files,additions,deletions,labels` to get PR metadata
-2. Get the full diff with `gh pr diff <PR_NUMBER>`
-3. Work primarily from the diff output — this is much more efficient than reading full files
-4. Only use the Read tool on specific files when the diff doesn't provide enough context
-5. Do NOT attempt to run `make serve`, `make lint`, or `make build` — these commands are not available in CI and will fail
-6. Focus your review on the changed lines shown in the diff, not entire files
-7. Use Grep sparingly — only when absolutely necessary to understand context
-
-After completing your review, post it to the PR by running:
-
-```bash
-gh pr comment <PR_NUMBER> --body "YOUR_REVIEW_CONTENT_HERE"
-```
-
-Your review should include:
-
-- Issues found with specific line numbers from the affected files. Do not use line numbers from the diff.
-- Constructive suggestions using suggestion code fence formatting blocks
-- An instruction to mention you (@claude) if the author wants additional reviews or fixes
-
-Format your review comment in well-structured markdown for readability (headings, bullet lists, code blocks, etc.).
-
-Use `_common:review-criteria` for your review, except for the following adjustments:
-
-- Diffs do not display the trailing newline status of files. Do not flag missing trailing newlines unless you have confirmed the absence while reading the full file for another reason. Suspected missing newlines are not sufficient reason to read the full file.
-
-### Interactive Context (IDE or Chat)
-
-When running outside of CI, always provide your review directly in the conversation. Do NOT use `gh pr comment` to post to PRs.
+Always provide your review directly in the conversation. Do NOT use `gh pr comment` to post to PRs.
 
 Before beginning your review, you must determine the scope of changes to review:
 

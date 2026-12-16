@@ -1257,6 +1257,37 @@ class FieldRefusalTests(unittest.TestCase):
             self.assertIn("semantic version", str(self.refusal(STRIPE_BEFORE, after)), repr(version))
         self.assertIsNotNone(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "version": 1.2}))
 
+    def test_a_schema_url_with_a_segment_added_or_dropped_is_left_for_a_person(self) -> None:
+        moved = STRIPE_AFTER["schema_file_url"]
+        for url in (moved + "/extra", moved.rsplit("/", 1)[0]):
+            refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "schema_file_url": url})
+            self.assertEqual(refusal, "`schema_file_url` moved to a different host or path", url)
+
+    def test_a_commit_sha_may_only_be_swapped_for_another(self) -> None:
+        url = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/{}/registry/schema.json"
+        before = {"version": "0.20.5", "schema_file_url": url.format("a" * 40), "updated_on": 1}
+        for segment in ("main", "0.20.6x"):
+            after = {"version": "0.20.6", "schema_file_url": url.format(segment), "updated_on": 2}
+            self.assertEqual(self.refusal(before, after),
+                             "`schema_file_url` changed more than the version in its path", segment)
+        before_tag = {**before, "schema_file_url": url.format("main")}
+        after_sha = {"version": "0.20.6", "schema_file_url": url.format("b" * 40), "updated_on": 2}
+        self.assertEqual(self.refusal(before_tag, after_sha),
+                         "`schema_file_url` changed more than the version in its path")
+
+    def test_a_schema_url_change_without_a_new_version_is_left_for_a_person(self) -> None:
+        url = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/{}/registry/schema.json"
+        before = {"version": "0.20.5", "schema_file_url": url.format("a" * 40), "updated_on": 1}
+        after = {**before, "schema_file_url": url.format("b" * 40), "updated_on": 2}
+        self.assertEqual(self.refusal(before, after), "`schema_file_url` changed without a new `version`")
+
+    def test_a_change_of_type_or_an_added_null_counts_as_a_change(self) -> None:
+        for before_value, after_value in ((False, 0), (True, 1), (1, 1.0)):
+            before = {**STRIPE_BEFORE, "featured": before_value}
+            after = {**STRIPE_AFTER, "featured": after_value}
+            self.assertIn("`featured`", str(self.refusal(before, after)), (before_value, after_value))
+        self.assertIn("`featured`", str(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "featured": None})))
+
     def test_a_schema_url_that_moves_is_left_for_a_person(self) -> None:
         base = STRIPE_BEFORE["schema_file_url"]
         for url in (base.replace("raw.githubusercontent.com", "evil.example.com").replace("v1.2.3", "v1.2.4"),
@@ -1273,8 +1304,11 @@ class FieldRefusalTests(unittest.TestCase):
         self.assertIsNotNone(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "schema_file_url": ["x"]}))
 
     def test_a_bad_timestamp_is_left_for_a_person(self) -> None:
-        for stamp in ("1797289585", 1797000000, True, None):
-            self.assertIsNotNone(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "updated_on": stamp}), stamp)
+        for stamp in ("1797289585", True, None, 1797289585.0):
+            refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "updated_on": stamp})
+            self.assertEqual(refusal, "`updated_on` isn't a timestamp", stamp)
+        refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "updated_on": 1797000000})
+        self.assertEqual(refusal, "`updated_on` moved backwards")
 
     def test_unreadable_yaml_is_left_for_a_person(self) -> None:
         self.assertIsNotNone(self.refusal(None, STRIPE_AFTER))
@@ -1326,7 +1360,7 @@ class AutoApproveTests(unittest.TestCase):
         self.assertIsNotNone(self.refusal([_file(YAML), _file(INDEX), _file(INSTALL), _file(INDEX)]))
 
     def _run(self, files: list[dict[str, Any]], after: dict[str, Any] | None = None,
-             before_ref: str = BEFORE_SHA) -> tuple[int, list[tuple[str, str]]]:
+             before_ref: str = BEFORE_SHA, after_ref: str = AFTER_SHA) -> tuple[int, list[tuple[str, str]]]:
         loads: list[tuple[str, str]] = []
 
         def load(path: str, ref: str) -> Any:
@@ -1336,7 +1370,7 @@ class AutoApproveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             listed = Path(scratch) / "files.json"
             listed.write_text(json.dumps(files))
-            args = argparse.Namespace(files=str(listed), before=before_ref, after=AFTER_SHA)
+            args = argparse.Namespace(files=str(listed), before=before_ref, after=after_ref)
             with contextlib.redirect_stdout(io.StringIO()):
                 return cli.run_auto_approve_check(args, load=load), loads
 
@@ -1354,6 +1388,33 @@ class AutoApproveTests(unittest.TestCase):
         code, loads = self._run([_file(YAML), _file(INDEX)], before_ref="")
         self.assertEqual(code, 1)
         self.assertEqual(loads, [])
+        code, loads = self._run([_file(YAML), _file(INDEX)], after_ref="HEAD")
+        self.assertEqual(code, 1)
+        self.assertEqual(loads, [])
+
+    def test_the_cli_keeps_a_refusal_on_one_line(self) -> None:
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML), _file("x\n::set-output name=approve::true")]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(cli.run_auto_approve_check(args), 1)
+        self.assertEqual(len(out.getvalue().splitlines()), 1)
+        self.assertNotIn("\n::", out.getvalue())
+
+    def test_the_cli_does_not_echo_a_parser_error(self) -> None:
+        def unparseable(path: str, ref: str) -> Any:
+            return yaml.safe_load("version: [\n\t::set-output name=approve::true\n")
+
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML)]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                self.assertEqual(cli.run_auto_approve_check(args, load=unparseable), 1)
+        self.assertNotIn("set-output", err.getvalue())
 
     def test_the_cli_refuses_when_the_yaml_cannot_be_read(self) -> None:
         def unreadable(path: str, ref: str) -> Any:
@@ -1381,6 +1442,11 @@ class AutoApproveTests(unittest.TestCase):
         self.assertIn("commit_id=", runs[approve])
         self.assertIn('--before "$merge_base" --after "$HEAD_SHA"', runs[check])
         self.assertNotIn("${{", runs[check])
+        script = runs[check]
+        stop, resume = script.index('echo "::stop-commands::$stop_token"'), script.index('echo "::$stop_token::"')
+        self.assertLess(stop, script.index("auto-approve-check"))
+        self.assertLess(script.index("auto-approve-check"), resume)
+        self.assertLess(resume, script.index('>> "$GITHUB_OUTPUT"'))
         hold = next(i for i, r in enumerate(runs) if "exit 1" in r)
         self.assertEqual(steps[hold].get("if"), "steps.check.outputs.approve != 'true'")
         self.assertEqual(workflow["on"] if "on" in workflow else workflow[True], "pull_request")

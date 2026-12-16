@@ -45,10 +45,16 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/compare.json"
           jq '.files // []' "$RUNNER_TEMP/compare.json" > "$RUNNER_TEMP/files.json"
           merge_base="$(jq --raw-output '.merge_base_commit.sha // ""' "$RUNNER_TEMP/compare.json")"
+          # The script's output can quote the PR's files; don't let the runner read it as workflow commands.
+          stop_token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$stop_token"
+          approve=false
           if python3 scripts/ci/community-package/cli.py auto-approve-check --files "$RUNNER_TEMP/files.json" \
               --before "$merge_base" --after "$HEAD_SHA"; then
-            echo "approve=true" >> "$GITHUB_OUTPUT"
+            approve=true
           fi
+          echo "::$stop_token::"
+          echo "approve=$approve" >> "$GITHUB_OUTPUT"
 
       - name: Approve the commit that was checked
         if: steps.check.outputs.approve == 'true'

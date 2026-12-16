@@ -236,6 +236,8 @@ def run_check_publish(args: argparse.Namespace) -> int:
 
 
 COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
+# A refusal can quote a file name from the PR; keep it on one line so it can't start a workflow command.
+CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def _package_yaml_at(path: str, ref: str) -> Any:
@@ -253,7 +255,7 @@ def _auto_approve_refusal(files: list[dict[str, Any]], before_ref: str, after_re
     try:
         before, after = load(path, before_ref), load(path, after_ref)
     except (OSError, ValueError, yaml.YAMLError, KeyError) as e:
-        print(f"cannot read {path}: {e}", file=sys.stderr)
+        print(f"cannot read {path}: {type(e).__name__}", file=sys.stderr)
         return "the package's YAML couldn't be read at both commits"
     return bot_update.field_refusal(before, after)
 
@@ -263,6 +265,7 @@ def run_auto_approve_check(args: argparse.Namespace,
     files = json.loads(Path(args.files).read_text())
     refusal = _auto_approve_refusal(files if isinstance(files, list) else [], args.before, args.after, load)
     if refusal:
+        refusal = CONTROL_CHARS.sub(" ", refusal)
         print(f"Not approving: {refusal}.")
         _write_step_summary(f"Left for a maintainer to approve: {refusal}.")
         return 1

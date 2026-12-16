@@ -99,11 +99,18 @@ def _updated_on_refusal(before: Any, after: Any) -> str | None:
     return None
 
 
+def _same(before: dict[Any, Any], after: dict[Any, Any], key: Any) -> bool:
+    if (key in before) != (key in after):
+        return False
+    old, new = before.get(key), after.get(key)
+    return type(old) is type(new) and old == new
+
+
 def field_refusal(before: Any, after: Any) -> str | None:
     """Return why this change to a package's YAML needs a person, or None if it only moves the version."""
     if not isinstance(before, dict) or not isinstance(after, dict):
         return "the package's YAML couldn't be read as a mapping"
-    changed = sorted(str(k) for k in set(before) | set(after) if before.get(k) != after.get(k))
+    changed = sorted(str(k) for k in set(before) | set(after) if not _same(before, after, k))
     others = [name for name in changed if name not in VERSION_FIELDS]
     if others:
         return "the update changes " + ", ".join(_shown_field(name) for name in others)
@@ -115,6 +122,8 @@ def field_refusal(before: Any, after: Any) -> str | None:
     swaps = _version_swaps(old_version, version) if isinstance(old_version, str) else set()
 
     if "schema_file_url" in changed:
+        if "version" not in changed:
+            return "`schema_file_url` changed without a new `version`"
         old_url, new_url = before.get("schema_file_url"), after.get("schema_file_url")
         if not isinstance(old_url, str) or not isinstance(new_url, str):
             return "`schema_file_url` was added, removed or isn't text"

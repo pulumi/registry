@@ -161,3 +161,35 @@ func TestNeutralizeHugoShortcodesResyncsOnMalformedUpstreamFence(t *testing.T) {
 
 	assert.Equal(t, want, string(neutralizeHugoShortcodes([]byte(input))))
 }
+
+func TestCheckRelPath(t *testing.T) {
+	t.Parallel()
+
+	for _, ok := range []string{
+		"_index.md",
+		"listed.json",
+		"net/v1/thing/_index.md",
+		"installation-configuration.md",
+	} {
+		assert.NoError(t, CheckRelPath(ok), ok)
+	}
+	for _, bad := range []string{
+		"",
+		"/abs/_index.md",
+		"../x/_index.md",
+		"a/./b.md",
+		"a/-/b.md",
+		"a//b.md",
+		"a\\b.md",
+	} {
+		assert.Error(t, CheckRelPath(bad), bad)
+	}
+}
+
+func TestEmitFileRefusesBadPath(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	err := EmitFile(dir+"/out", "../escaped.md", []byte("x"))
+	assert.ErrorContains(t, err, `"../escaped.md"`)
+	assert.NoFileExists(t, dir+"/escaped.md")
+}

@@ -24,7 +24,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-REGISTRY_MIRROR_TOOLS_COMMIT = "dda1dfd85d540fab45a0d19060e963564d0b36aa"
+REGISTRY_MIRROR_TOOLS_COMMIT = "6d4ee709a4b2aebc8ebd66872ef14a1e773da8c5"
 PUBLISHER_NAMES_RELPATH = "tools/resourcedocsgen/pkg/publishers/publisher-names.json"
 SPEC_PATTERN = re.compile(r"[a-z0-9-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+@[A-Za-z0-9._+-]+")
 

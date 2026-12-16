@@ -17,7 +17,7 @@ fi
 
 # Install registry-mirror-discover (pinned commit for stability).
 # Cache the built binary to avoid recompiling on every build.
-REGISTRY_MIRROR_TOOLS_COMMIT="dda1dfd85d540fab45a0d19060e963564d0b36aa"
+REGISTRY_MIRROR_TOOLS_COMMIT="6d4ee709a4b2aebc8ebd66872ef14a1e773da8c5"
 DISCOVER_BIN="$REPO_ROOT/bin/registry-mirror-discover"
 if [[ ! -x "$DISCOVER_BIN" ]]; then
     echo "Building registry-mirror-discover..."

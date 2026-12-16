@@ -2,7 +2,7 @@
 
 The ultra review (Eon's `/review ultra`) is a multi-agent PR review that ends in a risk level and a route: back to the author, to a person, or would merge. Its engine lives in the `ultra-review` skill of Pulumi's internal skills repository. This directory holds only what is specific to this repository.
 
-Eon runs ultra on a public repository only when that repository opts in, by setting its own default review kind to ultra in Eon's settings. Until then, every review here is Eon's medium review, and this directory changes nothing. Eon's medium review approves here today, sometimes as the only approver. Whether an ultra review may approve is a separate Eon setting (ultra may approve), not something this profile controls. The opt-in leaves it off, so people approve the PRs that ultra reviews. Turning it on later is a decision for this repository's maintainers.
+Eon runs ultra on a public repository only when that repository opts in, by setting its own default review kind to ultra in Eon's settings. Until then, every review here is Eon's medium review, and this directory changes nothing. Whether an ultra review may approve is a separate Eon setting (ultra may approve), not something this profile controls. It is on here: when ultra would merge, it approves, and that approval counts toward the one the branch rules require. A path in `CODEOWNERS` still needs its owners' approval, and a bright line below always goes to a person.
 
 | Path | What |
 |---|---|

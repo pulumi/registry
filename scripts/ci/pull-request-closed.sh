@@ -27,10 +27,11 @@ ensure_s5cmd() {
 
     local dir
     dir="$(mktemp -d)"
+    # Each step returns on failure itself: the caller runs this in an `if`, where errexit is off.
     curl -fsSL -o "${dir}/s5cmd.tar.gz" \
-        "https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_Linux-64bit.tar.gz"
-    echo "${S5CMD_SHA256}  ${dir}/s5cmd.tar.gz" | sha256sum --check --strict
-    tar -xz -C "$dir" s5cmd < "${dir}/s5cmd.tar.gz"
+        "https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_Linux-64bit.tar.gz" || return 1
+    echo "${S5CMD_SHA256}  ${dir}/s5cmd.tar.gz" | sha256sum --check --strict || return 1
+    tar -xz -C "$dir" s5cmd < "${dir}/s5cmd.tar.gz" || return 1
     PATH="${dir}:${PATH}"
 }
 
@@ -106,7 +107,7 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
         done
 
         if [[ ${#failed_buckets[@]} -gt 0 ]]; then
-            echo "Could not delete: ${failed_buckets[*]}. The daily bucket-cleanup workflow will retry them."
+            echo "Could not delete: ${failed_buckets[*]}. Re-run this job to retry them, or the daily bucket-cleanup-testing workflow will remove them."
             exit 1
         fi
 

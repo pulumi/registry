@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-delivery/v0.4.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-delivery/v0.5.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-delivery/blob/v0.4.0/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-delivery/blob/v0.5.0/docs/_index.md
 title: Pulumi Delivery
 meta_desc: Pulumi Delivery lets you write your release pipeline as a Pulumi program and promote each release through stages, stacks, jobs and approval gates.
 layout: package
@@ -80,7 +80,7 @@ Delivery does not use Deployment settings and does not do an OIDC exchange of it
     - aws-login/dev-sandbox
   ```
 
-A member update runs with a short-lived token that has the default deployment role of the organization. That role must have permission to open the ESC environment. Otherwise the update fails with "you do not have permission to open environment '<org>/<project>/<env>'".
+A member update runs with a short-lived token of the identity that the pipeline runs as, see [Permissions](#permissions). That identity must have permission to open the ESC environment. Otherwise the update fails with "you do not have permission to open environment '<org>/<project>/<env>'".
 
 ## Concepts
 
@@ -102,8 +102,7 @@ This guide builds a pipeline with a `dev` stage and a `prod` stage. The `dev` st
 ```
 delivery/        the pipeline program
   Pulumi.yaml
-  package.json
-  index.ts
+  ...            the program and dependency files of your language
   smoke.sh
 infra/           the project of the target stacks
   Pulumi.yaml
@@ -135,7 +134,13 @@ pulumi stack init acme/shop-infra/prod
 
 ### The pipeline program
 
-`delivery/Pulumi.yaml` names the project.
+Write the pipeline program in `delivery/`, in your language. [Install the SDK](#install-the-sdk) lists the dependency of each language.
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
+
+`delivery/Pulumi.yaml`:
 
 ```yaml
 name: shop-delivery
@@ -210,6 +215,496 @@ new delivery.Stacks("prod", {
 });
 ```
 
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+`delivery/Pulumi.yaml`:
+
+```yaml
+name: shop-delivery
+runtime: python
+```
+
+`delivery/requirements.txt`:
+
+```text
+pulumi>=3.0.0,<4.0.0
+pulumi_delivery>=0.1.0
+```
+
+`delivery/__main__.py`:
+
+```python
+import pulumi_delivery as delivery
+
+app = delivery.GitHubSource("app", repository="acme/shop", branch="main", trigger=True)
+
+pipeline = delivery.Pipeline("shop")
+
+dev = delivery.Stage("dev", pipeline=pipeline)
+prod = delivery.Stage(
+    "prod",
+    pipeline=pipeline,
+    from_=[dev],
+    when=delivery.RuleArgs(kind="approval", approvers=["your-colleague"]),
+)
+
+dev_stacks = delivery.Stacks(
+    "dev",
+    stage=dev,
+    stacks={
+        "app": delivery.StacksEntryArgs(
+            stack="shop-infra/dev",
+            source=app,
+            directory="infra",
+            config={"environment": "dev"},
+        ),
+    },
+)
+
+delivery.Job(
+    "smoke",
+    stage=dev,
+    source=app,
+    directory="delivery",
+    command="sh smoke.sh",
+    environment={
+        "ENDPOINT": dev_stacks.outputs.apply(lambda outputs: str(outputs["app"]["endpoint"])),
+    },
+)
+
+delivery.Stacks(
+    "prod",
+    stage=prod,
+    stacks={
+        "app": delivery.StacksEntryArgs(
+            stack="shop-infra/prod",
+            source=app,
+            directory="infra",
+            config={"environment": "prod"},
+        ),
+    },
+)
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+`delivery/Pulumi.yaml`:
+
+```yaml
+name: shop-delivery
+runtime: go
+```
+
+Run `go mod init shop-delivery` and `go get github.com/pulumi/pulumi-delivery/sdk` in `delivery/`.
+
+`delivery/main.go`:
+
+```go
+package main
+
+import (
+	"fmt"
+
+	"github.com/pulumi/pulumi-delivery/sdk/go/delivery"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+func main() {
+	pulumi.Run(func(ctx *pulumi.Context) error {
+		app, err := delivery.NewGitHubSource(ctx, "app", &delivery.GitHubSourceArgs{
+			Repository: pulumi.String("acme/shop"),
+			Branch:     pulumi.String("main"),
+			Trigger:    pulumi.Bool(true),
+		})
+		if err != nil {
+			return err
+		}
+
+		pipeline, err := delivery.NewPipeline(ctx, "shop", nil)
+		if err != nil {
+			return err
+		}
+
+		dev, err := delivery.NewStage(ctx, "dev", &delivery.StageArgs{Pipeline: pipeline})
+		if err != nil {
+			return err
+		}
+		prod, err := delivery.NewStage(ctx, "prod", &delivery.StageArgs{
+			Pipeline: pipeline,
+			From:     delivery.StageArray{dev},
+			When: delivery.RuleArgs{
+				Kind:      pulumi.String(delivery.RuleKindApproval),
+				Approvers: pulumi.StringArray{pulumi.String("your-colleague")},
+			},
+		})
+		if err != nil {
+			return err
+		}
+
+		devStacks, err := delivery.NewStacks(ctx, "dev", &delivery.StacksArgs{
+			Stage: dev,
+			Stacks: delivery.StacksEntryMap{
+				"app": delivery.StacksEntryArgs{
+					Stack:     pulumi.String("shop-infra/dev"),
+					Source:    app,
+					Directory: pulumi.String("infra"),
+					Config:    pulumi.StringMap{"environment": pulumi.String("dev")},
+				},
+			},
+		})
+		if err != nil {
+			return err
+		}
+
+		_, err = delivery.NewJob(ctx, "smoke", &delivery.JobArgs{
+			Stage:     dev,
+			Source:    app,
+			Directory: pulumi.String("delivery"),
+			Command:   pulumi.String("sh smoke.sh"),
+			Environment: pulumi.StringMap{
+				"ENDPOINT": devStacks.Outputs.ApplyT(func(outputs map[string]map[string]interface{}) string {
+					return fmt.Sprint(outputs["app"]["endpoint"])
+				}).(pulumi.StringOutput),
+			},
+		})
+		if err != nil {
+			return err
+		}
+
+		_, err = delivery.NewStacks(ctx, "prod", &delivery.StacksArgs{
+			Stage: prod,
+			Stacks: delivery.StacksEntryMap{
+				"app": delivery.StacksEntryArgs{
+					Stack:     pulumi.String("shop-infra/prod"),
+					Source:    app,
+					Directory: pulumi.String("infra"),
+					Config:    pulumi.StringMap{"environment": pulumi.String("prod")},
+				},
+			},
+		})
+		return err
+	})
+}
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+`delivery/Pulumi.yaml`:
+
+```yaml
+name: shop-delivery
+runtime: dotnet
+```
+
+Create a console project in `delivery/` and run `dotnet add package Pulumi.Delivery`.
+
+`delivery/Program.cs`:
+
+```csharp
+using Pulumi;
+using Pulumi.Delivery;
+using Pulumi.Delivery.Inputs;
+
+return await Deployment.RunAsync(() =>
+{
+    var app = new GitHubSource("app", new GitHubSourceArgs
+    {
+        Repository = "acme/shop",
+        Branch = "main",
+        Trigger = true,
+    });
+
+    var pipeline = new Pipeline("shop");
+
+    var dev = new Stage("dev", new StageArgs { Pipeline = pipeline });
+    var prod = new Stage("prod", new StageArgs
+    {
+        Pipeline = pipeline,
+        From = { dev },
+        When = new RuleArgs { Kind = "approval", Approvers = { "your-colleague" } },
+    });
+
+    var devStacks = new Stacks("dev", new StacksArgs
+    {
+        Stage = dev,
+        Stacks =
+        {
+            ["app"] = new StacksEntryArgs
+            {
+                Stack = "shop-infra/dev",
+                Source = app,
+                Directory = "infra",
+                Config = { ["environment"] = "dev" },
+            },
+        },
+    });
+
+    new Job("smoke", new JobArgs
+    {
+        Stage = dev,
+        Source = app,
+        Directory = "delivery",
+        Command = "sh smoke.sh",
+        Environment =
+        {
+            ["ENDPOINT"] = devStacks.Outputs.Apply(outputs => outputs["app"]["endpoint"].ToString()!),
+        },
+    });
+
+    new Stacks("prod", new StacksArgs
+    {
+        Stage = prod,
+        Stacks =
+        {
+            ["app"] = new StacksEntryArgs
+            {
+                Stack = "shop-infra/prod",
+                Source = app,
+                Directory = "infra",
+                Config = { ["environment"] = "prod" },
+            },
+        },
+    });
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+`delivery/Pulumi.yaml`:
+
+```yaml
+name: shop-delivery
+runtime: java
+```
+
+Add the dependency `com.pulumi:delivery` to `delivery/pom.xml`.
+
+`delivery/src/main/java/myproject/App.java`:
+
+```java
+package myproject;
+
+import com.pulumi.Pulumi;
+import com.pulumi.delivery.GitHubSource;
+import com.pulumi.delivery.GitHubSourceArgs;
+import com.pulumi.delivery.Job;
+import com.pulumi.delivery.JobArgs;
+import com.pulumi.delivery.Pipeline;
+import com.pulumi.delivery.Stacks;
+import com.pulumi.delivery.StacksArgs;
+import com.pulumi.delivery.Stage;
+import com.pulumi.delivery.StageArgs;
+import com.pulumi.delivery.inputs.RuleArgs;
+import com.pulumi.delivery.inputs.StacksEntryArgs;
+import java.util.Map;
+
+public class App {
+    public static void main(String[] args) {
+        Pulumi.run(ctx -> {
+            var app = new GitHubSource("app", GitHubSourceArgs.builder()
+                .repository("acme/shop")
+                .branch("main")
+                .trigger(true)
+                .build());
+
+            var pipeline = new Pipeline("shop");
+
+            var dev = new Stage("dev", StageArgs.builder().pipeline(pipeline).build());
+            var prod = new Stage("prod", StageArgs.builder()
+                .pipeline(pipeline)
+                .from(dev)
+                .when(RuleArgs.builder().kind("approval").approvers("your-colleague").build())
+                .build());
+
+            var devStacks = new Stacks("dev", StacksArgs.builder()
+                .stage(dev)
+                .stacks(Map.of("app", StacksEntryArgs.builder()
+                    .stack("shop-infra/dev")
+                    .source(app)
+                    .directory("infra")
+                    .config(Map.of("environment", "dev"))
+                    .build()))
+                .build());
+
+            new Job("smoke", JobArgs.builder()
+                .stage(dev)
+                .source(app)
+                .directory("delivery")
+                .command("sh smoke.sh")
+                .environment(devStacks.outputs().applyValue(outputs ->
+                    Map.of("ENDPOINT", String.valueOf(outputs.get("app").get("endpoint")))))
+                .build());
+
+            new Stacks("prod", StacksArgs.builder()
+                .stage(prod)
+                .stacks(Map.of("app", StacksEntryArgs.builder()
+                    .stack("shop-infra/prod")
+                    .source(app)
+                    .directory("infra")
+                    .config(Map.of("environment", "prod"))
+                    .build()))
+                .build());
+        });
+    }
+}
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+A YAML program lives in `delivery/Pulumi.yaml` itself:
+
+```yaml
+name: shop-delivery
+runtime: yaml
+resources:
+  app:
+    type: delivery:GitHubSource
+    properties:
+      repository: acme/shop
+      branch: main
+      trigger: true
+  shop:
+    type: delivery:Pipeline
+  dev:
+    type: delivery:Stage
+    properties:
+      pipeline: ${shop}
+  prod:
+    type: delivery:Stage
+    properties:
+      pipeline: ${shop}
+      from:
+        - ${dev}
+      when:
+        kind: approval
+        approvers:
+          - your-colleague
+  devStacks:
+    type: delivery:Stacks
+    properties:
+      stage: ${dev}
+      stacks:
+        app:
+          stack: shop-infra/dev
+          source: ${app}
+          directory: infra
+          config:
+            environment: dev
+  smoke:
+    type: delivery:Job
+    properties:
+      stage: ${dev}
+      source: ${app}
+      directory: delivery
+      command: sh smoke.sh
+      environment:
+        ENDPOINT: ${devStacks.outputs["app"]["endpoint"]}
+  prodStacks:
+    type: delivery:Stacks
+    properties:
+      stage: ${prod}
+      stacks:
+        app:
+          stack: shop-infra/prod
+          source: ${app}
+          directory: infra
+          config:
+            environment: prod
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+`delivery/Pulumi.yaml`:
+
+```yaml
+name: shop-delivery
+runtime: hcl
+```
+
+`delivery/main.tf`:
+
+```hcl
+terraform {
+  required_providers {
+    delivery = {
+      source = "pulumi/delivery"
+    }
+  }
+}
+
+resource "delivery_git_hub_source" "app" {
+  repository = "acme/shop"
+  branch     = "main"
+  trigger    = true
+}
+
+resource "delivery_pipeline" "shop" {
+}
+
+resource "delivery_stage" "dev" {
+  pipeline = delivery_pipeline.shop
+}
+
+resource "delivery_stage" "prod" {
+  pipeline = delivery_pipeline.shop
+  from     = [delivery_stage.dev]
+  when = {
+    kind      = "approval"
+    approvers = ["your-colleague"]
+  }
+}
+
+resource "delivery_stacks" "dev" {
+  stage = delivery_stage.dev
+  stacks = {
+    app = {
+      stack     = "shop-infra/dev"
+      source    = delivery_git_hub_source.app
+      directory = "infra"
+      config    = { environment = "dev" }
+    }
+  }
+}
+
+resource "delivery_job" "smoke" {
+  stage     = delivery_stage.dev
+  source    = delivery_git_hub_source.app
+  directory = "delivery"
+  command   = "sh smoke.sh"
+  environment = {
+    ENDPOINT = tostring(delivery_stacks.dev.outputs["app"]["endpoint"])
+  }
+}
+
+resource "delivery_stacks" "prod" {
+  stage = delivery_stage.prod
+  stacks = {
+    app = {
+      stack     = "shop-infra/prod"
+      source    = delivery_git_hub_source.app
+      directory = "infra"
+      config    = { environment = "prod" }
+    }
+  }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
 Replace `acme/shop` and `your-colleague` with your repository and the Pulumi user name of the person who approves `prod`. It can be your own.
 
 `delivery/smoke.sh` prints the endpoint of the `dev` stack. It writes one output to the file that `DELIVERY_OUTPUTS` names.
@@ -226,7 +721,7 @@ Commit everything and push it to the branch that tracks the pipeline. A run chec
 
 ```sh
 cd delivery
-npm install
+pulumi install
 pulumi stack init acme/shop-delivery/main
 git add -A && git commit -m "Add the delivery pipeline" && git push
 ```
@@ -295,6 +790,10 @@ Set `trigger: true` on a `GitHubSource`, `GitLabSource`, `BitbucketSource`, `Azu
 
 Set `trigger: { paths: [...] }` to start a run only when a push changes a file that matches one of the paths:
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
+
 ```typescript
 const app = new delivery.GitHubSource("app", {
     repository: "acme/shop",
@@ -303,9 +802,99 @@ const app = new delivery.GitHubSource("app", {
 });
 ```
 
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+app = delivery.GitHubSource(
+    "app",
+    repository="acme/shop",
+    branch="main",
+    trigger=delivery.SourceTriggerArgs(paths=["src/**", "delivery/**"]),
+)
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+app, err := delivery.NewGitHubSource(ctx, "app", &delivery.GitHubSourceArgs{
+	Repository: pulumi.String("acme/shop"),
+	Branch:     pulumi.String("main"),
+	Trigger: delivery.SourceTriggerArgs{
+		Paths: pulumi.StringArray{pulumi.String("src/**"), pulumi.String("delivery/**")},
+	},
+})
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+var app = new GitHubSource("app", new GitHubSourceArgs
+{
+    Repository = "acme/shop",
+    Branch = "main",
+    Trigger = new SourceTriggerArgs { Paths = { "src/**", "delivery/**" } },
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+var app = new GitHubSource("app", GitHubSourceArgs.builder()
+    .repository("acme/shop")
+    .branch("main")
+    .trigger(SourceTriggerArgs.builder().paths("src/**", "delivery/**").build())
+    .build());
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+app:
+  type: delivery:GitHubSource
+  properties:
+    repository: acme/shop
+    branch: main
+    trigger:
+      paths:
+        - src/**
+        - delivery/**
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_git_hub_source" "app" {
+  repository = "acme/shop"
+  branch     = "main"
+  trigger = {
+    paths = ["src/**", "delivery/**"]
+  }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
 Cursor Origin push events do not list the changed files, so a `paths` trigger on an `OriginSource` starts a run on every push to the branch.
 
 Set `trigger: true` on a `PipelineSource` to start a run when the named stage of another pipeline deploys a new release. Both pipelines must be in the same organization.
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
 
 ```typescript
 const platform = new delivery.PipelineSource("platform", {
@@ -314,6 +903,85 @@ const platform = new delivery.PipelineSource("platform", {
     trigger: true,
 });
 ```
+
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+platform = delivery.PipelineSource(
+    "platform",
+    pipeline="platform-delivery/main",
+    stage="prod",
+    trigger=True,
+)
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+platform, err := delivery.NewPipelineSource(ctx, "platform", &delivery.PipelineSourceArgs{
+	Pipeline: pulumi.String("platform-delivery/main"),
+	Stage:    pulumi.String("prod"),
+	Trigger:  pulumi.Bool(true),
+})
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+var platform = new PipelineSource("platform", new PipelineSourceArgs
+{
+    Pipeline = "platform-delivery/main",
+    Stage = "prod",
+    Trigger = true,
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+var platform = new PipelineSource("platform", PipelineSourceArgs.builder()
+    .pipeline("platform-delivery/main")
+    .stage("prod")
+    .trigger(true)
+    .build());
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+platform:
+  type: delivery:PipelineSource
+  properties:
+    pipeline: platform-delivery/main
+    stage: prod
+    trigger: true
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_pipeline_source" "platform" {
+  pipeline = "platform-delivery/main"
+  stage    = "prod"
+  trigger  = true
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
 
 `trigger` must be `true` or, on a source with a repository, an object with a non-empty `paths` list. `false` is an error. Leave the setting out instead.
 
@@ -324,6 +992,10 @@ The examples in this section assume the `delivery` import, a source `repo` and a
 ### One stage per environment from a helper function
 
 Write a function that adds the members of one environment to a stage. Call it once for each stage.
+
+{{< chooser language "typescript,python,go,csharp,java,hcl" >}}
+
+{{% choosable language typescript %}}
 
 ```typescript
 function deploy(stage: delivery.Stage, name: string, region: string) {
@@ -351,7 +1023,243 @@ const prod = new delivery.Stage("prod", { pipeline, from: [staging], when: deliv
 deploy(prod, "prod", "us-west-2");
 ```
 
-Use this pattern when the environments differ only in a few values. Resource names must be unique, so build them from the environment name. The region comes from the config file of each target stack (`aws:region` in `Pulumi.<stack>.yaml`), not from the pipeline. The `region` argument only tells the smoke test which region to expect.
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+def deploy(stage: delivery.Stage, name: str, region: str):
+    app = delivery.Stacks(
+        name,
+        stage=stage,
+        stacks={"app": delivery.StacksEntryArgs(stack=f"shop-app/{name}", source=repo, directory="app")},
+    )
+    delivery.Job(
+        f"smoke-{name}",
+        stage=stage,
+        source=repo,
+        directory="delivery",
+        command="sh smoke.sh",
+        environment={
+            "ENDPOINT": app.outputs.apply(lambda o: str(o["app"]["endpoint"])),
+            "EXPECTED_REGION": region,
+        },
+    )
+
+dev = delivery.Stage("dev", pipeline=pipeline)
+deploy(dev, "dev", "eu-central-1")
+staging = delivery.Stage("staging", pipeline=pipeline, from_=[dev])
+deploy(staging, "staging", "eu-west-1")
+prod = delivery.Stage("prod", pipeline=pipeline, from_=[staging], when=delivery.RuleArgs(kind="approval"))
+deploy(prod, "prod", "us-west-2")
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+func deploy(ctx *pulumi.Context, repo *delivery.GitHubSource, stage *delivery.Stage, name, region string) error {
+	app, err := delivery.NewStacks(ctx, name, &delivery.StacksArgs{
+		Stage: stage,
+		Stacks: delivery.StacksEntryMap{
+			"app": delivery.StacksEntryArgs{
+				Stack:     pulumi.String("shop-app/" + name),
+				Source:    repo,
+				Directory: pulumi.String("app"),
+			},
+		},
+	})
+	if err != nil {
+		return err
+	}
+	_, err = delivery.NewJob(ctx, "smoke-"+name, &delivery.JobArgs{
+		Stage:     stage,
+		Source:    repo,
+		Directory: pulumi.String("delivery"),
+		Command:   pulumi.String("sh smoke.sh"),
+		Environment: pulumi.StringMap{
+			"ENDPOINT": app.Outputs.ApplyT(func(o map[string]map[string]interface{}) string {
+				return fmt.Sprint(o["app"]["endpoint"])
+			}).(pulumi.StringOutput),
+			"EXPECTED_REGION": pulumi.String(region),
+		},
+	})
+	return err
+}
+
+// In pulumi.Run:
+dev, err := delivery.NewStage(ctx, "dev", &delivery.StageArgs{Pipeline: pipeline})
+if err != nil {
+	return err
+}
+if err := deploy(ctx, repo, dev, "dev", "eu-central-1"); err != nil {
+	return err
+}
+staging, err := delivery.NewStage(ctx, "staging", &delivery.StageArgs{
+	Pipeline: pipeline,
+	From:     delivery.StageArray{dev},
+})
+if err != nil {
+	return err
+}
+if err := deploy(ctx, repo, staging, "staging", "eu-west-1"); err != nil {
+	return err
+}
+prod, err := delivery.NewStage(ctx, "prod", &delivery.StageArgs{
+	Pipeline: pipeline,
+	From:     delivery.StageArray{staging},
+	When:     delivery.RuleArgs{Kind: pulumi.String(delivery.RuleKindApproval)},
+})
+if err != nil {
+	return err
+}
+return deploy(ctx, repo, prod, "prod", "us-west-2")
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+void Deploy(Stage stage, string name, string region)
+{
+    var app = new Stacks(name, new StacksArgs
+    {
+        Stage = stage,
+        Stacks =
+        {
+            ["app"] = new StacksEntryArgs { Stack = $"shop-app/{name}", Source = repo, Directory = "app" },
+        },
+    });
+    new Job($"smoke-{name}", new JobArgs
+    {
+        Stage = stage,
+        Source = repo,
+        Directory = "delivery",
+        Command = "sh smoke.sh",
+        Environment =
+        {
+            ["ENDPOINT"] = app.Outputs.Apply(o => o["app"]["endpoint"].ToString()!),
+            ["EXPECTED_REGION"] = region,
+        },
+    });
+}
+
+var dev = new Stage("dev", new StageArgs { Pipeline = pipeline });
+Deploy(dev, "dev", "eu-central-1");
+var staging = new Stage("staging", new StageArgs { Pipeline = pipeline, From = { dev } });
+Deploy(staging, "staging", "eu-west-1");
+var prod = new Stage("prod", new StageArgs
+{
+    Pipeline = pipeline,
+    From = { staging },
+    When = new RuleArgs { Kind = "approval" },
+});
+Deploy(prod, "prod", "us-west-2");
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+static void deploy(GitHubSource repo, Stage stage, String name, String region) {
+    var app = new Stacks(name, StacksArgs.builder()
+        .stage(stage)
+        .stacks(Map.of("app", StacksEntryArgs.builder()
+            .stack("shop-app/" + name)
+            .source(repo)
+            .directory("app")
+            .build()))
+        .build());
+    new Job("smoke-" + name, JobArgs.builder()
+        .stage(stage)
+        .source(repo)
+        .directory("delivery")
+        .command("sh smoke.sh")
+        .environment(app.outputs().applyValue(o -> Map.of(
+            "ENDPOINT", String.valueOf(o.get("app").get("endpoint")),
+            "EXPECTED_REGION", region)))
+        .build());
+}
+
+// In Pulumi.run:
+var dev = new Stage("dev", StageArgs.builder().pipeline(pipeline).build());
+deploy(repo, dev, "dev", "eu-central-1");
+var staging = new Stage("staging", StageArgs.builder().pipeline(pipeline).from(dev).build());
+deploy(repo, staging, "staging", "eu-west-1");
+var prod = new Stage("prod", StageArgs.builder()
+    .pipeline(pipeline)
+    .from(staging)
+    .when(RuleArgs.builder().kind("approval").build())
+    .build());
+deploy(repo, prod, "prod", "us-west-2");
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+locals {
+  regions = {
+    dev     = "eu-central-1"
+    staging = "eu-west-1"
+    prod    = "us-west-2"
+  }
+  stages = {
+    dev     = delivery_stage.dev
+    staging = delivery_stage.staging
+    prod    = delivery_stage.prod
+  }
+}
+
+resource "delivery_stage" "dev" {
+  pipeline = delivery_pipeline.shop
+}
+
+resource "delivery_stage" "staging" {
+  pipeline = delivery_pipeline.shop
+  from     = [delivery_stage.dev]
+}
+
+resource "delivery_stage" "prod" {
+  pipeline = delivery_pipeline.shop
+  from     = [delivery_stage.staging]
+  when     = { kind = "approval" }
+}
+
+resource "delivery_stacks" "app" {
+  for_each = local.regions
+  stage    = local.stages[each.key]
+  stacks = {
+    app = {
+      stack     = "shop-app/${each.key}"
+      source    = delivery_git_hub_source.repo
+      directory = "app"
+    }
+  }
+}
+
+resource "delivery_job" "smoke" {
+  for_each  = local.regions
+  stage     = local.stages[each.key]
+  source    = delivery_git_hub_source.repo
+  directory = "delivery"
+  command   = "sh smoke.sh"
+  environment = {
+    ENDPOINT        = tostring(delivery_stacks.app[each.key].outputs["app"]["endpoint"])
+    EXPECTED_REGION = each.value
+  }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+Use this pattern when the environments differ only in a few values. Resource names must be unique, so build them from the environment name. HCL uses `for_each` over the environments instead of a function. YAML has no functions, so write out the members of each stage. The region comes from the config file of each target stack (`aws:region` in `Pulumi.<stack>.yaml`), not from the pipeline. The `region` argument only tells the smoke test which region to expect.
 
 ### Smoke test after each deploy
 
@@ -376,6 +1284,10 @@ A job that exits with a non-zero code fails, and its stage fails. A stage that d
 
 Put the stacks in one `Stacks` group when they depend on each other and you want to update them in the same step.
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
+
 ```typescript
 new delivery.Stacks("platform", {
     stage: dev,
@@ -386,18 +1298,205 @@ new delivery.Stacks("platform", {
 });
 ```
 
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+delivery.Stacks(
+    "platform",
+    stage=dev,
+    stacks={
+        "network": delivery.StacksEntryArgs(stack="shop-network/dev", source=repo, directory="network"),
+        "app": delivery.StacksEntryArgs(stack="shop-app/dev", source=repo, directory="app"),
+    },
+)
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+_, err = delivery.NewStacks(ctx, "platform", &delivery.StacksArgs{
+	Stage: dev,
+	Stacks: delivery.StacksEntryMap{
+		"network": delivery.StacksEntryArgs{
+			Stack: pulumi.String("shop-network/dev"), Source: repo, Directory: pulumi.String("network"),
+		},
+		"app": delivery.StacksEntryArgs{
+			Stack: pulumi.String("shop-app/dev"), Source: repo, Directory: pulumi.String("app"),
+		},
+	},
+})
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+new Stacks("platform", new StacksArgs
+{
+    Stage = dev,
+    Stacks =
+    {
+        ["network"] = new StacksEntryArgs { Stack = "shop-network/dev", Source = repo, Directory = "network" },
+        ["app"] = new StacksEntryArgs { Stack = "shop-app/dev", Source = repo, Directory = "app" },
+    },
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+new Stacks("platform", StacksArgs.builder()
+    .stage(dev)
+    .stacks(Map.of(
+        "network", StacksEntryArgs.builder().stack("shop-network/dev").source(repo).directory("network").build(),
+        "app", StacksEntryArgs.builder().stack("shop-app/dev").source(repo).directory("app").build()))
+    .build());
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+platform:
+  type: delivery:Stacks
+  properties:
+    stage: ${dev}
+    stacks:
+      network:
+        stack: shop-network/dev
+        source: ${repo}
+        directory: network
+      app:
+        stack: shop-app/dev
+        source: ${repo}
+        directory: app
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_stacks" "platform" {
+  stage = delivery_stage.dev
+  stacks = {
+    network = {
+      stack     = "shop-network/dev"
+      source    = delivery_git_hub_source.repo
+      directory = "network"
+    }
+    app = {
+      stack     = "shop-app/dev"
+      source    = delivery_git_hub_source.repo
+      directory = "app"
+    }
+  }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
 The program of the `app` stack reads the outputs of the `network` stack with a stack reference:
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
 
 ```typescript
 const network = new pulumi.StackReference("acme/shop-network/dev");
 const subnetId = network.getOutput("subnetId");
 ```
 
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+network = pulumi.StackReference("acme/shop-network/dev")
+subnet_id = network.get_output("subnetId")
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+network, err := pulumi.NewStackReference(ctx, "acme/shop-network/dev", nil)
+if err != nil {
+	return err
+}
+subnetID := network.GetOutput(pulumi.String("subnetId"))
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+var network = new StackReference("acme/shop-network/dev");
+var subnetId = network.GetOutput("subnetId");
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+var network = new StackReference("acme/shop-network/dev");
+var subnetId = network.output("subnetId");
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+resources:
+  network:
+    type: pulumi:pulumi:StackReference
+    properties:
+      name: acme/shop-network/dev
+variables:
+  subnetId: ${network.outputs["subnetId"]}
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "pulumi_stack_reference" "network" {
+  name = "acme/shop-network/dev"
+}
+
+locals {
+  subnet_id = pulumi_stack_reference.network.outputs["subnetId"]
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
 The entries of a group run together, and they read the new outputs of each other. A group is one unit for dependencies and a retry, and each entry uses one concurrency slot. See [Limits](./#limits). Keep a group small. Put stacks that need no shared step in separate groups.
 
 ### Combined gates
 
-Use `allOf()` when a stage needs more than one rule. The stage waits until all rules pass. Build the rule with `allOfOutput()` and the `Output` form of each rule, because `rules` does not accept the promise that a plain rule function returns.
+Use `allOf()` when a stage needs more than one rule. The stage waits until all rules pass. In TypeScript, build the rule with `allOfOutput()` and the `Output` form of each rule, because `rules` does not accept the promise that a plain rule function returns. In the other languages, write the rule as a value with `kind` set to `all` and its `rules`.
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
 
 ```typescript
 const prod = new delivery.Stage("prod", {
@@ -412,6 +1511,136 @@ const prod = new delivery.Stage("prod", {
 });
 ```
 
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+prod = delivery.Stage(
+    "prod",
+    pipeline=pipeline,
+    from_=[staging],
+    when=delivery.RuleArgs(kind="all", rules=[
+        delivery.RuleArgs(kind="approval", approvers=["your-colleague"]),
+        delivery.RuleArgs(kind="manual", name="dashboards", description="Check the dashboards first."),
+    ]),
+)
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+prod, err := delivery.NewStage(ctx, "prod", &delivery.StageArgs{
+	Pipeline: pipeline,
+	From:     delivery.StageArray{staging},
+	When: delivery.RuleArgs{
+		Kind: pulumi.String(delivery.RuleKindAll),
+		Rules: delivery.RuleArray{
+			delivery.RuleArgs{
+				Kind:      pulumi.String(delivery.RuleKindApproval),
+				Approvers: pulumi.StringArray{pulumi.String("your-colleague")},
+			},
+			delivery.RuleArgs{
+				Kind:        pulumi.String(delivery.RuleKindManual),
+				Name:        pulumi.String("dashboards"),
+				Description: pulumi.String("Check the dashboards first."),
+			},
+		},
+	},
+})
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+var prod = new Stage("prod", new StageArgs
+{
+    Pipeline = pipeline,
+    From = { staging },
+    When = new RuleArgs
+    {
+        Kind = "all",
+        Rules =
+        {
+            new RuleArgs { Kind = "approval", Approvers = { "your-colleague" } },
+            new RuleArgs { Kind = "manual", Name = "dashboards", Description = "Check the dashboards first." },
+        },
+    },
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+var prod = new Stage("prod", StageArgs.builder()
+    .pipeline(pipeline)
+    .from(staging)
+    .when(RuleArgs.builder()
+        .kind("all")
+        .rules(
+            RuleArgs.builder().kind("approval").approvers("your-colleague").build(),
+            RuleArgs.builder().kind("manual").name("dashboards").description("Check the dashboards first.").build())
+        .build())
+    .build());
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+prod:
+  type: delivery:Stage
+  properties:
+    pipeline: ${shop}
+    from:
+      - ${staging}
+    when:
+      kind: all
+      rules:
+        - kind: approval
+          approvers:
+            - your-colleague
+        - kind: manual
+          name: dashboards
+          description: Check the dashboards first.
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_stage" "prod" {
+  pipeline = delivery_pipeline.shop
+  from     = [delivery_stage.staging]
+  when = {
+    kind = "all"
+    rules = [
+      {
+        kind      = "approval"
+        approvers = ["your-colleague"]
+      },
+      {
+        kind        = "manual"
+        name        = "dashboards"
+        description = "Check the dashboards first."
+      },
+    ]
+  }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
 Use `anyOf()` when one of the rules is enough. The `manual()` rule gives the person who continues the gate a description of what to check. See [Gates](#gates) for the other rules and for how to continue a manual gate.
 
 ### Upstream and downstream pipelines
@@ -420,11 +1649,88 @@ The upstream pipeline publishes an `Artifact` in a stage. The downstream pipelin
 
 In the upstream pipeline:
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
+
 ```typescript
 new delivery.Artifact("clusterEndpoint", { stage: prod, value: cluster.endpoint });
 ```
 
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+delivery.Artifact("clusterEndpoint", stage=prod, value=cluster.endpoint)
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+_, err = delivery.NewArtifact(ctx, "clusterEndpoint", &delivery.ArtifactArgs{
+	Stage: prod,
+	Value: cluster.Endpoint,
+})
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+new Artifact("clusterEndpoint", new ArtifactArgs
+{
+    Stage = prod,
+    Value = cluster.Endpoint.Apply(endpoint => (object)endpoint),
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+new Artifact("clusterEndpoint", ArtifactArgs.builder()
+    .stage(prod)
+    .value(cluster.endpoint().applyValue(endpoint -> (Object) endpoint))
+    .build());
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+clusterEndpoint:
+  type: delivery:Artifact
+  properties:
+    stage: ${prod}
+    value: ${cluster.endpoint}
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_artifact" "clusterEndpoint" {
+  stage = delivery_stage.prod
+  value = local.cluster_endpoint
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
 In the downstream pipeline:
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
 
 ```typescript
 const platform = new delivery.PipelineSource("platform", {
@@ -446,11 +1752,179 @@ new delivery.Stacks("app", {
 });
 ```
 
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+platform = delivery.PipelineSource(
+    "platform",
+    pipeline="platform-delivery/main",
+    stage="prod",
+    trigger=True,
+)
+
+delivery.Stacks(
+    "app",
+    stage=dev,
+    stacks={
+        "app": delivery.StacksEntryArgs(
+            stack="shop-app/dev",
+            source=repo,
+            directory="app",
+            config={"clusterEndpoint": platform.artifacts["clusterEndpoint"]},
+        ),
+    },
+)
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+platform, err := delivery.NewPipelineSource(ctx, "platform", &delivery.PipelineSourceArgs{
+	Pipeline: pulumi.String("platform-delivery/main"),
+	Stage:    pulumi.String("prod"),
+	Trigger:  pulumi.Bool(true),
+})
+if err != nil {
+	return err
+}
+
+_, err = delivery.NewStacks(ctx, "app", &delivery.StacksArgs{
+	Stage: dev,
+	Stacks: delivery.StacksEntryMap{
+		"app": delivery.StacksEntryArgs{
+			Stack:     pulumi.String("shop-app/dev"),
+			Source:    repo,
+			Directory: pulumi.String("app"),
+			Config: pulumi.StringMap{
+				"clusterEndpoint": platform.Artifacts.MapIndex(pulumi.String("clusterEndpoint")).
+					ApplyT(func(v interface{}) string { return fmt.Sprint(v) }).(pulumi.StringOutput),
+			},
+		},
+	},
+})
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+var platform = new PipelineSource("platform", new PipelineSourceArgs
+{
+    Pipeline = "platform-delivery/main",
+    Stage = "prod",
+    Trigger = true,
+});
+
+new Stacks("app", new StacksArgs
+{
+    Stage = dev,
+    Stacks =
+    {
+        ["app"] = new StacksEntryArgs
+        {
+            Stack = "shop-app/dev",
+            Source = repo,
+            Directory = "app",
+            Config =
+            {
+                ["clusterEndpoint"] = platform.Artifacts.Apply(artifacts => artifacts["clusterEndpoint"].ToString()!),
+            },
+        },
+    },
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+var platform = new PipelineSource("platform", PipelineSourceArgs.builder()
+    .pipeline("platform-delivery/main")
+    .stage("prod")
+    .trigger(true)
+    .build());
+
+new Stacks("app", StacksArgs.builder()
+    .stage(dev)
+    .stacks(Map.of("app", StacksEntryArgs.builder()
+        .stack("shop-app/dev")
+        .source(repo)
+        .directory("app")
+        .config(platform.artifacts().applyValue(artifacts ->
+            Map.of("clusterEndpoint", String.valueOf(artifacts.get("clusterEndpoint")))))
+        .build()))
+    .build());
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+platform:
+  type: delivery:PipelineSource
+  properties:
+    pipeline: platform-delivery/main
+    stage: prod
+    trigger: true
+app:
+  type: delivery:Stacks
+  properties:
+    stage: ${dev}
+    stacks:
+      app:
+        stack: shop-app/dev
+        source: ${repo}
+        directory: app
+        config:
+          clusterEndpoint: ${platform.artifacts["clusterEndpoint"]}
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_pipeline_source" "platform" {
+  pipeline = "platform-delivery/main"
+  stage    = "prod"
+  trigger  = true
+}
+
+resource "delivery_stacks" "app" {
+  stage = delivery_stage.dev
+  stacks = {
+    app = {
+      stack     = "shop-app/dev"
+      source    = delivery_git_hub_source.repo
+      directory = "app"
+      config = {
+        clusterEndpoint = tostring(delivery_pipeline_source.platform.artifacts["clusterEndpoint"])
+      }
+    }
+  }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
 Both pipelines must be in the same organization. With `trigger: true`, each new release of the upstream stage starts a run of the downstream pipeline. The `artifacts` map is secret as a whole when one artifact is secret. A secret value in `config` is rejected, so pass such a value in `environment`.
 
 ### One repository, several pipelines
 
 A monorepo can hold the programs of several pipelines. Give each pipeline its own program directory, its own pipeline stack and a source that triggers only on its own paths. Set `directory` in `delivery:source` of each pipeline stack to the directory of its program.
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
 
 ```typescript
 // delivery/shop/index.ts
@@ -462,7 +1936,112 @@ const repo = new delivery.GitHubSource("repo", {
 const pipeline = new delivery.Pipeline("shop");
 ```
 
-The pipeline in `delivery/search/index.ts` is the same, with `search/**` and `delivery/search/**` as the paths. A push that changes only `search/` then starts only the `search` pipeline. Every pipeline needs its own pipeline stack, for example `acme/shop-delivery/main` and `acme/search-delivery/main`. Register each one with `pulumi delivery register` in its own directory.
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+# delivery/shop/__main__.py
+repo = delivery.GitHubSource(
+    "repo",
+    repository="acme/monorepo",
+    branch="main",
+    trigger=delivery.SourceTriggerArgs(paths=["shop/**", "delivery/shop/**"]),
+)
+pipeline = delivery.Pipeline("shop")
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+// delivery/shop/main.go
+repo, err := delivery.NewGitHubSource(ctx, "repo", &delivery.GitHubSourceArgs{
+	Repository: pulumi.String("acme/monorepo"),
+	Branch:     pulumi.String("main"),
+	Trigger: delivery.SourceTriggerArgs{
+		Paths: pulumi.StringArray{pulumi.String("shop/**"), pulumi.String("delivery/shop/**")},
+	},
+})
+if err != nil {
+	return err
+}
+pipeline, err := delivery.NewPipeline(ctx, "shop", nil)
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+// delivery/shop/Program.cs
+var repo = new GitHubSource("repo", new GitHubSourceArgs
+{
+    Repository = "acme/monorepo",
+    Branch = "main",
+    Trigger = new SourceTriggerArgs { Paths = { "shop/**", "delivery/shop/**" } },
+});
+var pipeline = new Pipeline("shop");
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+// delivery/shop/src/main/java/myproject/App.java
+var repo = new GitHubSource("repo", GitHubSourceArgs.builder()
+    .repository("acme/monorepo")
+    .branch("main")
+    .trigger(SourceTriggerArgs.builder().paths("shop/**", "delivery/shop/**").build())
+    .build());
+var pipeline = new Pipeline("shop");
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+# delivery/shop/Pulumi.yaml
+resources:
+  repo:
+    type: delivery:GitHubSource
+    properties:
+      repository: acme/monorepo
+      branch: main
+      trigger:
+        paths:
+          - shop/**
+          - delivery/shop/**
+  shop:
+    type: delivery:Pipeline
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+# delivery/shop/main.tf
+resource "delivery_git_hub_source" "repo" {
+  repository = "acme/monorepo"
+  branch     = "main"
+  trigger = {
+    paths = ["shop/**", "delivery/shop/**"]
+  }
+}
+
+resource "delivery_pipeline" "shop" {
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+The pipeline in `delivery/search` is the same, with `search/**` and `delivery/search/**` as the paths. A push that changes only `search/` then starts only the `search` pipeline. Every pipeline needs its own pipeline stack, for example `acme/shop-delivery/main` and `acme/search-delivery/main`. Register each one with `pulumi delivery register` in its own directory.
 
 ## Recover a run
 
@@ -518,6 +2097,10 @@ A `Job` and each entry of a `Stacks` member accept two settings for the runner.
 - `image` sets the container image the member runs in. The default is the Pulumi image. Use it to pin the Pulumi CLI or language versions, for example `pulumi/pulumi-nodejs:3.272.0`. The image needs `bash`, `curl`, `gzip` and the Pulumi CLI on `PATH`. For a private registry, set `image.credentials` with a `username` and a `password`. The password is a secret.
 - `preRunCommands` is a list of bash commands. They run in the project directory after the dependencies are installed and before the Pulumi command or the command of the job. Each command runs as its own step, so environment changes do not carry over.
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
+
 ```typescript
 new delivery.Job("smoke", {
     stage: prod,
@@ -528,6 +2111,105 @@ new delivery.Job("smoke", {
     preRunCommands: ["npm run build"],
 });
 ```
+
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+delivery.Job(
+    "smoke",
+    stage=prod,
+    source=code,
+    directory="delivery",
+    command="./scripts/smoke.sh",
+    image=delivery.ImageArgs(reference="pulumi/pulumi-nodejs:3.272.0"),
+    pre_run_commands=["npm run build"],
+)
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+_, err = delivery.NewJob(ctx, "smoke", &delivery.JobArgs{
+	Stage:          prod,
+	Source:         code,
+	Directory:      pulumi.String("delivery"),
+	Command:        pulumi.String("./scripts/smoke.sh"),
+	Image:          delivery.ImageArgs{Reference: pulumi.String("pulumi/pulumi-nodejs:3.272.0")},
+	PreRunCommands: pulumi.StringArray{pulumi.String("npm run build")},
+})
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+new Job("smoke", new JobArgs
+{
+    Stage = prod,
+    Source = code,
+    Directory = "delivery",
+    Command = "./scripts/smoke.sh",
+    Image = new ImageArgs { Reference = "pulumi/pulumi-nodejs:3.272.0" },
+    PreRunCommands = { "npm run build" },
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+new Job("smoke", JobArgs.builder()
+    .stage(prod)
+    .source(code)
+    .directory("delivery")
+    .command("./scripts/smoke.sh")
+    .image(ImageArgs.builder().reference("pulumi/pulumi-nodejs:3.272.0").build())
+    .preRunCommands("npm run build")
+    .build());
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+smoke:
+  type: delivery:Job
+  properties:
+    stage: ${prod}
+    source: ${code}
+    directory: delivery
+    command: ./scripts/smoke.sh
+    image:
+      reference: pulumi/pulumi-nodejs:3.272.0
+    preRunCommands:
+      - npm run build
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_job" "smoke" {
+  stage            = delivery_stage.prod
+  source           = delivery_git_hub_source.code
+  directory        = "delivery"
+  command          = "./scripts/smoke.sh"
+  image            = { reference = "pulumi/pulumi-nodejs:3.272.0" }
+  pre_run_commands = ["npm run build"]
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
 
 A `Job` also accepts `runner`, like a `Stacks` entry. On a `Pipeline`, `runner` is the pool that runs the pipeline program.
 
@@ -544,7 +2226,7 @@ Jobs and the `pulumi up` of a `Stacks` member see the identity of the run as env
 | `DELIVERY_PIPELINE` | The pipeline stack. |
 | `DELIVERY_STACK` | The target stack of a member update. |
 
-The names `PULUMI_ACCESS_TOKEN`, `PULUMI_BACKEND_URL` and all names that start with `DELIVERY_` are reserved. Do not set them. A member update gets a Pulumi token for its stack. A job gets no Pulumi token.
+The names `PULUMI_ACCESS_TOKEN`, `PULUMI_BACKEND_URL` and all names that start with `DELIVERY_` are reserved. Do not set them. A member update and a job each get a short-lived Pulumi token in `PULUMI_ACCESS_TOKEN`. The token acts as the identity that the member runs as, with at most the permissions of that identity. It cannot take the pipeline actions that [Permissions](#permissions) lists. A job can use it to call the Pulumi CLI or the Pulumi Cloud API, for example `pulumi env version tag`, when that identity has the access the command needs.
 
 The variables are not set in a manual `pulumi up`, so use a fallback, for example `process.env.DELIVERY_RUN ?? "manual"`. A tag or setting that uses them changes in every release.
 
@@ -565,6 +2247,10 @@ Gates are rules in `when`.
 
 `http()` makes Pulumi Cloud call a URL on an interval. The gate passes when the `successExpression` is true. A request error or a check that does not pass never fails the run by itself. The gate keeps waiting until a check passes or the `timeout` ends the wait. **The `timeout` defaults to 24 hours**, so a gate that never passes fails its run after one day. Cancelling the run or a newer run that replaces it also ends the wait. Requests can repeat, so the endpoint must be safe to call more than once.
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+
+{{% choosable language typescript %}}
+
 ```typescript
 const prod = new delivery.Stage("prod", {
     pipeline,
@@ -575,6 +2261,110 @@ const prod = new delivery.Stage("prod", {
     }),
 });
 ```
+
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+prod = delivery.Stage(
+    "prod",
+    pipeline=pipeline,
+    from_=[staging],
+    when=delivery.RuleArgs(
+        kind="http",
+        url="https://status.example.com/api/health",
+        success_expression='status == 200 && body.status == "ok"',
+    ),
+)
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+prod, err := delivery.NewStage(ctx, "prod", &delivery.StageArgs{
+	Pipeline: pipeline,
+	From:     delivery.StageArray{staging},
+	When: delivery.RuleArgs{
+		Kind:              pulumi.String(delivery.RuleKindHttp),
+		Url:               pulumi.String("https://status.example.com/api/health"),
+		SuccessExpression: pulumi.String(`status == 200 && body.status == "ok"`),
+	},
+})
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+var prod = new Stage("prod", new StageArgs
+{
+    Pipeline = pipeline,
+    From = { staging },
+    When = new RuleArgs
+    {
+        Kind = "http",
+        Url = "https://status.example.com/api/health",
+        SuccessExpression = "status == 200 && body.status == \"ok\"",
+    },
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+var prod = new Stage("prod", StageArgs.builder()
+    .pipeline(pipeline)
+    .from(staging)
+    .when(RuleArgs.builder()
+        .kind("http")
+        .url("https://status.example.com/api/health")
+        .successExpression("status == 200 && body.status == \"ok\"")
+        .build())
+    .build());
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+prod:
+  type: delivery:Stage
+  properties:
+    pipeline: ${shop}
+    from:
+      - ${staging}
+    when:
+      kind: http
+      url: https://status.example.com/api/health
+      successExpression: status == 200 && body.status == "ok"
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_stage" "prod" {
+  pipeline = delivery_pipeline.shop
+  from     = [delivery_stage.staging]
+  when = {
+    kind               = "http"
+    url                = "https://status.example.com/api/health"
+    success_expression = "status == 200 && body.status == \"ok\""
+  }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
 
 Use `httpOutput()` when a header or the body is a secret, for example `headers: { Authorization: config.requireSecret("token") }`. The whole rule is then a secret `Output`. Use it inside `allOfOutput()` or `anyOfOutput()` like the other rules.
 
@@ -639,6 +2429,10 @@ The body is a JSON object. A request without a body gets a 400 response. A gate 
 
 A system can continue a gate by itself. Read the run with `GET .../delivery/runs/<run number>`. In `stages`, find the stage of the deployment. If `stages[].gate.status` is `open`, use `stages[].gate.id`. Continue that gate with `POST .../delivery/runs/<run number>/gates/<gate id>/continue`. An approval condition in `stages[].gate.conditions` has a `changeRequestId`. Approve it with `POST /api/change-requests/<org>/<change request id>/approve`, the header `Content-Type: application/json` and the body `{}`. Approving needs a user token (see [Permissions](#permissions)). Pass the run number to the system through a resource that the stack updates anyway. For an ECS blue/green deployment, put it in the `hookDetails` of the lifecycle hook:
 
+{{< chooser language "typescript,python,go,csharp,java" >}}
+
+{{% choosable language typescript %}}
+
 ```typescript
 hookDetails: JSON.stringify({
     run: process.env.DELIVERY_RUN,
@@ -646,6 +2440,65 @@ hookDetails: JSON.stringify({
     commit: process.env.DELIVERY_COMMIT,
 }),
 ```
+
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+hook_details=json.dumps({
+    "run": os.environ.get("DELIVERY_RUN"),
+    "release": os.environ.get("DELIVERY_RELEASE"),
+    "commit": os.environ.get("DELIVERY_COMMIT"),
+}),
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+details, err := json.Marshal(map[string]string{
+	"run":     os.Getenv("DELIVERY_RUN"),
+	"release": os.Getenv("DELIVERY_RELEASE"),
+	"commit":  os.Getenv("DELIVERY_COMMIT"),
+})
+if err != nil {
+	return err
+}
+
+// In the lifecycle hook:
+HookDetails: pulumi.String(string(details)),
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+HookDetails = JsonSerializer.Serialize(new Dictionary<string, string?>
+{
+    ["run"] = Environment.GetEnvironmentVariable("DELIVERY_RUN"),
+    ["release"] = Environment.GetEnvironmentVariable("DELIVERY_RELEASE"),
+    ["commit"] = Environment.GetEnvironmentVariable("DELIVERY_COMMIT"),
+}),
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+// import static com.pulumi.codegen.internal.Serialization.*;
+.hookDetails(serializeJson(jsonObject(
+    jsonProperty("run", System.getenv("DELIVERY_RUN")),
+    jsonProperty("release", System.getenv("DELIVERY_RELEASE")),
+    jsonProperty("commit", System.getenv("DELIVERY_COMMIT")))))
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
 
 Do not write the run number into the environment variables of a Lambda function. That changes the function in every run.
 
@@ -657,35 +2510,278 @@ Do not write the run number into the environment variables of a Lambda function.
 - Only a registration by a person (`pulumi delivery register`) can set or change the principal. A push that changes it fails to register, and the pipeline keeps its definition.
 - A `Stage`, a `Job` and each entry of a `Stacks` resource can also set `servicePrincipal: { userId }` or `servicePrincipal: { teamName }`. A job or an entry runs as the identity it names, else as the identity of its stage, else as the identity of the pipeline.
 
-  ```typescript
-  const prod = new delivery.Stage("prod", {
-      pipeline,
-      servicePrincipal: { teamName: "platform-prod" },
-  });
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 
-  new delivery.Stacks("prod", {
-      stage: prod,
-      stacks: {
-          api: { stack: "api/prod", source: repo, directory: "api" },
-          billing: {
-              stack: "billing/prod",
-              source: repo,
-              directory: "billing",
-              servicePrincipal: { userId: "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f" },
-          },
-      },
-  });
+{{% choosable language typescript %}}
 
-  new delivery.Job("migrate", {
-      stage: prod,
-      source: repo,
-      directory: "db",
-      command: "sh migrate.sh",
-      servicePrincipal: { userId: "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d" },
-  });
-  ```
+```typescript
+const prod = new delivery.Stage("prod", {
+    pipeline,
+    servicePrincipal: { teamName: "platform-prod" },
+});
 
-  The `api` stack runs as the `platform-prod` team, from its stage. The `billing` stack and the `migrate` job run as service principals of their own.
+new delivery.Stacks("prod", {
+    stage: prod,
+    stacks: {
+        api: { stack: "api/prod", source: repo, directory: "api" },
+        billing: {
+            stack: "billing/prod",
+            source: repo,
+            directory: "billing",
+            servicePrincipal: { userId: "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f" },
+        },
+    },
+});
+
+new delivery.Job("migrate", {
+    stage: prod,
+    source: repo,
+    directory: "db",
+    command: "sh migrate.sh",
+    servicePrincipal: { userId: "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d" },
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language python %}}
+
+```python
+prod = delivery.Stage(
+    "prod",
+    pipeline=pipeline,
+    service_principal=delivery.PipelineServicePrincipalArgs(team_name="platform-prod"),
+)
+
+delivery.Stacks(
+    "prod",
+    stage=prod,
+    stacks={
+        "api": delivery.StacksEntryArgs(stack="api/prod", source=repo, directory="api"),
+        "billing": delivery.StacksEntryArgs(
+            stack="billing/prod",
+            source=repo,
+            directory="billing",
+            service_principal=delivery.PipelineServicePrincipalArgs(
+                user_id="service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f",
+            ),
+        ),
+    },
+)
+
+delivery.Job(
+    "migrate",
+    stage=prod,
+    source=repo,
+    directory="db",
+    command="sh migrate.sh",
+    service_principal=delivery.PipelineServicePrincipalArgs(
+        user_id="service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d",
+    ),
+)
+```
+
+{{% /choosable %}}
+
+{{% choosable language go %}}
+
+```go
+prod, err := delivery.NewStage(ctx, "prod", &delivery.StageArgs{
+	Pipeline:         pipeline,
+	ServicePrincipal: delivery.PipelineServicePrincipalArgs{TeamName: pulumi.String("platform-prod")},
+})
+if err != nil {
+	return err
+}
+
+_, err = delivery.NewStacks(ctx, "prod", &delivery.StacksArgs{
+	Stage: prod,
+	Stacks: delivery.StacksEntryMap{
+		"api": delivery.StacksEntryArgs{
+			Stack: pulumi.String("api/prod"), Source: repo, Directory: pulumi.String("api"),
+		},
+		"billing": delivery.StacksEntryArgs{
+			Stack:     pulumi.String("billing/prod"),
+			Source:    repo,
+			Directory: pulumi.String("billing"),
+			ServicePrincipal: delivery.PipelineServicePrincipalArgs{
+				UserId: pulumi.String("service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f"),
+			},
+		},
+	},
+})
+if err != nil {
+	return err
+}
+
+_, err = delivery.NewJob(ctx, "migrate", &delivery.JobArgs{
+	Stage:     prod,
+	Source:    repo,
+	Directory: pulumi.String("db"),
+	Command:   pulumi.String("sh migrate.sh"),
+	ServicePrincipal: delivery.PipelineServicePrincipalArgs{
+		UserId: pulumi.String("service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d"),
+	},
+})
+```
+
+{{% /choosable %}}
+
+{{% choosable language csharp %}}
+
+```csharp
+var prod = new Stage("prod", new StageArgs
+{
+    Pipeline = pipeline,
+    ServicePrincipal = new PipelineServicePrincipalArgs { TeamName = "platform-prod" },
+});
+
+new Stacks("prod", new StacksArgs
+{
+    Stage = prod,
+    Stacks =
+    {
+        ["api"] = new StacksEntryArgs { Stack = "api/prod", Source = repo, Directory = "api" },
+        ["billing"] = new StacksEntryArgs
+        {
+            Stack = "billing/prod",
+            Source = repo,
+            Directory = "billing",
+            ServicePrincipal = new PipelineServicePrincipalArgs
+            {
+                UserId = "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f",
+            },
+        },
+    },
+});
+
+new Job("migrate", new JobArgs
+{
+    Stage = prod,
+    Source = repo,
+    Directory = "db",
+    Command = "sh migrate.sh",
+    ServicePrincipal = new PipelineServicePrincipalArgs
+    {
+        UserId = "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d",
+    },
+});
+```
+
+{{% /choosable %}}
+
+{{% choosable language java %}}
+
+```java
+var prod = new Stage("prod", StageArgs.builder()
+    .pipeline(pipeline)
+    .servicePrincipal(PipelineServicePrincipalArgs.builder().teamName("platform-prod").build())
+    .build());
+
+new Stacks("prod", StacksArgs.builder()
+    .stage(prod)
+    .stacks(Map.of(
+        "api", StacksEntryArgs.builder().stack("api/prod").source(repo).directory("api").build(),
+        "billing", StacksEntryArgs.builder()
+            .stack("billing/prod")
+            .source(repo)
+            .directory("billing")
+            .servicePrincipal(PipelineServicePrincipalArgs.builder()
+                .userId("service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f")
+                .build())
+            .build()))
+    .build());
+
+new Job("migrate", JobArgs.builder()
+    .stage(prod)
+    .source(repo)
+    .directory("db")
+    .command("sh migrate.sh")
+    .servicePrincipal(PipelineServicePrincipalArgs.builder()
+        .userId("service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d")
+        .build())
+    .build());
+```
+
+{{% /choosable %}}
+
+{{% choosable language yaml %}}
+
+```yaml
+prod:
+  type: delivery:Stage
+  properties:
+    pipeline: ${shop}
+    servicePrincipal:
+      teamName: platform-prod
+prodStacks:
+  type: delivery:Stacks
+  properties:
+    stage: ${prod}
+    stacks:
+      api:
+        stack: api/prod
+        source: ${repo}
+        directory: api
+      billing:
+        stack: billing/prod
+        source: ${repo}
+        directory: billing
+        servicePrincipal:
+          userId: service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f
+migrate:
+  type: delivery:Job
+  properties:
+    stage: ${prod}
+    source: ${repo}
+    directory: db
+    command: sh migrate.sh
+    servicePrincipal:
+      userId: service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d
+```
+
+{{% /choosable %}}
+
+{{% choosable language hcl %}}
+
+```hcl
+resource "delivery_stage" "prod" {
+  pipeline          = delivery_pipeline.shop
+  service_principal = { team_name = "platform-prod" }
+}
+
+resource "delivery_stacks" "prod" {
+  stage = delivery_stage.prod
+  stacks = {
+    api = {
+      stack     = "api/prod"
+      source    = delivery_git_hub_source.repo
+      directory = "api"
+    }
+    billing = {
+      stack             = "billing/prod"
+      source            = delivery_git_hub_source.repo
+      directory         = "billing"
+      service_principal = { user_id = "service-principal:0b6f1c2e-5d3a-4f7b-9c1d-2e8a7b6c5d4f" }
+    }
+  }
+}
+
+resource "delivery_job" "migrate" {
+  stage             = delivery_stage.prod
+  source            = delivery_git_hub_source.repo
+  directory         = "db"
+  command           = "sh migrate.sh"
+  service_principal = { user_id = "service-principal:7a2d9e4b-1c6f-4e8a-b3d5-9f0c2a7e6b1d" }
+}
+```
+
+{{% /choosable %}}
+
+{{< /chooser >}}
+
+The `api` stack runs as the `platform-prod` team, from its stage. The `billing` stack and the `migrate` job run as service principals of their own.
+
 - A registration by a person adds each identity that a stage, a job or an entry names to the identities of the pipeline. It needs `stack_access:update` on the pipeline stack, and the person must hold every permission that the identity holds. A user-defined service principal gets write access to the pipeline stack only, so give it access to its target stacks yourself.
 - A push can move a stage, a job or an entry to any identity that is already on that list. A push that names any other identity fails to register, and the pipeline keeps its definition.
 - On the Free edition, a pipeline runs as the admin of the organization, and a registration that sets `servicePrincipal` on a stage, a job or an entry fails. Teams need a plan that has teams.
@@ -705,7 +2801,7 @@ Do not write the run number into the environment variables of a Lambda function.
   | Pause or resume a stage | `pipeline:pause` |
 
   Stack Write and Stack Admin grant all eight, and an organization admin holds Stack Admin on every stack. Stack Read grants none. A custom role gets these permissions only when you add them to it.
-- Any token whose role grants the permission can take the action, including organization and team tokens. The token that a member update gets cannot cancel, retry, pause, resume, roll back, redeploy, force-promote or continue a gate.
+- Any token whose role grants the permission can take the action, including organization and team tokens. The token that a member update or a job gets cannot cancel, retry, pause, resume, roll back, redeploy, force-promote or continue a gate.
 - Changing the pipeline, including adding or removing a gate, needs `stack:write` on the pipeline stack or push access to the branch of the pipeline program. A gate is only as strong as those grants.
 - Approving needs a user token and read access to the pipeline stack. Organization and team tokens cannot approve. An approval that names approvers accepts those users and teams. An approval that names nobody accepts anyone with `pipeline:approve` on the pipeline stack.
 - Rejecting an approval, which closes its change request and fails the run, needs the same eligibility as approving it. Anyone else gets a 403 error, and the gate keeps waiting.

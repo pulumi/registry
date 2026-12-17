@@ -8,9 +8,9 @@ on:
   pull_request:
     branches:
       - master
-  # Pushes made with GITHUB_TOKEN (the @claude workflow) don't start pull_request runs, so
-  # claude.yml dispatches this workflow on the PR branch instead. Runs on the branch head,
-  # not a merge commit, so the Sentinel status lands on the PR's head SHA.
+  # Pushes made with GITHUB_TOKEN don't start pull_request runs. Dispatch this workflow on
+  # the PR branch to check such a push. Runs on the branch head, not a merge commit, so the
+  # Sentinel status lands on the PR's head SHA.
   workflow_dispatch:
     inputs:
       pr:

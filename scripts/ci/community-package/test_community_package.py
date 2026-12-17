@@ -1978,6 +1978,12 @@ class PageRefusalTests(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
 
+    def test_a_new_page_with_a_list_or_mapping_layout_is_refused(self) -> None:
+        for layout in ("[a]", "{a: b}"):
+            with self.subTest(layout=layout):
+                page = "---\ntitle: x\nlayout: " + layout + "\n---\nhi\n"
+                self.assertIsNotNone(bot_update.page_refusal("x/_index.md", None, page))
+
     def test_a_later_attribute_in_a_block_is_left_for_a_person(self) -> None:
         for body in ("## H {a:b=1 onclick=alert(1)}\n", "## H {a:b .x}\n", "## H {a:b #x} ##\n"):
             with self.subTest(body=body):

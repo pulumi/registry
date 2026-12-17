@@ -244,7 +244,8 @@ def page_refusal(filename: str, before: str | None, after: str) -> str | None:
         return f"`{filename}` has front matter that couldn't be read or repeats a key"
     if old is None:
         extra = sorted(str(k) for k in new_fm if k not in PAGE_NEW_KEYS)
-        if extra or new_fm.get("layout", "package") not in PAGE_NEW_LAYOUTS:
+        layout = new_fm.get("layout", "package")
+        if extra or not (isinstance(layout, str) and layout in PAGE_NEW_LAYOUTS):
             return f"`{filename}` is a new page with front matter beyond the usual keys"
     else:
         changed = sorted(str(k) for k in set(old_fm) | set(new_fm)

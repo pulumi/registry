@@ -877,7 +877,7 @@ Uses the workflow's own `GITHUB_TOKEN` with `issues: write`. `--dry-run` prints 
 
 ### 6.2 AWS Resources
 
-**IAM roles**: Both accounts have an `arn:aws:iam::<account>:role/ContinuousDelivery` role that CI assumes via OIDC or static key → role assumption.
+**IAM roles**: Both accounts have an `arn:aws:iam::<account>:role/ContinuousDelivery` role that CI assumes via OIDC or static key → role assumption. The production account also has `RegistryBrowserTests`, used only by `run-browser-tests.yml` (see that workflow's section).
 
 **S3 origin buckets**: Public static website buckets named by the `origin_bucket_prefix()` + `build_identifier()` functions in `scripts/ci/common.sh`:
 

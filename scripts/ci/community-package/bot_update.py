@@ -17,7 +17,6 @@ PACKAGE_PAGE = re.compile(r"themes/default/content/registry/packages/(?P<name>[a
 MAX_FILES = 3
 # Raw HTML (tags, comments, doctype) or a Hugo shortcode in an added page line.
 PAGE_MARKUP = re.compile(r"<[A-Za-z!/?]|\{\{[<%]")
-SHORTCODE = re.compile(r"\{\{[<%]")
 
 
 def _refusal_for(change: dict[str, Any]) -> tuple[str | None, str | None]:
@@ -117,14 +116,10 @@ def _front_matter(text: str) -> dict[Any, Any] | None:
     return parsed if isinstance(parsed, dict) else None
 
 
-def _unsafe_line(line: str, in_code: bool = False) -> bool:
-    """Whether a line could carry markup. Inside a code block Hugo prints `<`, `&` and `{` as text, so there
-    only shortcodes (which Hugo expands before Markdown) and script schemes count."""
-    if SHORTCODE.search(line) or SCRIPT_SCHEME.search(line) or ANY_SCRIPT_SCHEME.search(line.replace("\\", "")):
+def _unsafe_line(line: str) -> bool:
+    if PAGE_MARKUP.search(line) or SCRIPT_SCHEME.search(line) or CHARACTER_REFERENCE.search(line):
         return True
-    if in_code:
-        return False
-    if PAGE_MARKUP.search(line) or CHARACTER_REFERENCE.search(line) or ATTRIBUTE_BLOCK.search(line):
+    if ANY_SCRIPT_SCHEME.search(line.replace("\\", "")) or ATTRIBUTE_BLOCK.search(line):
         return True
     for match in LINK_TARGET.finditer(line):
         target = match["inline"] if match["inline"] is not None else match["ref"]
@@ -160,35 +155,9 @@ def _unsafe_destinations(body: str) -> list[str]:
     return unsafe
 
 
-PLAIN_FENCE = re.compile(r"(?P<marker>`{3,}|~{3,})(?P<info>[^`]*)")
-
-
-def _code_lines(body: str) -> set[int]:
-    """Lines inside a plain fenced code block: opened and closed at column 0, outside any list or quote,
-    with no backtick in the opener, and read as a code block by the CommonMark parser too. Any fence less
-    plain than that is treated as text, so a fence Hugo reads differently can only make the check stricter."""
-    from markdown_it import MarkdownIt
-
-    lines = body.split("\n")
-    code: set[int] = set()
-    for token in MarkdownIt("commonmark").parse(body):
-        if token.type != "fence" or token.level != 0 or not token.map:
-            continue
-        start, end = token.map
-        opener = PLAIN_FENCE.fullmatch(lines[start])
-        closer = lines[end - 1] if end - 1 > start else ""
-        if opener is None or not closer.rstrip().startswith(opener["marker"]) or closer[:1] != opener["marker"][0] \
-                or closer.rstrip().strip(opener["marker"][0]):
-            continue
-        code.update(range(start + 1, end - 1))
-    return code
-
-
 def _unsafe_items(body: str) -> dict[str, int]:
-    """Every line that looks unsafe, and every unsafe destination the parser finds."""
-    code = _code_lines(body)
-    items = [line for i, line in enumerate(body.split("\n")) if _unsafe_line(line, i in code)]
-    items += _unsafe_destinations(body)
+    """Every line that looks unsafe, fenced or not, and every unsafe destination the parser finds."""
+    items = [line for line in body.split("\n") if _unsafe_line(line)] + _unsafe_destinations(body)
     counts: dict[str, int] = {}
     for item in items:
         counts[item] = counts.get(item, 0) + 1

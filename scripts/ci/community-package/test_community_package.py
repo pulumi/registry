@@ -1877,7 +1877,7 @@ class PageRefusalTests(unittest.TestCase):
     def test_a_version_update_of_the_page_passes(self) -> None:
         self.assertIsNone(self.refusal(_page("v1.2.3"), _page("v1.2.4", title="Stripe Provider")))
         self.assertIsNone(self.refusal(None, _page(fence="")))
-        self.assertIsNone(self.refusal(None, _page()))
+        self.assertIn("adds HTML", str(self.refusal(None, _page())))
 
     def test_front_matter_beyond_title_description_and_edit_url_is_left_for_a_person(self) -> None:
         for extra in ("redirect_to: https://example.com/\n", "aliases: [/registry/packages/aws/]\n",
@@ -1917,6 +1917,13 @@ class PageRefusalTests(unittest.TestCase):
         unfenced = _page().replace("```html\n", "").replace("```\n", "")
         self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), unfenced)))
 
+
+    def test_lines_in_a_fence_inside_a_shortcode_are_still_checked(self) -> None:
+        for line in ("[x](&#106;avascript:alert(1))", "<a href=\"x\">x</a>", "## Title {#id}"):
+            body = ("{{% choosable language go %}}\n```go\n" + line + "\n\n" + line + "\n```\n"
+                    "{{% /choosable %}}\n")
+            old = _page("v1.2.3", body=body.replace(line, "x"))
+            self.assertIn("adds HTML", str(self.refusal(old, _page(body=body))), line)
 
     def test_a_fence_opener_commonmark_rejects_hides_nothing(self) -> None:
         for opener in ("```a`b", "````", "  ~~~"):
@@ -1964,19 +1971,6 @@ class PageRefusalTests(unittest.TestCase):
         old = _page("v1.2.3", body="[x](javascript:a)\n")
         self.assertIsNone(self.refusal(old, _page(body="[x](javascript:a)\n")))
         self.assertIsNotNone(self.refusal(old, _page(body="[x](javascript:a)\n[x](javascript:a)\n")))
-
-    def test_markup_inside_a_plain_code_block_passes(self) -> None:
-        for body in ("```xml\n<version>1.2.4</version>\n```\n", "~~~~\ntags = { Name = \"x\" } &amp;\n~~~~\n",
-                     "````\n```\n<div>\n````\n"):
-            with self.subTest(body=body):
-                self.assertIsNone(self.refusal(_page("v1.2.3"), _page(body=body)))
-
-    def test_markup_inside_a_less_plain_code_block_is_left_for_a_person(self) -> None:
-        for body in ("- item\n\n  ```\n  <div>\n  ```\n", "> ```\n> <div>\n> ```\n", "```\n<div>\n",
-                     "```a`b\n<div>\n```\n", "  ```\n<div>\n  ```\n", "```\n<div>\n```x\n",
-                     "```\n{{< notes >}}\n```\n"):
-            with self.subTest(body=body):
-                self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
 
     def test_new_code_samples_count_too(self) -> None:
         body = "```js\n[x](javascript:alert(1))\n```\n"

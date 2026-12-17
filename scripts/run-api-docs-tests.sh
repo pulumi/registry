@@ -9,6 +9,6 @@ if [[ -z "$bucket" || "$bucket" == "null" ]]; then
 fi
 
 echo "Downloading current site to public dir...."
-aws s3 cp "s3://${bucket}/registry" public/registry --recursive --only-show-errors
+aws s3 cp "s3://${bucket}/registry/" public/registry/ --recursive --only-show-errors
 
 node ./scripts/run-browser-tests.js

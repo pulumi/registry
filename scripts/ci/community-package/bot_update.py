@@ -418,3 +418,65 @@ def bot_pull_request(pulls: Any, head_sha: str, repo: str) -> tuple[int, str] | 
     if type(number) is not int or number <= 0 or not COMMIT_SHA.fullmatch(str(base_sha or "")):
         return "the pull request's number or base commit is missing"
     return number, str(base_sha)
+
+
+CHECK_WORKFLOW_PATH = ".github/workflows/auto-approve-for-auto-merge.yml"
+PR_WORKFLOW_PATH = ".github/workflows/pull-request.yml"
+PUBLISH_JOB = "Check published packages"
+
+
+def _latest_run(runs: Any, path: str, head_sha: str) -> dict[str, Any] | None:
+    candidates = [run for run in (runs or {}).get("workflow_runs", []) if isinstance(run, dict)
+                  and run.get("path") == path and run.get("head_sha") == head_sha
+                  and run.get("event") == "pull_request"] if isinstance(runs, dict) else []
+    return max(candidates, key=lambda run: (int(run.get("run_number") or 0), int(run.get("run_attempt") or 0)),
+               default=None)
+
+
+def publish_check_run(runs: Any, head_sha: str) -> tuple[int | None, str | None]:
+    """The pull request workflow run whose check-publish job to read, or why the approver should wait.
+
+    Both the bot update check and the pull request workflow start the approver when they finish, so whichever
+    finishes first finds the other still running and leaves the approval to the second.
+    """
+    check, pr_run = _latest_run(runs, CHECK_WORKFLOW_PATH, head_sha), _latest_run(runs, PR_WORKFLOW_PATH, head_sha)
+    if check is None or check.get("status") != "completed":
+        return None, "the bot update check hasn't finished at this commit"
+    if check.get("conclusion") != "success":
+        return None, "the bot update check didn't pass at this commit"
+    if pr_run is None or pr_run.get("status") != "completed":
+        return None, "the pull request workflow hasn't finished at this commit"
+    run_id = pr_run.get("id")
+    if type(run_id) is not int:
+        return None, "the pull request workflow run has no id"
+    return run_id, None
+
+
+def publish_check_refusal(jobs: Any) -> str | None:
+    """Why check-publish, in a finished pull request workflow run, doesn't let the approver approve."""
+    found = [job for job in (jobs or {}).get("jobs", []) if isinstance(job, dict)
+             and job.get("name") == PUBLISH_JOB] if isinstance(jobs, dict) else []
+    if len(found) != 1:
+        return f"the pull request workflow has {len(found)} `{PUBLISH_JOB}` jobs; expected 1"
+    if found[0].get("conclusion") != "success":
+        return f"`{PUBLISH_JOB}` didn't pass at this commit"
+    return None
+
+
+def unexpected_approvals(pulls: Any, reviews: dict[int, Any], app_login: str) -> list[str]:
+    """Approvals by the approver app on anything but an open bot update PR, one line each."""
+    found: list[str] = []
+    for pr in pulls if isinstance(pulls, list) else []:
+        if not isinstance(pr, dict) or type(pr.get("number")) is not int:
+            continue
+        number = pr["number"]
+        is_bot_update = ((pr.get("user") or {}).get("login") == BOT_LOGIN
+                         and str((pr.get("head") or {}).get("ref") or "").endswith(BOT_BRANCH_SUFFIX)
+                         and (pr.get("base") or {}).get("ref") == BASE_BRANCH)
+        for review in reviews.get(number) or []:
+            if (isinstance(review, dict) and (review.get("user") or {}).get("login") == app_login
+                    and review.get("state") == "APPROVED" and not is_bot_update):
+                found.append(f"#{number} by {(pr.get('user') or {}).get('login')} on "
+                             f"{(pr.get('head') or {}).get('ref')}")
+                break
+    return found

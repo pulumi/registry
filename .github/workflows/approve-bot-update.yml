@@ -1,21 +1,28 @@
 name: Approve bot update
 
-# Runs master's copy of this file after "Check bot update" passes on a pulumi-bot PR. Only master can
+# Runs master's copy of this file after "Check bot update" or "Pull request" finishes on a pulumi-bot PR, and
+# approves once both have passed at the same commit, including check-publish. Only master can
 # use the auto-approve environment, which holds the approver app's key, so a workflow on any other
 # branch can't approve anything. Nothing from the PR branch is checked out or run here, and the job
 # that holds the key runs no third-party code.
 on:
   workflow_run:
-    workflows: ["Check bot update"]
+    workflows: ["Check bot update", "Pull request"]
     types: [completed]
 
 permissions: {}
+
+# Both triggers can finish close together; one at a time per commit, so the second sees the first's approval.
+concurrency:
+  group: approve-bot-update-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     if: >-
@@ -54,9 +61,23 @@ jobs:
             --head-sha "$HEAD_SHA" > "$RUNNER_TEMP/pr.txt"
           cat "$RUNNER_TEMP/pr.txt" >> "$GITHUB_OUTPUT"
 
+      # Whichever of the two workflows finishes first finds the other still running and stops here quietly.
+      - name: Wait for both workflows and check-publish
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" -f head_sha="$HEAD_SHA" \
+            -f event=pull_request -f per_page=100 > "$RUNNER_TEMP/runs.json"
+          python3 scripts/ci/community-package/cli.py publish-check --runs "$RUNNER_TEMP/runs.json" \
+            --head-sha "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
       # Checked again with master's script; the first run's result isn't trusted.
       - name: Check the files and fields the PR changes
         id: check
+        if: steps.publish.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -64,7 +85,7 @@ jobs:
         run: scripts/ci/community-package/auto-approve-check.sh master "$HEAD_SHA"
 
       - name: Hold for a maintainer
-        if: steps.check.outputs.approve != 'true'
+        if: steps.publish.outputs.ready == 'true' && steps.check.outputs.approve != 'true'
         run: |
           echo "::error::Not auto-approved: master's check refused this update. The job summary or the check step's log says why."
           exit 1
@@ -95,6 +116,12 @@ jobs:
           if [ "$current" != "$HEAD_SHA" ]; then
             echo "::error::The PR moved to another commit after it was checked; the next check run handles it."
             exit 1
+          fi
+          approved="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews?per_page=100" \
+            --jq "[.[] | select(.state == \"APPROVED\" and .commit_id == \"$HEAD_SHA\" and .user.type == \"Bot\")] | length")"
+          if [ "$approved" != "0" ]; then
+            echo "Already approved at this commit."
+            exit 0
           fi
           gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
             -f event=APPROVE -f commit_id="$HEAD_SHA" --silent

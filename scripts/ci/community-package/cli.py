@@ -325,6 +325,34 @@ def run_bot_update_pr(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_publish_check(args: argparse.Namespace) -> int:
+    run_id, wait = bot_update.publish_check_run(json.loads(Path(args.runs).read_text()), args.head_sha)
+    if run_id is None:
+        print(f"Not approving yet: {wait}.", file=sys.stderr)
+        print("ready=false")
+        return 0
+    jobs = github_api.request(f"/repos/{github_api.repo()}/actions/runs/{run_id}/jobs?per_page=100")
+    if refusal := bot_update.publish_check_refusal(jobs):
+        print(f"Not approving: {refusal}.", file=sys.stderr)
+        _write_step_summary(f"Not approved: {refusal}.")
+        return 1
+    print("ready=true")
+    return 0
+
+
+def run_approval_audit(args: argparse.Namespace) -> int:
+    pulls = json.loads(Path(args.pulls).read_text())
+    reviews = {pr["number"]: github_api.request(f"/repos/{github_api.repo()}/pulls/{pr['number']}/reviews?per_page=100")
+               for pr in pulls if isinstance(pr, dict) and type(pr.get("number")) is int}
+    found = bot_update.unexpected_approvals(pulls, reviews, args.app_login)
+    for line in found:
+        print(f"The approver app approved {line}, which isn't a bot update.", file=sys.stderr)
+    if found:
+        _write_step_summary("The approver app approved pull requests that aren't bot updates:\n\n"
+                            + "\n".join(f"- {line}" for line in found))
+    return 1 if found else 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="community-package")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -362,6 +390,18 @@ def main(argv: list[str]) -> int:
                         help="JSON array of open pull requests, as the GitHub pulls API lists them")
     bot_pr.add_argument("--head-sha", required=True, help="The commit the first check passed")
     bot_pr.set_defaults(run=run_bot_update_pr)
+
+    publish = sub.add_parser("publish-check")
+    publish.add_argument("--runs", metavar="PATH", required=True,
+                         help="JSON of the workflow runs at the commit, as the GitHub runs API lists them")
+    publish.add_argument("--head-sha", required=True, help="The commit the approver would approve")
+    publish.set_defaults(run=run_publish_check)
+
+    audit = sub.add_parser("approval-audit")
+    audit.add_argument("--pulls", metavar="PATH", required=True,
+                       help="JSON array of recently updated pull requests, as the GitHub pulls API lists them")
+    audit.add_argument("--app-login", required=True, help="The approver app's login, ending in [bot]")
+    audit.set_defaults(run=run_approval_audit)
 
     preview = sub.add_parser("preview")
     preview.add_argument("--pr", type=int, required=True)

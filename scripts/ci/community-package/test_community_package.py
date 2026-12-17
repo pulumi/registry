@@ -1772,13 +1772,14 @@ class AutoApproveTests(unittest.TestCase):
     def test_the_approver_runs_from_master_and_checks_again_before_approving(self) -> None:
         workflow = _workflow("approve-bot-update.yml")
         trigger = workflow["on"] if "on" in workflow else workflow[True]
-        self.assertEqual(trigger, {"workflow_run": {"workflows": [CHECK_WORKFLOW_NAME], "types": ["completed"]}})
+        self.assertEqual(trigger, {"workflow_run": {"workflows": [CHECK_WORKFLOW_NAME, "Pull request"],
+                                                    "types": ["completed"]}})
         self.assertEqual(workflow["permissions"], {})
         self.assertEqual(sorted(workflow["jobs"]), ["approve", "verify"])
         verify, approve = workflow["jobs"]["verify"], workflow["jobs"]["approve"]
 
         self.assertNotIn("environment", verify)
-        self.assertEqual(verify["permissions"], {"contents": "read", "pull-requests": "read"})
+        self.assertEqual(verify["permissions"], {"actions": "read", "contents": "read", "pull-requests": "read"})
         for condition in ("github.event.workflow_run.conclusion == 'success'",
                           "github.event.workflow_run.event == 'pull_request'",
                           "github.event.workflow_run.actor.login == 'pulumi-bot'",
@@ -1791,8 +1792,11 @@ class AutoApproveTests(unittest.TestCase):
         self.assertEqual(checkouts[0]["with"]["ref"], "${{ github.event.repository.default_branch }}")
         self.assertFalse(checkouts[0]["with"]["persist-credentials"])
         ids = [s.get("id") for s in steps]
-        find, check = ids.index("pr"), ids.index("check")
-        self.assertLess(find, check)
+        find, publish, check = ids.index("pr"), ids.index("publish"), ids.index("check")
+        self.assertLess(find, publish)
+        self.assertLess(publish, check)
+        self.assertIn("publish-check", steps[publish]["run"])
+        self.assertEqual(steps[check]["if"], "steps.publish.outputs.ready == 'true'")
         self.assertIn("bot-update-pr", steps[find]["run"])
         self.assertIn("-f base=master", steps[find]["run"])
         self.assertIn('--head-sha "$HEAD_SHA"', steps[find]["run"])
@@ -1801,7 +1805,8 @@ class AutoApproveTests(unittest.TestCase):
         self.assertIn('auto-approve-check.sh master "$HEAD_SHA"', steps[check]["run"])
         self.assertEqual(steps[check]["env"]["HEAD_SHA"], "${{ github.event.workflow_run.head_sha }}")
         hold = next(i for i, s in enumerate(steps) if "exit 1" in s.get("run", ""))
-        self.assertEqual(steps[hold].get("if"), "steps.check.outputs.approve != 'true'")
+        self.assertEqual(steps[hold].get("if"),
+                         "steps.publish.outputs.ready == 'true' && steps.check.outputs.approve != 'true'")
         self.assertEqual(verify["outputs"], {"pr": "${{ steps.pr.outputs.pr }}",
                                              "approve": "${{ steps.check.outputs.approve }}"})
         self.assertNotIn("secrets.", str(verify))
@@ -1823,6 +1828,10 @@ class AutoApproveTests(unittest.TestCase):
                                          "HEAD_SHA": "${{ github.event.workflow_run.head_sha }}"})
         self.assertIn('commit_id="$HEAD_SHA"', review["run"])
         self.assertLess(review["run"].index('!= "$HEAD_SHA"'), review["run"].index("event=APPROVE"))
+        self.assertLess(review["run"].index("Already approved"), review["run"].index("event=APPROVE"))
+        self.assertEqual(workflow["concurrency"]["group"],
+                         "approve-bot-update-${{ github.event.workflow_run.head_sha }}")
+        self.assertFalse(workflow["concurrency"]["cancel-in-progress"])
         for job in (verify, approve):
             for step in job["steps"]:
                 self.assertNotIn("${{", step.get("run", ""))
@@ -1960,6 +1969,61 @@ class PageRefusalTests(unittest.TestCase):
         body = "```js\n[x](javascript:alert(1))\n```\n"
         self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
         self.assertIsNone(self.refusal(_page("v1.2.3", body=body), _page(body=body)))
+
+
+def _run_entry(path: str, number: int = 1, status: str = "completed", conclusion: str = "success",
+               sha: str = AFTER_SHA, event: str = "pull_request") -> dict[str, Any]:
+    return {"id": 1000 + number, "path": path, "run_number": number, "run_attempt": 1, "head_sha": sha,
+            "event": event, "status": status, "conclusion": conclusion}
+
+
+class PublishCheckTests(unittest.TestCase):
+    CHECK = bot_update.CHECK_WORKFLOW_PATH
+    PR = bot_update.PR_WORKFLOW_PATH
+
+    def run_id(self, *runs: dict[str, Any]) -> tuple[int | None, str | None]:
+        return bot_update.publish_check_run({"workflow_runs": list(runs)}, AFTER_SHA)
+
+    def test_both_workflows_passed_gives_the_pull_request_run(self) -> None:
+        self.assertEqual(self.run_id(_run_entry(self.CHECK), _run_entry(self.PR, number=7)), (1007, None))
+
+    def test_waits_while_either_workflow_is_running(self) -> None:
+        self.assertIn("hasn't finished", str(self.run_id(_run_entry(self.CHECK, status="in_progress"),
+                                                         _run_entry(self.PR))[1]))
+        self.assertIn("hasn't finished", str(self.run_id(_run_entry(self.CHECK),
+                                                         _run_entry(self.PR, status="queued"))[1]))
+        self.assertIn("hasn't finished", str(self.run_id(_run_entry(self.CHECK))[1]))
+
+    def test_uses_the_latest_run_and_ignores_other_commits_and_events(self) -> None:
+        runs = (_run_entry(self.CHECK, number=1, conclusion="failure"), _run_entry(self.CHECK, number=2),
+                _run_entry(self.PR, number=3), _run_entry(self.PR, number=9, sha="c" * 40),
+                _run_entry(self.PR, number=8, event="workflow_dispatch"))
+        self.assertEqual(self.run_id(*runs), (1003, None))
+        self.assertIn("didn't pass", str(self.run_id(_run_entry(self.CHECK, conclusion="failure"),
+                                                     _run_entry(self.PR))[1]))
+
+    def test_check_publish_must_pass(self) -> None:
+        job = {"name": bot_update.PUBLISH_JOB, "conclusion": "success"}
+        self.assertIsNone(bot_update.publish_check_refusal({"jobs": [job, {"name": "other", "conclusion": "failure"}]}))
+        self.assertIn("didn't pass", str(bot_update.publish_check_refusal({"jobs": [{**job, "conclusion": "skipped"}]})))
+        self.assertIn("0", str(bot_update.publish_check_refusal({"jobs": []})))
+        self.assertIn("2", str(bot_update.publish_check_refusal({"jobs": [job, job]})))
+        self.assertIsNotNone(bot_update.publish_check_refusal(None))
+
+
+class ApprovalAuditTests(unittest.TestCase):
+    APP = "registry-approver[bot]"
+
+    def test_only_approvals_outside_bot_updates_are_reported(self) -> None:
+        pulls = [_pr(number=1), _pr(number=2, user={"login": "mallory"}),
+                 _pr(number=3, head={"ref": "feature", "sha": "c" * 40, "repo": {"full_name": "pulumi/registry"}}),
+                 _pr(number=4, user={"login": "mallory"})]
+        approve = {"user": {"login": self.APP}, "state": "APPROVED"}
+        reviews = {1: [approve], 2: [approve], 3: [approve, approve],
+                   4: [{"user": {"login": "someone"}, "state": "APPROVED"}, {**approve, "state": "COMMENTED"}]}
+        found = bot_update.unexpected_approvals(pulls, reviews, self.APP)
+        self.assertEqual([line.split(" ")[0] for line in found], ["#2", "#3"])
+        self.assertEqual(bot_update.unexpected_approvals(None, {}, self.APP), [])
 
 
 class BotPullRequestTests(unittest.TestCase):

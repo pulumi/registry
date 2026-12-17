@@ -9,7 +9,7 @@ name: hsdp
 package_status: ga
 publisher: philips-software
 repo_url: https://github.com/philips-software/terraform-provider-hsdp
-schema_file_url: https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/philips-software/hsdp/1.4.1/schema.json
+schema_file_url: https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/philips-software/hsdp/1.4.5/schema.json
 title: hsdp
-updated_on: 1797291312
-version: 1.4.1
+updated_on: 1797507366
+version: 1.4.5

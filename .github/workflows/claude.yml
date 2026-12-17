@@ -21,11 +21,14 @@ jobs:
     name: Point to the replacement
     # Bots (review comments, other agents) get no reply. A review on a fork PR runs with a
     # read-only token and can't reply, so those are skipped; a plain comment there still works.
+    # pulumi-bot is a user account, so the Bot checks don't catch it.
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.type != 'Bot') ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && github.event.review.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'issues' && contains(github.event.issue.body, '@claude') && github.event.issue.user.type != 'Bot')
+      github.actor != 'pulumi-bot' && (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.type != 'Bot') ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
+        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && github.event.review.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
+        (github.event_name == 'issues' && contains(github.event.issue.body, '@claude') && github.event.issue.user.type != 'Bot')
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One run at a time per issue or PR, so two mentions at once get one reply.
@@ -43,14 +46,8 @@ jobs:
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
           IS_PR: ${{ github.event.issue.pull_request != null || github.event.pull_request != null }}
-          ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
-          # pulumi-bot is a user account, so the Bot check above doesn't catch it.
-          if [ "$ACTOR" = "pulumi-bot" ]; then
-            echo "Automation account; no reply."
-            exit 0
-          fi
           MARKER='<!-- claude-chat-retired -->'
           SEEN=$(gh api "repos/$REPO/issues/$NUMBER/comments?per_page=100" --paginate \
             --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- claude-chat-retired -->"))) | .id')
@@ -65,6 +62,6 @@ jobs:
           if [ "$IS_PR" = "true" ]; then
             BODY="$BODY
 
-          **For a review of this pull request,** comment \`@pulumi-eon /review ultra\`."
+          **For a review of this pull request,** write a comment that mentions \`@pulumi-eon\`, then \`/review ultra\`."
           fi
           gh api "repos/$REPO/issues/$NUMBER/comments" -f body="$BODY" > /dev/null

@@ -39,10 +39,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           APP_LOGIN: ${{ vars.APPROVER_APP_LOGIN }}
         run: |
-          gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=all -f sort=updated -f direction=desc \
-            -f per_page=50 > "$RUNNER_TEMP/pulls.json"
-          python3 scripts/ci/community-package/cli.py approval-audit --pulls "$RUNNER_TEMP/pulls.json" \
-            --app-login "$APP_LOGIN"
+          python3 scripts/ci/community-package/cli.py approval-audit --since-minutes 90 --app-login "$APP_LOGIN"
 
   notify:
     needs: audit

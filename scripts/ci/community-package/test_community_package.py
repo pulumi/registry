@@ -2051,6 +2051,12 @@ class PublishCheckTests(unittest.TestCase):
                                                          _run_entry(self.PR, status="queued"))[1]))
         self.assertIn("hasn't finished", str(self.run_id(_run_entry(self.CHECK))[1]))
 
+    def test_a_failed_pull_request_run_is_not_approved(self) -> None:
+        for conclusion in ("failure", "cancelled", "skipped"):
+            with self.subTest(conclusion=conclusion):
+                self.assertIn("pull request workflow didn't pass", str(self.run_id(
+                    _run_entry(self.CHECK), _run_entry(self.PR, conclusion=conclusion))[1]))
+
     def test_uses_the_latest_run_and_ignores_other_commits_and_events(self) -> None:
         runs = (_run_entry(self.CHECK, number=1, conclusion="failure"), _run_entry(self.CHECK, number=2),
                 _run_entry(self.PR, number=3), _run_entry(self.PR, number=9, sha="c" * 40),
@@ -2082,6 +2088,36 @@ class ApprovalAuditTests(unittest.TestCase):
         self.assertEqual([line.split(" ")[0] for line in found], ["#2", "#3"])
         self.assertEqual(bot_update.unexpected_approvals(None, {}, self.APP), [])
 
+
+    def test_the_audit_pages_back_to_the_cutoff(self) -> None:
+        pages = {1: [_pr(number=n, updated_at="2026-12-17T20:00:00Z") for n in range(100)],
+                 2: [_pr(number=200, updated_at="2026-12-17T19:30:00Z"),
+                     _pr(number=201, updated_at="2026-12-17T18:00:00Z")],
+                 3: [_pr(number=300, updated_at="2026-12-17T20:00:00Z")]}
+        pulls = bot_update.pulls_updated_since(lambda page: pages.get(page, []), "2026-12-17T19:00:00Z")
+        self.assertEqual([pr["number"] for pr in pulls], list(range(100)) + [200])
+        with self.assertRaises(ValueError):
+            bot_update.pulls_updated_since(lambda page: pages[1], "2026-12-17T19:00:00Z", max_pages=3)
+        with self.assertRaises(ValueError):
+            bot_update.pulls_updated_since(lambda page: {"message": "x"}, "2026-12-17T19:00:00Z")
+
+    def test_the_audit_finds_an_approval_past_the_first_page(self) -> None:
+        now = "2999-01-01T00:00:00Z"
+        first = [_pr(number=n, updated_at=now) for n in range(100)]
+        second = [_pr(number=500, user={"login": "mallory"}, updated_at=now)]
+
+        def request(path: str) -> Any:
+            if "/reviews" in path:
+                return ([{"user": {"login": self.APP}, "state": "APPROVED"}] if "/pulls/500/" in path else [])
+            return {"1": first, "2": second}.get(path.rsplit("page=", 1)[1], [])
+
+        with patch.dict(os.environ, {"GITHUB_OUTPUT": "", "GITHUB_STEP_SUMMARY": ""}), \
+                patch.object(github_api, "request", side_effect=request), \
+                patch.object(github_api, "repo", return_value="pulumi/registry"), \
+                patch.object(bot_update, "pulls_updated_since",
+                             side_effect=lambda fetch, cutoff: [*fetch(1), *fetch(2)]):
+            args = argparse.Namespace(pulls=None, since_minutes=90, app_login=self.APP)
+            self.assertEqual(cli.run_approval_audit(args), 1)
 
     def test_the_audit_reports_how_many_it_found_and_the_alert_says_which_failure_it_was(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

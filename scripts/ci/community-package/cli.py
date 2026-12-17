@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import http.client
 import json
 import os
@@ -341,7 +342,14 @@ def run_publish_check(args: argparse.Namespace) -> int:
 
 
 def run_approval_audit(args: argparse.Namespace) -> int:
-    pulls = json.loads(Path(args.pulls).read_text())
+    if args.pulls:
+        pulls = json.loads(Path(args.pulls).read_text())
+    else:
+        since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=args.since_minutes)
+        pulls = bot_update.pulls_updated_since(
+            lambda page: github_api.request(f"/repos/{github_api.repo()}/pulls?state=all&sort=updated"
+                                            f"&direction=desc&per_page=100&page={page}"),
+            since.strftime("%Y-%m-%dT%H:%M:%SZ"))
     reviews = {pr["number"]: github_api.request(f"/repos/{github_api.repo()}/pulls/{pr['number']}/reviews?per_page=100")
                for pr in pulls if isinstance(pr, dict) and type(pr.get("number")) is int}
     found = bot_update.unexpected_approvals(pulls, reviews, args.app_login)
@@ -402,8 +410,10 @@ def main(argv: list[str]) -> int:
     publish.set_defaults(run=run_publish_check)
 
     audit = sub.add_parser("approval-audit")
-    audit.add_argument("--pulls", metavar="PATH", required=True,
-                       help="JSON array of recently updated pull requests, as the GitHub pulls API lists them")
+    audit.add_argument("--pulls", metavar="PATH",
+                       help="JSON array of pull requests to check, as the GitHub pulls API lists them")
+    audit.add_argument("--since-minutes", type=int, default=90,
+                       help="Without --pulls, check every pull request updated in this many minutes")
     audit.add_argument("--app-login", required=True, help="The approver app's login, ending in [bot]")
     audit.set_defaults(run=run_approval_audit)
 

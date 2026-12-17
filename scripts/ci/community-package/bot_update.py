@@ -508,6 +508,8 @@ def publish_check_run(runs: Any, head_sha: str) -> tuple[int | None, str | None]
         return None, "the bot update check didn't pass at this commit"
     if pr_run is None or pr_run.get("status") != "completed":
         return None, "the pull request workflow hasn't finished at this commit"
+    if pr_run.get("conclusion") != "success":
+        return None, "the pull request workflow didn't pass at this commit"
     run_id = pr_run.get("id")
     if type(run_id) is not int:
         return None, "the pull request workflow run has no id"
@@ -523,6 +525,21 @@ def publish_check_refusal(jobs: Any) -> str | None:
     if found[0].get("conclusion") != "success":
         return f"`{PUBLISH_JOB}` didn't pass at this commit"
     return None
+
+
+def pulls_updated_since(fetch_page: Callable[[int], Any], cutoff: str, max_pages: int = 30) -> list[Any]:
+    """Every pull request updated at or after `cutoff` (an ISO 8601 UTC time), reading pages of the pulls API,
+    newest update first, until one ends before the cutoff."""
+    pulls: list[Any] = []
+    for page in range(1, max_pages + 1):
+        batch = fetch_page(page)
+        if not isinstance(batch, list):
+            raise ValueError(f"page {page} of pull requests isn't a list")
+        recent = [pr for pr in batch if isinstance(pr, dict) and str(pr.get("updated_at") or "") >= cutoff]
+        pulls += recent
+        if len(recent) < len(batch) or not batch:
+            return pulls
+    raise ValueError(f"more than {max_pages} pages of pull requests were updated since {cutoff}")
 
 
 def unexpected_approvals(pulls: Any, reviews: dict[int, Any], app_login: str) -> list[str]:

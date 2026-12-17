@@ -33,14 +33,15 @@ jobs:
           fi
           expected="$(gh api "repos/$REPO/pulls/$pr" --jq '.changed_files')"
           files="$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
-            --jq '.[] | "F \(.filename)", (.previous_filename // empty | "P \(.)")')"
-          listed="$(printf '%s\n' "$files" | grep -c '^F ' || true)"
+            --jq '.[] | {filename, previous_filename} | @json')"
+          listed="$(printf '%s\n' "$files" | grep -c . || true)"
           if [ "$listed" != "$expected" ]; then
             echo "PR #$pr changes $expected files but only $listed were listed. Not writing Sentinel."
             exit 1
           fi
-          changed="$(printf '%s\n' "$files" | cut -c3-)"
-          if echo "$changed" | grep -qE '^(\.github/|scripts/ci/|Makefile$)'; then
+          ci="$(printf '%s\n' "$files" | jq -r \
+            'select([.filename, .previous_filename // empty] | any(test("^(\\.github/|scripts/ci/|Makefile$)"))) | .filename')"
+          if [ -n "$ci" ]; then
             echo "PR #$pr changes CI, so its own run cannot vouch for it. Not writing Sentinel."
             exit 1
           fi

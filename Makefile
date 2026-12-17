@@ -105,7 +105,7 @@ api-docs: bin/resourcedocsgen
 		--basePackageTreeJSONOutDir ./themes/default/static/registry/packages/navs \
 		--baseSchemasOutDir ./themes/default/static/registry/packages \
 		--baseLLMDocsOutDir ./llm-docs-out/registry/packages \
-		$(if $(RESOURCEDOCSGEN_FAIL_ON_SKIP),--failOnSkip)
+		$(if $(filter 1,$(RESOURCEDOCSGEN_FAIL_ON_SKIP)),--failOnSkip)
 	$(if $(SKIP_VERSIONED_DOCS),,./scripts/generate-versioned-docs.sh)
 
 # Generate the API docs for `content/registry/packages/<pkg>`, where <pkg> is the name of

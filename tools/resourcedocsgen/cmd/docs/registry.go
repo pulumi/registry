@@ -130,7 +130,7 @@ func genResourceDocsForPackageFromRegistryMetadata(
 	}
 
 	// Generate everything before writing anything, so a package that fails here keeps
-	// the output it had (restored from the cache in CI) and no link points at a missing page.
+	// whatever output it already had, and its nav file never points at deleted pages.
 	out, err := renderPackageDocs(genctx, cliDocsOutDir != "")
 	if err != nil {
 		return err

@@ -13,6 +13,7 @@ CODEOWNERS @pulumi/cloud-platform
 
 # CI, build and deploy
 /.github/ @pulumi/cloud-platform
+/.github/workflows/publish-provider-update.yml @pulumi/cloud-platform @pulumi/providers
 /scripts/ @pulumi/cloud-platform
 /Makefile @pulumi/cloud-platform
 /infrastructure/ @pulumi/cloud-platform

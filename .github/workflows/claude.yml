@@ -43,11 +43,17 @@ jobs:
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
           IS_PR: ${{ github.event.issue.pull_request != null || github.event.pull_request != null }}
+          ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
+          # pulumi-bot is a user account, so the Bot check above doesn't catch it.
+          if [ "$ACTOR" = "pulumi-bot" ]; then
+            echo "Automation account; no reply."
+            exit 0
+          fi
           MARKER='<!-- claude-chat-retired -->'
           SEEN=$(gh api "repos/$REPO/issues/$NUMBER/comments?per_page=100" --paginate \
-            --jq '.[] | select(.body | contains("<!-- claude-chat-retired -->")) | .id' | head -n 1)
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- claude-chat-retired -->"))) | .id')
           if [ -n "$SEEN" ]; then
             echo "Already replied on #$NUMBER."
             exit 0
@@ -59,6 +65,6 @@ jobs:
           if [ "$IS_PR" = "true" ]; then
             BODY="$BODY
 
-          **For a review of this pull request,** mention the \`pulumi-eon\` reviewer followed by \`/review ultra\`."
+          **For a review of this pull request,** comment \`@pulumi-eon /review ultra\`."
           fi
           gh api "repos/$REPO/issues/$NUMBER/comments" -f body="$BODY" > /dev/null

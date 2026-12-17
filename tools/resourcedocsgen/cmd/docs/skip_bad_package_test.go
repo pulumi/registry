@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -82,9 +83,43 @@ func TestOneBadPackageDoesNotStopTheBuild(t *testing.T) {
 	client := panickingClient{schemas: map[string]string{"good": goodSchema, "dup": duplicatePageSchema}}
 	docsOutDir, navOutDir := t.TempDir(), t.TempDir()
 
-	require.NoError(t, genResourceDocsForAllRegistryPackages(client, registryDir, docsOutDir, navOutDir, "", ""))
+	require.NoError(t, genResourceDocsForAllRegistryPackages(client, registryDir, docsOutDir, navOutDir, "", "", false))
 	assert.Contains(t, listFiles(t, docsOutDir), "good/api-docs/_index.md")
 	assert.Contains(t, listFiles(t, navOutDir), "good.json")
+}
+
+func TestFailOnSkip(t *testing.T) {
+	t.Parallel()
+	registryDir := t.TempDir()
+	writeListing(t, registryDir, "good")
+	writeListing(t, registryDir, "dup")
+	client := panickingClient{schemas: map[string]string{"good": goodSchema, "dup": duplicatePageSchema}}
+
+	err := genResourceDocsForAllRegistryPackages(client, registryDir, t.TempDir(), t.TempDir(), "", "", true)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "skipped 1 packages, and --failOnSkip is set")
+}
+
+func TestSkippedPackageKeepsItsEarlierOutput(t *testing.T) {
+	t.Parallel()
+	registryDir := t.TempDir()
+	writeListing(t, registryDir, "dup")
+	docsOutDir, navOutDir, schemasOutDir := t.TempDir(), t.TempDir(), t.TempDir()
+	earlierPage := filepath.Join(docsOutDir, "dup", "api-docs", "_index.md")
+	earlierNav := filepath.Join(navOutDir, "dup.json")
+	earlierSchema := filepath.Join(schemasOutDir, "dup", "schema.json")
+	for _, f := range []string{earlierPage, earlierNav, earlierSchema} {
+		util.WriteFile(t, f, "earlier")
+	}
+	client := panickingClient{schemas: map[string]string{"dup": duplicatePageSchema}}
+
+	require.NoError(t, genResourceDocsForAllRegistryPackages(
+		client, registryDir, docsOutDir, navOutDir, schemasOutDir, "", false))
+	for _, f := range []string{earlierPage, earlierNav, earlierSchema} {
+		b, err := os.ReadFile(f)
+		require.NoError(t, err)
+		assert.Equal(t, "earlier", string(b), f)
+	}
 }
 
 func TestTooManyBadPackagesFailTheBuild(t *testing.T) {
@@ -99,7 +134,7 @@ func TestTooManyBadPackagesFailTheBuild(t *testing.T) {
 	}
 
 	err := genResourceDocsForAllRegistryPackages(
-		panickingClient{schemas: schemas}, registryDir, t.TempDir(), t.TempDir(), "", "")
+		panickingClient{schemas: schemas}, registryDir, t.TempDir(), t.TempDir(), "", "", false)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "skipped 4 packages, more than the 3 allowed out of 5")
 }

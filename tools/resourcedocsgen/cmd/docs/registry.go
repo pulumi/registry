@@ -109,13 +109,6 @@ func genResourceDocsForPackageFromRegistryMetadata(
 			"package", metadata.Name, "schemaFileURL", schemaFileURL)
 	}
 
-	// Write the schema.json file if schemasOutDir is provided
-	if schemasOutDir != "" {
-		if err := writeSchemaFile(schemasOutDir, metadata.Name, schemaBytes); err != nil {
-			return fmt.Errorf("writing schema file for %q: %w", metadata.Name, err)
-		}
-	}
-
 	var mainSpec pschema.PackageSpec
 
 	switch {
@@ -131,29 +124,32 @@ func genResourceDocsForPackageFromRegistryMetadata(
 		}
 	}
 
-	_, genctx, err := getPulumiPackageFromSchema(docsOutDir, mainSpec)
+	_, genctx, err := getPulumiPackageFromSchema(mainSpec)
 	if err != nil {
 		return errors.Wrap(err, "generating package from schema file")
 	}
 
-	slog.Info("Running docs generator...")
-	if err := generateDocsFromSchema(docsOutDir, genctx); err != nil {
-		return errors.Wrap(err, "generating docs from schema")
+	// Generate everything before writing anything, so a package that fails here keeps
+	// the output it had (restored from the cache in CI) and no link points at a missing page.
+	out, err := renderPackageDocs(genctx, cliDocsOutDir != "")
+	if err != nil {
+		return err
 	}
 
-	if cliDocsOutDir != "" {
-		cliOutDir := filepath.Join(cliDocsOutDir, metadata.Name, "api-docs")
-		slog.Info("Generating CLI docs...")
-		if err := generateCLIDocs(cliOutDir, genctx); err != nil {
-			return errors.Wrap(err, "generating CLI docs")
+	if schemasOutDir != "" {
+		if err := writeSchemaFile(schemasOutDir, metadata.Name, schemaBytes); err != nil {
+			return fmt.Errorf("writing schema file for %q: %w", metadata.Name, err)
 		}
 	}
 
+	cliOutDir := ""
+	if cliDocsOutDir != "" {
+		cliOutDir = filepath.Join(cliDocsOutDir, metadata.Name, "api-docs")
+	}
 	// Name the navigation file after the listed package, not the schema's own
 	// name: every package writes to the same folder.
-	slog.Info("Generating the package tree JSON file...")
-	if err := generatePackageTree(packageTreeJSONOutDir, metadata.Name, genctx); err != nil {
-		return errors.Wrap(err, "generating package tree")
+	if err := out.write(docsOutDir, cliOutDir, packageTreeJSONOutDir, metadata.Name); err != nil {
+		return err
 	}
 
 	if err := writeSentinel(docsOutDir, cacheKey); err != nil {
@@ -333,6 +329,7 @@ func getRegistryPackagesPath(repoPath string) string {
 func genResourceDocsForAllRegistryPackages(
 	client HTTPDoer,
 	registryRepoPath, baseDocsOutDir, basePackageTreeJSONOutDir, baseSchemasOutDir, baseLLMDocsOutDir string,
+	failOnSkip bool,
 ) error {
 	registryPackagesPath := getRegistryPackagesPath(registryRepoPath)
 	metadataFiles, err := os.ReadDir(registryPackagesPath)
@@ -388,6 +385,9 @@ func genResourceDocsForAllRegistryPackages(
 	reportSkippedPackages(os.Stdout, skipped)
 	if err != nil {
 		return err
+	}
+	if failOnSkip && len(skipped) > 0 {
+		return errors.Errorf("skipped %d packages, and --failOnSkip is set", len(skipped))
 	}
 	if limit := maxSkippedPackages(len(metadataFiles)); len(skipped) > limit {
 		// Many skips point at a generator bug rather than at bad schemas, so fail the build.
@@ -452,6 +452,7 @@ func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
 	var baseSchemasOutDir string
 	var baseLLMDocsOutDir string
 	var registryDir string
+	var failOnSkip bool
 
 	cmd := &cobra.Command{
 		Use:   "registry [pkgName]",
@@ -491,6 +492,7 @@ func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
 				slog.Info("Generating docs for all packages in the registry...")
 				err := genResourceDocsForAllRegistryPackages(
 					client, registryDir, baseDocsOutDir, basePackageTreeJSONOutDir, baseSchemasOutDir, baseLLMDocsOutDir,
+					failOnSkip,
 				)
 				if err != nil {
 					return errors.Wrap(err, "generating docs for all packages from registry metadata")
@@ -514,6 +516,8 @@ func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
 	cmd.Flags().StringVar(&baseLLMDocsOutDir, "baseLLMDocsOutDir",
 		"",
 		"The directory path to write LLM-friendly markdown docs bundles (optional)")
+	cmd.Flags().BoolVar(&failOnSkip, "failOnSkip", false,
+		"Fail the all-packages run if any package is skipped, as pull request builds do")
 	cmd.Flags().StringVar(&registryDir, "registryDir",
 		".",
 		"The root of the pulumi/registry directory")

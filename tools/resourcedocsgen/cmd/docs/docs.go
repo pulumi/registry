@@ -47,14 +47,7 @@ const (
 	defaultSchemaFilePathFormat = "/provider/cmd/pulumi-resource-%s/schema.json"
 )
 
-func getPulumiPackageFromSchema(
-	docsOutDir string, mainSpec pschema.PackageSpec,
-) (*pschema.Package, *docs.Context, error) {
-	// Delete existing docs before generating new ones.
-	if err := os.RemoveAll(docsOutDir); err != nil {
-		return nil, nil, errors.Wrapf(err, "deleting provider directory %v", docsOutDir)
-	}
-
+func getPulumiPackageFromSchema(mainSpec pschema.PackageSpec) (*pschema.Package, *docs.Context, error) {
 	loader, closeLoader, err := newSchemaLoader(context.Background(), mainSpec.Name)
 	if err != nil {
 		return nil, nil, errors.Wrap(err, "creating schema loader")
@@ -223,24 +216,16 @@ func ResourceDocsCmd(client HTTPDoer) *cobra.Command {
 			}
 			mainSpec.Version = version
 
-			pulPkg, genctx, err := getPulumiPackageFromSchema(docsOutDir, mainSpec)
+			pulPkg, genctx, err := getPulumiPackageFromSchema(mainSpec)
 			if err != nil {
 				return errors.Wrap(err, "generating package from schema file")
 			}
 
-			if err := generateDocsFromSchema(docsOutDir, genctx); err != nil {
-				return errors.Wrap(err, "generating docs from schema")
+			out, err := renderPackageDocs(genctx, cliDocsOutDir != "")
+			if err != nil {
+				return err
 			}
-
-			if err := generateCLIDocs(cliDocsOutDir, genctx); err != nil {
-				return errors.Wrap(err, "generating CLI docs")
-			}
-
-			if err := generatePackageTree(packageTreeJSONOutDir, pulPkg.Name, genctx); err != nil {
-				return errors.Wrap(err, "generating package tree")
-			}
-
-			return nil
+			return out.write(docsOutDir, cliDocsOutDir, packageTreeJSONOutDir, pulPkg.Name)
 		},
 	}
 
@@ -262,56 +247,71 @@ func ResourceDocsCmd(client HTTPDoer) *cobra.Command {
 	return cmd
 }
 
-func generateDocsFromSchema(outDir string, pulPkg *docs.Context) error {
-	files, err := pulPkg.GeneratePackage()
-	if err != nil {
-		return errors.Wrap(err, "generating Pulumi package")
+// packageDocs is all of one package's generated output, held in memory so that nothing
+// on disk changes unless the whole package generates.
+type packageDocs struct {
+	files map[string][]byte
+	cli   []byte // nil when CLI docs weren't asked for
+	tree  []byte
+}
+
+func renderPackageDocs(genctx *docs.Context, withCLI bool) (*packageDocs, error) {
+	var out packageDocs
+	var err error
+
+	slog.Info("Running docs generator...")
+	if out.files, err = genctx.GeneratePackage(); err != nil {
+		return nil, errors.Wrap(err, "generating docs from schema: generating Pulumi package")
 	}
 
-	for f, contents := range files {
-		if err := pkg.EmitFile(outDir, f, contents); err != nil {
-			return errors.Wrapf(err, "emitting file %v", f)
+	if withCLI {
+		slog.Info("Generating CLI docs...")
+		bundle, err := genctx.GenerateCLIPackage()
+		if err != nil {
+			return nil, errors.Wrap(err, "generating CLI package docs")
+		}
+		if out.cli, err = json.Marshal(bundle); err != nil {
+			return nil, errors.Wrap(err, "marshalling CLI docs bundle")
 		}
 	}
-	return nil
-}
 
-func generateCLIDocs(outDir string, genctx *docs.Context) error {
-	if outDir == "" {
-		return nil // CLI docs generation is optional
-	}
-
-	bundle, err := genctx.GenerateCLIPackage()
-	if err != nil {
-		return errors.Wrap(err, "generating CLI package docs")
-	}
-
-	b, err := json.Marshal(bundle)
-	if err != nil {
-		return errors.Wrap(err, "marshalling CLI docs bundle")
-	}
-
-	if err := pkg.EmitFile(outDir, "llm-docs.json", b); err != nil {
-		return errors.Wrap(err, "emitting LLM docs bundle")
-	}
-	return nil
-}
-
-func generatePackageTree(outDir string, pkgName string, genctx *docs.Context) error {
+	slog.Info("Generating the package tree...")
 	tree, err := genctx.GeneratePackageTree()
 	if err != nil {
-		return errors.Wrap(err, "generating the package tree")
+		return nil, errors.Wrap(err, "generating the package tree")
+	}
+	if out.tree, err = json.Marshal(tree); err != nil {
+		return nil, errors.Wrap(err, "marshalling the package tree")
 	}
 
-	b, err := json.Marshal(tree)
-	if err != nil {
-		return errors.Wrap(err, "marshalling the package tree")
+	return &out, nil
+}
+
+// write replaces the package's docs in docsOutDir, writes its CLI docs bundle to cliOutDir
+// when there is one, and writes its navigation file to treeOutDir as treeName.json.
+func (d *packageDocs) write(docsOutDir, cliOutDir, treeOutDir, treeName string) error {
+	for f := range d.files {
+		if err := pkg.CheckRelPath(f); err != nil {
+			return errors.Wrapf(err, "generating docs from schema: emitting file %v", f)
+		}
+	}
+	if err := os.RemoveAll(docsOutDir); err != nil {
+		return errors.Wrapf(err, "deleting provider directory %v", docsOutDir)
+	}
+	for f, contents := range d.files {
+		if err := pkg.EmitFile(docsOutDir, f, contents); err != nil {
+			return errors.Wrapf(err, "generating docs from schema: emitting file %v", f)
+		}
 	}
 
-	filename := pkgName + ".json"
-	if err := pkg.EmitFile(outDir, filename, b); err != nil {
+	if cliOutDir != "" && d.cli != nil {
+		if err := pkg.EmitFile(cliOutDir, "llm-docs.json", d.cli); err != nil {
+			return errors.Wrap(err, "emitting LLM docs bundle")
+		}
+	}
+
+	if err := pkg.EmitFile(treeOutDir, treeName+".json", d.tree); err != nil {
 		return errors.Wrap(err, "writing the package tree")
 	}
-
 	return nil
 }

@@ -150,14 +150,52 @@ def _unsafe_destinations(body: str) -> list[str]:
         target = token.attrs.get("href") if token.type == "link_open" else token.attrs.get("src")
         if token.type in ("link_open", "image") and isinstance(target, str):
             decoded = STRIPPED_FROM_URLS.sub("", urllib.parse.unquote(target))
-            if not SAFE_DESTINATION.fullmatch(decoded):
+            if not SAFE_DESTINATION.fullmatch(decoded) or CHARACTER_REFERENCE.search(decoded) or "\\" in decoded:
                 unsafe.append(target)
     return unsafe
 
 
+SHORTCODE = re.compile(r"\{\{[<%]")
+
+
+def _segments(lines: list[str]) -> list[tuple[int, int]]:
+    """The runs of lines between shortcode lines, as (start, end). Hugo renders a shortcode's inner text on
+    its own, so a fence can't run from one side of a shortcode to the other."""
+    runs: list[tuple[int, int]] = []
+    start = 0
+    for i, line in enumerate(lines + ["{{<"]):
+        if SHORTCODE.search(line):
+            if i > start:
+                runs.append((start, i))
+            start = i + 1
+    return runs
+
+
+def _line_contexts(body: str) -> list[str]:
+    """Whether each line of the body is a shortcode, code, or text, reading each run between shortcodes
+    as its own CommonMark document."""
+    from markdown_it import MarkdownIt
+
+    lines = body.split("\n")
+    contexts = ["shortcode"] * len(lines)
+    for start, end in _segments(lines):
+        contexts[start:end] = ["text"] * (end - start)
+        for token in MarkdownIt("commonmark").parse("\n".join(lines[start:end])):
+            if token.type in ("fence", "code_block") and token.map:
+                first, last = token.map
+                contexts[start + first:start + last] = ["code"] * (last - first)
+    return contexts
+
+
 def _unsafe_items(body: str) -> dict[str, int]:
-    """Every line that looks unsafe, fenced or not, and every unsafe destination the parser finds."""
-    items = [line for line in body.split("\n") if _unsafe_line(line)] + _unsafe_destinations(body)
+    """Every line that looks unsafe, fenced or not, keyed by whether it is code, and every unsafe destination
+    the parser finds, in the whole body and in each run between shortcodes. Keying lines by where they sit means
+    a line that was already in a code block counts as new once it's moved out of one."""
+    lines = body.split("\n")
+    items = [f"{context}:{line}" for line, context in zip(lines, _line_contexts(body)) if _unsafe_line(line)]
+    items += _unsafe_destinations(body)
+    for start, end in _segments(lines):
+        items += ["run:" + item for item in _unsafe_destinations("\n".join(lines[start:end]))]
     counts: dict[str, int] = {}
     for item in items:
         counts[item] = counts.get(item, 0) + 1
@@ -427,7 +465,7 @@ PUBLISH_JOB = "Check published packages"
 
 def _latest_run(runs: Any, path: str, head_sha: str) -> dict[str, Any] | None:
     candidates = [run for run in (runs or {}).get("workflow_runs", []) if isinstance(run, dict)
-                  and run.get("path") == path and run.get("head_sha") == head_sha
+                  and str(run.get("path") or "").split("@")[0] == path and run.get("head_sha") == head_sha
                   and run.get("event") == "pull_request"] if isinstance(runs, dict) else []
     return max(candidates, key=lambda run: (int(run.get("run_number") or 0), int(run.get("run_attempt") or 0)),
                default=None)

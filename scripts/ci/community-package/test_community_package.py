@@ -1925,6 +1925,28 @@ class PageRefusalTests(unittest.TestCase):
             old = _page("v1.2.3", body=body.replace(line, "x"))
             self.assertIn("adds HTML", str(self.refusal(old, _page(body=body))), line)
 
+    def test_moving_an_existing_line_out_of_a_code_block_is_left_for_a_person(self) -> None:
+        for line in ("[t](javascript&#x26;colon;alert(1))", "<script>alert(1)</script>", "x &amp; y"):
+            fenced = "```\n" + line + "\n```\n"
+            for after in (line + "\n", "    " + line + "\n", "{{% notes %}}\n" + line + "\n{{% /notes %}}\n"):
+                old = _page("v1.2.3", body=fenced)
+                self.assertIn("adds HTML", str(self.refusal(old, _page(body=after))), (line, after))
+
+    def test_a_fence_split_by_a_shortcode_is_not_code_after_it(self) -> None:
+        line = "[t](javascript&#x26;colon;alert(1))"
+        old = _page("v1.2.3", body="```\n" + line + "\n```\n")
+        new = _page(body="```\n{{% /choosable %}}\n" + line + "\n```\n")
+        self.assertIn("adds HTML", str(self.refusal(old, new)))
+
+    def test_an_existing_code_line_that_stays_in_code_passes(self) -> None:
+        body = "{{% choosable language java %}}\n```xml\n<version>1.0</version>\n```\n{{% /choosable %}}\n"
+        self.assertIsNone(self.refusal(_page("v1.2.3", body=body), _page(body=body)))
+
+    def test_destinations_that_decode_to_a_reference_or_backslash_are_unsafe(self) -> None:
+        for body in ("[t](javascript&#x26;colon;alert(1))\n", "[t](javascript\\&colon;alert(1))\n"):
+            self.assertTrue(bot_update._unsafe_destinations(body), body)
+        self.assertFalse(bot_update._unsafe_destinations("[t](https://x.example/?a=1&b=2)\n"))
+
     def test_a_fence_opener_commonmark_rejects_hides_nothing(self) -> None:
         for opener in ("```a`b", "````", "  ~~~"):
             body = f"{opener}\n[x](javascript:alert(1))\n"
@@ -1993,6 +2015,10 @@ class PublishCheckTests(unittest.TestCase):
 
     def test_both_workflows_passed_gives_the_pull_request_run(self) -> None:
         self.assertEqual(self.run_id(_run_entry(self.CHECK), _run_entry(self.PR, number=7)), (1007, None))
+
+    def test_a_ref_suffix_on_the_workflow_path_still_matches(self) -> None:
+        self.assertEqual(self.run_id(_run_entry(self.CHECK + "@refs/pull/1/merge"),
+                                     _run_entry(self.PR + "@refs/pull/1/merge", number=7)), (1007, None))
 
     def test_waits_while_either_workflow_is_running(self) -> None:
         self.assertIn("hasn't finished", str(self.run_id(_run_entry(self.CHECK, status="in_progress"),

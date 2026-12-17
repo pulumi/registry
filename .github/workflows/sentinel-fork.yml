@@ -31,12 +31,21 @@ jobs:
             echo "No open pull request has $HEAD_SHA as its head."
             exit 1
           fi
-          expected="$(gh api "repos/$REPO/pulls/$pr" --jq '.changed_files')"
+          read -r head expected < <(gh api "repos/$REPO/pulls/$pr" --jq '"\(.head.sha) \(.changed_files)"')
+          if [ "$head" != "$HEAD_SHA" ]; then
+            echo "PR #$pr moved past $HEAD_SHA. Not writing Sentinel."
+            exit 1
+          fi
           files="$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
             --jq '.[] | {filename, previous_filename} | @json')"
           listed="$(printf '%s\n' "$files" | grep -c . || true)"
           if [ "$listed" != "$expected" ]; then
             echo "PR #$pr changes $expected files but only $listed were listed. Not writing Sentinel."
+            exit 1
+          fi
+          head="$(gh api "repos/$REPO/pulls/$pr" --jq '.head.sha')"
+          if [ "$head" != "$HEAD_SHA" ]; then
+            echo "PR #$pr moved past $HEAD_SHA while its files were listed. Not writing Sentinel."
             exit 1
           fi
           ci="$(printf '%s\n' "$files" | jq -r \

@@ -778,7 +778,7 @@ Node version: 24.x; Hugo 0.169.0 installed (required by `scripts/ensure.sh`, whi
 
 **Trigger**: Daily at 2:00 PM UTC; also `workflow_dispatch`
 
-Runs `make run-browser-tests` on a `pulumi-ubuntu-8core` runner. Assumes the production AWS role (`388588623842:role/ContinuousDelivery`) to be able to reach the live site.
+Runs `make run-browser-tests` on a `pulumi-ubuntu-8core` runner. Assumes `388588623842:role/RegistryBrowserTests` (defined in pulumi/home), which trusts only this repository's `master` branch. The role can list and read the production origin buckets under `registry/`, to download the live site, and write to `pulumi-api-docs-e2e-test-results-prodution`, where the data warehouse picks up the results. A run dispatched from any other branch can't assume it.
 
 Node version: 24.x; Hugo 0.169.0 installed.
 

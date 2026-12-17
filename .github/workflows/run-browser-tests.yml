@@ -20,8 +20,8 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
-          role-session-name: docs-deploy
+          role-to-assume: arn:aws:iam::388588623842:role/RegistryBrowserTests
+          role-session-name: registry-browser-tests
           role-duration-seconds: 7200
           aws-region: us-west-2
 

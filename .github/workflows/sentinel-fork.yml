@@ -31,26 +31,19 @@ jobs:
             echo "No open pull request has $HEAD_SHA as its head."
             exit 1
           fi
-          read -r head expected < <(gh api "repos/$REPO/pulls/$pr" --jq '"\(.head.sha) \(.changed_files)"')
-          if [ "$head" != "$HEAD_SHA" ]; then
-            echo "PR #$pr moved past $HEAD_SHA. Not writing Sentinel."
+          base_ref="$(gh api "repos/$REPO/pulls/$pr" --jq '.base.ref')"
+          git init -q "$RUNNER_TEMP/pr-diff"
+          cd "$RUNNER_TEMP/pr-diff"
+          git remote add origin "https://github.com/$REPO"
+          git fetch -q --no-tags --filter=tree:0 origin \
+            "+refs/heads/$base_ref:refs/remotes/origin/base" "$HEAD_SHA"
+          merge_base="$(git merge-base origin/base "$HEAD_SHA")"
+          changed="$(git diff --no-renames --name-only -z "$merge_base" "$HEAD_SHA" | tr '\0' '\n')"
+          if [ -z "$changed" ]; then
+            echo "Couldn't list the files $HEAD_SHA changes. Not writing Sentinel."
             exit 1
           fi
-          files="$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
-            --jq '.[] | {filename, previous_filename} | @json')"
-          listed="$(printf '%s\n' "$files" | grep -c . || true)"
-          if [ "$listed" != "$expected" ]; then
-            echo "PR #$pr changes $expected files but only $listed were listed. Not writing Sentinel."
-            exit 1
-          fi
-          head="$(gh api "repos/$REPO/pulls/$pr" --jq '.head.sha')"
-          if [ "$head" != "$HEAD_SHA" ]; then
-            echo "PR #$pr moved past $HEAD_SHA while its files were listed. Not writing Sentinel."
-            exit 1
-          fi
-          ci="$(printf '%s\n' "$files" | jq -r \
-            'select([.filename, .previous_filename // empty] | any(test("^(\\.github/|scripts/ci/|Makefile$)"))) | .filename')"
-          if [ -n "$ci" ]; then
+          if printf '%s\n' "$changed" | grep -qE '^(\.github/|scripts/ci/|Makefile$)'; then
             echo "PR #$pr changes CI, so its own run cannot vouch for it. Not writing Sentinel."
             exit 1
           fi

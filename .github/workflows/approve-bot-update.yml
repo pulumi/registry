@@ -1,10 +1,10 @@
 name: Approve bot update
 
 # Runs master's copy of this file after "Check bot update" or "Pull request" finishes on a pulumi-bot PR, and
-# approves once both have passed at the same commit, including check-publish. Only master can
-# use the auto-approve environment, which holds the approver app's key, so a workflow on any other
-# branch can't approve anything. Nothing from the PR branch is checked out or run here, and the job
-# that holds the key runs no third-party code.
+# asks devops-bot to approve once both have passed at the same commit, including check-publish. devops-bot
+# approves only for this file on master, only pulumi-bot PRs from a */publish-metadata branch into master, and
+# only the PR's current head commit. This repository holds no approver key. Nothing from the PR branch is
+# checked out or run here.
 on:
   workflow_run:
     workflows: ["Check bot update", "Pull request"]
@@ -95,33 +95,28 @@ jobs:
     if: needs.verify.outputs.approve == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: auto-approve
-    permissions: {}
+    permissions:
+      id-token: write
     steps:
-      - name: Mint a pull-request token from the approver app
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.APPROVER_CLIENT_ID }}
-          private-key: ${{ secrets.APPROVER_PRIVATE_KEY }}
-          permission-pull-requests: write
-
-      - name: Approve the commit that was checked
+      - name: Ask devops-bot to approve the commit that was checked
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          DEVOPS_BOT_URL: ${{ vars.DEVOPS_BOT_URL }}
           PR: ${{ needs.verify.outputs.pr }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          current="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.head.sha')"
-          if [ "$current" != "$HEAD_SHA" ]; then
-            echo "::error::The PR moved to another commit after it was checked; the next check run handles it."
+          if [ -z "$DEVOPS_BOT_URL" ]; then
+            echo "::error::The DEVOPS_BOT_URL variable isn't set."
             exit 1
           fi
-          approved="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews?per_page=100" \
-            --jq "[.[] | select(.state == \"APPROVED\" and .commit_id == \"$HEAD_SHA\" and .user.type == \"Bot\")] | length")"
-          if [ "$approved" != "0" ]; then
-            echo "Already approved at this commit."
-            exit 0
+          id_token="$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=devops-bot" | jq -r '.value')"
+          echo "::add-mask::$id_token"
+          body="$(jq -n --argjson pr "$PR" --arg commit "$HEAD_SHA" '{pullRequest: $pr, commit: $commit}')"
+          status="$(curl -sS -o "$RUNNER_TEMP/approval.json" -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $id_token" -H "Content-Type: application/json" \
+            --data "$body" "${DEVOPS_BOT_URL%/}/pull-requests/approvals")"
+          if [ "$status" != "200" ]; then
+            echo "::error::devops-bot didn't approve (HTTP $status): $(jq -r '.reason // .message // empty' "$RUNNER_TEMP/approval.json" 2>/dev/null)"
+            exit 1
           fi
-          gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
-            -f event=APPROVE -f commit_id="$HEAD_SHA" --silent
+          echo "Approved at $HEAD_SHA."

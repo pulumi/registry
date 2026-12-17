@@ -1814,21 +1814,18 @@ class AutoApproveTests(unittest.TestCase):
 
         self.assertEqual(approve["needs"], "verify")
         self.assertEqual(approve["if"], "needs.verify.outputs.approve == 'true'")
-        self.assertEqual(approve["environment"], "auto-approve")
-        self.assertEqual(approve["permissions"], {})
+        self.assertNotIn("environment", approve)
+        self.assertEqual(approve["permissions"], {"id-token": "write"})
+        self.assertNotIn("secrets.", str(approve))
         steps = approve["steps"]
-        self.assertEqual(len(steps), 2)
-        mint, review = steps
-        self.assertTrue(mint["uses"].startswith("actions/create-github-app-token@"))
-        self.assertEqual(sorted(k for k in mint["with"] if k.startswith("permission-")), ["permission-pull-requests"])
-        self.assertEqual(mint["with"]["permission-pull-requests"], "write")
-        self.assertNotIn("uses", review)
-        self.assertEqual(review["env"], {"GH_TOKEN": "${{ steps.app-token.outputs.token }}",
-                                         "PR": "${{ needs.verify.outputs.pr }}",
-                                         "HEAD_SHA": "${{ github.event.workflow_run.head_sha }}"})
-        self.assertIn('commit_id="$HEAD_SHA"', review["run"])
-        self.assertLess(review["run"].index('!= "$HEAD_SHA"'), review["run"].index("event=APPROVE"))
-        self.assertLess(review["run"].index("Already approved"), review["run"].index("event=APPROVE"))
+        self.assertEqual(len(steps), 1)
+        self.assertNotIn("uses", steps[0])
+        self.assertEqual(steps[0]["env"], {"DEVOPS_BOT_URL": "${{ vars.DEVOPS_BOT_URL }}",
+                                           "PR": "${{ needs.verify.outputs.pr }}",
+                                           "HEAD_SHA": "${{ github.event.workflow_run.head_sha }}"})
+        self.assertIn("audience=devops-bot", steps[0]["run"])
+        self.assertIn("{pullRequest: $pr, commit: $commit}", steps[0]["run"])
+        self.assertIn("/pull-requests/approvals", steps[0]["run"])
         self.assertEqual(workflow["concurrency"]["group"],
                          "approve-bot-update-${{ github.event.workflow_run.head_sha }}")
         self.assertFalse(workflow["concurrency"]["cancel-in-progress"])

@@ -38,8 +38,10 @@ jobs:
           git fetch -q --no-tags --filter=tree:0 origin \
             "+refs/heads/$base_ref:refs/remotes/origin/base" "$HEAD_SHA"
           merge_base="$(git merge-base origin/base "$HEAD_SHA")"
-          git fetch -q --no-tags --filter=blob:none --depth=1 origin "$merge_base" "$HEAD_SHA"
-          changed="$(GIT_NO_LAZY_FETCH=1 git diff --no-renames --name-only -z "$merge_base" "$HEAD_SHA" | tr '\0' '\n')"
+          # Send no haves, so the server can't skip trees this clone only has commits for.
+          git -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --filter=blob:none --depth=1 origin "$merge_base" "$HEAD_SHA"
+          GIT_NO_LAZY_FETCH=1 git diff --no-renames --name-only -z "$merge_base" "$HEAD_SHA" > ../pr-files
+          changed="$(tr '\0' '\n' < ../pr-files)"
           if [ -z "$changed" ]; then
             echo "Couldn't list the files $HEAD_SHA changes. Not writing Sentinel."
             exit 1

@@ -87,6 +87,30 @@ func TestOneBadPackageDoesNotStopTheBuild(t *testing.T) {
 	assert.Contains(t, listFiles(t, navOutDir), "good.json")
 }
 
+func TestTooManyBadPackagesFailTheBuild(t *testing.T) {
+	t.Parallel()
+	registryDir := t.TempDir()
+	writeListing(t, registryDir, "good")
+	schemas := map[string]string{"good": goodSchema}
+	for i := range 4 {
+		name := fmt.Sprintf("dup%d", i)
+		writeListing(t, registryDir, name)
+		schemas[name] = strings.ReplaceAll(duplicatePageSchema, `"dup`, `"`+name)
+	}
+
+	err := genResourceDocsForAllRegistryPackages(
+		panickingClient{schemas: schemas}, registryDir, t.TempDir(), t.TempDir(), "", "")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "skipped 4 packages, more than the 3 allowed out of 5")
+}
+
+func TestMaxSkippedPackages(t *testing.T) {
+	t.Parallel()
+	assert.Equal(t, 3, maxSkippedPackages(5))
+	assert.Equal(t, 3, maxSkippedPackages(150))
+	assert.Equal(t, 8, maxSkippedPackages(400))
+}
+
 func TestOneBadPackageStillFailsASinglePackageRun(t *testing.T) {
 	t.Parallel()
 	registryDir := t.TempDir()

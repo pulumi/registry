@@ -386,7 +386,21 @@ func genResourceDocsForAllRegistryPackages(
 
 	err = pool.Wait()
 	reportSkippedPackages(os.Stdout, skipped)
-	return err
+	if err != nil {
+		return err
+	}
+	if limit := maxSkippedPackages(len(metadataFiles)); len(skipped) > limit {
+		// Many skips point at a generator bug rather than at bad schemas, so fail the build.
+		return errors.Errorf("skipped %d packages, more than the %d allowed out of %d",
+			len(skipped), limit, len(metadataFiles))
+	}
+	return nil
+}
+
+// maxSkippedPackages is how many packages an all-packages run may skip and still succeed:
+// 2% of them, and never fewer than 3.
+func maxSkippedPackages(total int) int {
+	return max(3, total/50)
 }
 
 // badPackageError is a failure caused by the package's own schema rather than by

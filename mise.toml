@@ -3,7 +3,7 @@ golang = '1.26.10'
 node = '26.15.0'
 
 yarn = '1.22.22'
-hugo = '0.169'
+hugo = '0.172.3'
 
 golangci-lint = "2.10.1"
 yq = "latest"

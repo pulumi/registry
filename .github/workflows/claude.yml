@@ -19,14 +19,19 @@ permissions: {}
 jobs:
   claude:
     name: Point to the replacement
-    # Bots (review comments, other agents) get no reply.
+    # Bots (review comments, other agents) get no reply. A review on a fork PR runs with a
+    # read-only token and can't reply, so those are skipped; a plain comment there still works.
     if: |
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.type != 'Bot') ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.type != 'Bot') ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && github.event.review.user.type != 'Bot') ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && github.event.review.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issues' && contains(github.event.issue.body, '@claude') && github.event.issue.user.type != 'Bot')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # One run at a time per issue or PR, so two mentions at once get one reply.
+    concurrency:
+      group: claude-pointer-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
       issues: write
       pull-requests: write

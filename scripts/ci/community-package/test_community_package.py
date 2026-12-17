@@ -1978,6 +1978,24 @@ class PageRefusalTests(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
 
+    def test_a_later_attribute_in_a_block_is_left_for_a_person(self) -> None:
+        for body in ("## H {a:b=1 onclick=alert(1)}\n", "## H {a:b .x}\n", "## H {a:b #x} ##\n"):
+            with self.subTest(body=body):
+                self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
+
+    def test_a_fenced_line_moved_into_raw_shortcode_text_is_left_for_a_person(self) -> None:
+        line = "<script>x</script>"
+        old = _page("v1.2.3", body="```\n" + line + "\n```\n")
+        new = _page(body=("{{< chooser language \"go,python\" >}}\n```\n" + line + "\n```\n"
+                          "{{% choosable language go %}}\nx\n{{% /choosable %}}\n{{< /chooser >}}\n"))
+        self.assertIn("adds HTML", str(self.refusal(old, new)))
+
+    def test_a_fence_inside_a_markdown_shortcode_inside_a_raw_one_is_still_code(self) -> None:
+        line = "<script>x</script>"
+        body = ("{{< chooser language \"go,python\" >}}\n{{% choosable language go %}}\n```\n" + line + "\n```\n"
+                "{{% /choosable %}}\n{{< /chooser >}}\n")
+        self.assertIsNone(self.refusal(_page("v1.2.3", body=body), _page(body=body)))
+
     def test_an_image_target_is_checked(self) -> None:
         # Only the parser, which decodes the target, sees this one.
         body = "![x](\nvbscript%3Ax)\n"

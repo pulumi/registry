@@ -88,8 +88,9 @@ SCRIPT_SCHEME = re.compile(r"(java|vb)script\s*:|data\s*:\s*text/html", re.IGNOR
 CHARACTER_REFERENCE = re.compile(r"&(#|[A-Za-z][A-Za-z0-9]*;)")
 # A script or data scheme anywhere in a line, read with backslash escapes removed.
 ANY_SCRIPT_SCHEME = re.compile(r"(java|vb)script:|(?<![a-z])data:", re.IGNORECASE)
-# An attribute block (`{#id}`, `{.class}`, `{key=value}`), which Hugo applies to a heading of any form.
-ATTRIBUTE_BLOCK = re.compile(r"\{\s*([#.][\w-]|[\w-]+\s*=)")
+# An attribute block (`{#id}`, `{.class}`, `{key=value}`), which Hugo applies to a heading of any form. Any
+# attribute in a block at the end of a line counts, not just the first one.
+ATTRIBUTE_BLOCK = re.compile(r"\{\s*([#.][\w-]|[\w-]+\s*=)|\{[^{}]*(=|[#.][\w-])[^{}]*\}[\s#]*$")
 SAFE_DESTINATION = re.compile(r"(https?://|mailto:)\S*|[^:/?#]*([/?#].*)?", re.IGNORECASE | re.DOTALL)
 STRIPPED_FROM_URLS = re.compile(r"[\x00-\x20\x7f]")
 
@@ -156,6 +157,7 @@ def _unsafe_destinations(body: str) -> list[str]:
 
 
 SHORTCODE = re.compile(r"\{\{[<%]")
+SHORTCODE_TAG = re.compile(r"\{\{(?P<delim>[<%])\s*(?P<close>/)?\s*(?P<name>[\w./-]+)(?P<rest>.*?)(?P=delim)\}\}")
 
 
 def _segments(lines: list[str]) -> list[tuple[int, int]]:
@@ -171,9 +173,28 @@ def _segments(lines: list[str]) -> list[tuple[int, int]]:
     return runs
 
 
+def _raw_lines(lines: list[str]) -> set[int]:
+    """Lines whose innermost enclosing shortcode is a `{{< >}}` one. Hugo doesn't read that inner text as
+    Markdown unless the template asks it to, so a fence there is no code block."""
+    closed = {m["name"] for line in lines for m in SHORTCODE_TAG.finditer(line) if m["close"]}
+    stack: list[tuple[str, str]] = []
+    raw: set[int] = set()
+    for i, line in enumerate(lines):
+        if stack and stack[-1][1] == "<" and not SHORTCODE.search(line):
+            raw.add(i)
+        for m in SHORTCODE_TAG.finditer(line):
+            if m["close"]:
+                names = [name for name, _ in stack]
+                if m["name"] in names:
+                    del stack[len(names) - 1 - names[::-1].index(m["name"]):]
+            elif m["name"] in closed and not m["rest"].rstrip().endswith("/"):
+                stack.append((m["name"], m["delim"]))
+    return raw
+
+
 def _line_contexts(body: str) -> list[str]:
-    """Whether each line of the body is a shortcode, code, or text, reading each run between shortcodes
-    as its own CommonMark document."""
+    """Whether each line of the body is a shortcode, raw shortcode text, code, or text, reading each run
+    between shortcodes as its own CommonMark document."""
     from markdown_it import MarkdownIt
 
     lines = body.split("\n")
@@ -184,6 +205,8 @@ def _line_contexts(body: str) -> list[str]:
             if token.type in ("fence", "code_block") and token.map:
                 first, last = token.map
                 contexts[start + first:start + last] = ["code"] * (last - first)
+    for i in _raw_lines(lines):
+        contexts[i] = "raw"
     return contexts
 
 

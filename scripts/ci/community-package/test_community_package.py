@@ -2123,6 +2123,31 @@ class ApprovalAuditTests(unittest.TestCase):
             args = argparse.Namespace(pulls=None, since_minutes=90, app_login=self.APP)
             self.assertEqual(cli.run_approval_audit(args), 1)
 
+    def test_the_audit_finds_an_approval_past_the_first_page_of_reviews(self) -> None:
+        pulls = [_pr(number=7, user={"login": "mallory"}, updated_at="2999-01-01T00:00:00Z")]
+        first = [{"user": {"login": f"reviewer{n}"}, "state": "COMMENTED"} for n in range(100)]
+        second = [{"user": {"login": self.APP}, "state": "APPROVED"}]
+
+        def request(path: str) -> Any:
+            if "/reviews" in path:
+                return {"1": first, "2": second}.get(path.rsplit("page=", 1)[1], [])
+            return pulls if path.endswith("page=1") else []
+
+        with patch.dict(os.environ, {"GITHUB_OUTPUT": "", "GITHUB_STEP_SUMMARY": ""}), \
+                patch.object(github_api, "request", side_effect=request), \
+                patch.object(github_api, "repo", return_value="pulumi/registry"):
+            args = argparse.Namespace(pulls=None, since_minutes=90, app_login=self.APP)
+            self.assertEqual(cli.run_approval_audit(args), 1)
+
+    def test_every_page_is_read_until_a_short_one(self) -> None:
+        pages = {1: list(range(100)), 2: list(range(100)), 3: [1]}
+        self.assertEqual(len(bot_update.all_pages(lambda page: pages.get(page, []))), 201)
+        self.assertEqual(bot_update.all_pages(lambda page: []), [])
+        with self.assertRaises(ValueError):
+            bot_update.all_pages(lambda page: list(range(100)), max_pages=3)
+        with self.assertRaises(ValueError):
+            bot_update.all_pages(lambda page: {"message": "Not Found"})
+
     def test_the_audit_reports_how_many_it_found_and_the_alert_says_which_failure_it_was(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             pulls, output = Path(tmp) / "pulls.json", Path(tmp) / "output"

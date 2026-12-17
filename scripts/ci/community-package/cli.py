@@ -342,6 +342,11 @@ def run_publish_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def _all_reviews(number: int) -> list[Any]:
+    return bot_update.all_pages(
+        lambda page: github_api.request(f"/repos/{github_api.repo()}/pulls/{number}/reviews?per_page=100&page={page}"))
+
+
 def run_approval_audit(args: argparse.Namespace) -> int:
     if args.pulls:
         pulls = json.loads(Path(args.pulls).read_text())
@@ -351,7 +356,7 @@ def run_approval_audit(args: argparse.Namespace) -> int:
             lambda page: github_api.request(f"/repos/{github_api.repo()}/pulls?state=all&sort=updated"
                                             f"&direction=desc&per_page=100&page={page}"),
             since.strftime("%Y-%m-%dT%H:%M:%SZ"))
-    reviews = {pr["number"]: github_api.request(f"/repos/{github_api.repo()}/pulls/{pr['number']}/reviews?per_page=100")
+    reviews = {pr["number"]: _all_reviews(pr["number"])
                for pr in pulls if isinstance(pr, dict) and type(pr.get("number")) is int}
     found = bot_update.unexpected_approvals(pulls, reviews, args.app_login)
     for line in found:

@@ -547,6 +547,19 @@ def pulls_updated_since(fetch_page: Callable[[int], Any], cutoff: str, max_pages
     raise ValueError(f"more than {max_pages} pages of pull requests were updated since {cutoff}")
 
 
+def all_pages(fetch_page: Callable[[int], Any], per_page: int = 100, max_pages: int = 50) -> list[Any]:
+    """Every item of a list endpoint, reading `page=1, 2, ...` until a page comes back short."""
+    items: list[Any] = []
+    for page in range(1, max_pages + 1):
+        batch = fetch_page(page)
+        if not isinstance(batch, list):
+            raise ValueError(f"page {page} isn't a list")
+        items += batch
+        if len(batch) < per_page:
+            return items
+    raise ValueError(f"more than {max_pages} pages")
+
+
 def unexpected_approvals(pulls: Any, reviews: dict[int, Any], app_login: str) -> list[str]:
     """Approvals by the approver app on anything but an open bot update PR, one line each."""
     found: list[str] = []

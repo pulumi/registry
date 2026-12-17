@@ -68,11 +68,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          TRIGGER_RUN: ${{ toJSON(github.event.workflow_run) }}
         run: |
           gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" -f head_sha="$HEAD_SHA" \
             -f event=pull_request -f per_page=100 > "$RUNNER_TEMP/runs.json"
+          printenv TRIGGER_RUN > "$RUNNER_TEMP/trigger.json"
           python3 scripts/ci/community-package/cli.py publish-check --runs "$RUNNER_TEMP/runs.json" \
-            --head-sha "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+            --head-sha "$HEAD_SHA" --trigger-run "$RUNNER_TEMP/trigger.json" >> "$GITHUB_OUTPUT"
 
       # Checked again with master's script; the first run's result isn't trusted.
       - name: Check the files and fields the PR changes

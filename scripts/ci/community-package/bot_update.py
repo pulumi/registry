@@ -495,12 +495,17 @@ def _latest_run(runs: Any, path: str, head_sha: str) -> dict[str, Any] | None:
                default=None)
 
 
-def publish_check_run(runs: Any, head_sha: str) -> tuple[int | None, str | None]:
+def publish_check_run(runs: Any, head_sha: str, trigger: Any = None) -> tuple[int | None, str | None]:
     """The pull request workflow run whose check-publish job to read, or why the approver should wait.
 
     Both the bot update check and the pull request workflow start the approver when they finish, so whichever
-    finishes first finds the other still running and leaves the approval to the second.
+    finishes first finds the other still running and leaves the approval to the second. `trigger` is the run
+    that started the approver, as the event reports it: it stands in for the API's copy, which can lag behind.
     """
+    if isinstance(runs, dict) and isinstance(trigger, dict) and type(trigger.get("id")) is int:
+        others = [run for run in runs.get("workflow_runs", []) if not (isinstance(run, dict)
+                                                                       and run.get("id") == trigger["id"])]
+        runs = {**runs, "workflow_runs": [*others, trigger]}
     check, pr_run = _latest_run(runs, CHECK_WORKFLOW_PATH, head_sha), _latest_run(runs, PR_WORKFLOW_PATH, head_sha)
     if check is None or check.get("status") != "completed":
         return None, "the bot update check hasn't finished at this commit"

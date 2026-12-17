@@ -2048,6 +2048,13 @@ class PublishCheckTests(unittest.TestCase):
                                                          _run_entry(self.PR, status="queued"))[1]))
         self.assertIn("hasn't finished", str(self.run_id(_run_entry(self.CHECK))[1]))
 
+    def test_the_triggering_run_stands_in_for_a_lagging_api_copy(self) -> None:
+        stale = _run_entry(self.PR, number=7, status="in_progress", conclusion="")
+        self.assertIn("hasn't finished", str(self.run_id(_run_entry(self.CHECK), stale)[1]))
+        runs = {"workflow_runs": [_run_entry(self.CHECK), stale]}
+        self.assertEqual(bot_update.publish_check_run(runs, AFTER_SHA, _run_entry(self.PR, number=7)), (1007, None))
+        self.assertEqual(bot_update.publish_check_run(runs, AFTER_SHA, {"id": "x"})[0], None)
+
     def test_a_failed_pull_request_run_is_not_approved(self) -> None:
         for conclusion in ("failure", "cancelled", "skipped"):
             with self.subTest(conclusion=conclusion):

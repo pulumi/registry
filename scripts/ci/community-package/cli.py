@@ -327,7 +327,8 @@ def run_bot_update_pr(args: argparse.Namespace) -> int:
 
 
 def run_publish_check(args: argparse.Namespace) -> int:
-    run_id, wait = bot_update.publish_check_run(json.loads(Path(args.runs).read_text()), args.head_sha)
+    trigger = json.loads(Path(args.trigger_run).read_text()) if args.trigger_run else None
+    run_id, wait = bot_update.publish_check_run(json.loads(Path(args.runs).read_text()), args.head_sha, trigger)
     if run_id is None:
         print(f"Not approving yet: {wait}.", file=sys.stderr)
         print("ready=false")
@@ -407,6 +408,8 @@ def main(argv: list[str]) -> int:
     publish.add_argument("--runs", metavar="PATH", required=True,
                          help="JSON of the workflow runs at the commit, as the GitHub runs API lists them")
     publish.add_argument("--head-sha", required=True, help="The commit the approver would approve")
+    publish.add_argument("--trigger-run", metavar="PATH",
+                         help="JSON of the workflow run that started the approver, from its workflow_run event")
     publish.set_defaults(run=run_publish_check)
 
     audit = sub.add_parser("approval-audit")

@@ -2067,8 +2067,8 @@ class ApprovalAuditTests(unittest.TestCase):
             for reviews, found, code in (([], "0", 0), (approve, "1", 1)):
                 output.write_text("")
                 with patch.dict(os.environ, {"GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": ""}), \
-                        patch.object(cli.github_api, "request", return_value=reviews), \
-                        patch.object(cli.github_api, "repo", return_value="pulumi/registry"):
+                        patch.object(github_api, "request", return_value=reviews), \
+                        patch.object(github_api, "repo", return_value="pulumi/registry"):
                     args = argparse.Namespace(pulls=str(pulls), app_login=self.APP)
                     self.assertEqual(cli.run_approval_audit(args), code)
                 self.assertEqual(output.read_text(), f"found={found}\n")

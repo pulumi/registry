@@ -1,0 +1,124 @@
+// Copyright 2026, Pulumi Corporation.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package docs
+
+import (
+	"bytes"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/pulumi/registry/tools/resourcedocsgen/internal/tests/util"
+	"github.com/pulumi/registry/tools/resourcedocsgen/pkg/docs"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const goodSchema = `{"name": "good", "version": "1.0.0", "resources": {"good:index:Thing": {}}}`
+
+// duplicatePageSchema has two modules that both map to the "a/b" docs folder.
+const duplicatePageSchema = `{"name": "dup", "version": "1.0.0", "resources": {
+	"dup:a/b:Thing": {},
+	"dup:a/../a/b:Other": {}
+}}`
+
+// panickingClient serves schemas by package name and panics for the "boom" package,
+// standing in for a generator panic on that package's schema.
+type panickingClient struct{ schemas map[string]string }
+
+func (c panickingClient) Do(req *http.Request) (*http.Response, error) {
+	name := strings.Split(strings.TrimPrefix(req.URL.Path, "/"), "/")[0]
+	if name == "boom" {
+		panic("generator blew up")
+	}
+	rec := httptest.NewRecorder()
+	fmt.Fprint(rec, c.schemas[name])
+	return rec.Result(), nil
+}
+
+func writeListing(t *testing.T, registryDir, name string) {
+	t.Helper()
+	util.WriteFile(t,
+		filepath.Join(registryDir, "themes", "default", "data", "registry", "packages", name+".yaml"),
+		fmt.Sprintf(`name: %[1]s
+title: %[1]s
+publisher: "contains-invalid-chars!!!"
+repo_url: https://github.com/example/pulumi-%[1]s
+version: v1.0.0
+schema_file_url: https://schemas.example.com/%[1]s/v1.0.0/schema.json
+`, name))
+}
+
+func TestDuplicateDocsPageIsAnError(t *testing.T) {
+	t.Parallel()
+	docsOutDir, navOutDir := t.TempDir(), t.TempDir()
+
+	err := runListedPackage(t, strings.ReplaceAll(duplicatePageSchema, "dup", "listed"), docsOutDir, navOutDir)
+	require.ErrorIs(t, err, docs.ErrDuplicateFile)
+	assert.Contains(t, err.Error(), "_index.md")
+}
+
+func TestOneBadPackageDoesNotStopTheBuild(t *testing.T) {
+	t.Parallel()
+	registryDir := t.TempDir()
+	for _, name := range []string{"good", "dup", "boom"} {
+		writeListing(t, registryDir, name)
+	}
+	client := panickingClient{schemas: map[string]string{"good": goodSchema, "dup": duplicatePageSchema}}
+	docsOutDir, navOutDir := t.TempDir(), t.TempDir()
+
+	require.NoError(t, genResourceDocsForAllRegistryPackages(client, registryDir, docsOutDir, navOutDir, "", ""))
+	assert.Contains(t, listFiles(t, docsOutDir), "good/api-docs/_index.md")
+	assert.Contains(t, listFiles(t, navOutDir), "good.json")
+}
+
+func TestOneBadPackageStillFailsASinglePackageRun(t *testing.T) {
+	t.Parallel()
+	registryDir := t.TempDir()
+	writeListing(t, registryDir, "boom")
+
+	cmd := resourceDocsFromRegistryCmd(panickingClient{})
+	cmd.SilenceUsage = true
+	cmd.SetArgs([]string{
+		"boom",
+		"--baseDocsOutDir", t.TempDir(),
+		"--basePackageTreeJSONOutDir", t.TempDir(),
+		"--registryDir", registryDir,
+	})
+	err := cmd.Execute()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "generator blew up")
+}
+
+func TestReportSkippedPackages(t *testing.T) {
+	t.Setenv("GITHUB_ACTIONS", "")
+	var buf bytes.Buffer
+	reportSkippedPackages(&buf, nil)
+	assert.Empty(t, buf.String())
+
+	reportSkippedPackages(&buf, []string{"zeta", "alpha"})
+	assert.Equal(t, "Skipped 2 package(s) whose schema couldn't be documented: alpha, zeta\n", buf.String())
+
+	t.Setenv("GITHUB_ACTIONS", "true")
+	buf.Reset()
+	reportSkippedPackages(&buf, []string{"alpha"})
+	assert.Equal(t,
+		"::error title=resourcedocsgen skipped packages::"+
+			"Skipped 1 package(s) whose schema couldn't be documented: alpha\n",
+		buf.String())
+}

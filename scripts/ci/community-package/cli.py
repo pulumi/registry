@@ -347,6 +347,10 @@ def run_approval_audit(args: argparse.Namespace) -> int:
     found = bot_update.unexpected_approvals(pulls, reviews, args.app_login)
     for line in found:
         print(f"The approver app approved {line}, which isn't a bot update.", file=sys.stderr)
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output:
+        with open(output, "a") as fh:
+            fh.write(f"found={len(found)}\n")
     if found:
         _write_step_summary("The approver app approved pull requests that aren't bot updates:\n\n"
                             + "\n".join(f"- {line}" for line in found))

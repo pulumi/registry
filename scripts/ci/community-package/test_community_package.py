@@ -2059,6 +2059,27 @@ class ApprovalAuditTests(unittest.TestCase):
         self.assertEqual(bot_update.unexpected_approvals(None, {}, self.APP), [])
 
 
+    def test_the_audit_reports_how_many_it_found_and_the_alert_says_which_failure_it_was(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pulls, output = Path(tmp) / "pulls.json", Path(tmp) / "output"
+            pulls.write_text(json.dumps([_pr(number=2, user={"login": "mallory"})]))
+            approve = [{"user": {"login": self.APP}, "state": "APPROVED"}]
+            for reviews, found, code in (([], "0", 0), (approve, "1", 1)):
+                output.write_text("")
+                with patch.dict(os.environ, {"GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": ""}), \
+                        patch.object(cli.github_api, "request", return_value=reviews), \
+                        patch.object(cli.github_api, "repo", return_value="pulumi/registry"):
+                    args = argparse.Namespace(pulls=str(pulls), app_login=self.APP)
+                    self.assertEqual(cli.run_approval_audit(args), code)
+                self.assertEqual(output.read_text(), f"found={found}\n")
+        workflow = _workflow("approver-audit.yml")
+        self.assertEqual(workflow["jobs"]["audit"]["outputs"]["found"], "${{ steps.audit.outputs.found }}")
+        message = next(step for step in workflow["jobs"]["notify"]["steps"]
+                       if step.get("name") == "Slack Notification")["env"]["SLACK_MESSAGE"]
+        self.assertIn("fromJSON(needs.audit.outputs.found || '0') > 0", message)
+        self.assertIn("could not run", message)
+
+
 class BotPullRequestTests(unittest.TestCase):
     def find(self, pulls: Any, head_sha: str = AFTER_SHA) -> tuple[int, str] | str:
         return bot_update.bot_pull_request(pulls, head_sha, "pulumi/registry")

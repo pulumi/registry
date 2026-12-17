@@ -17,6 +17,8 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+    outputs:
+      found: ${{ steps.audit.outputs.found }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,6 +33,7 @@ jobs:
         run: pip install --require-hashes --only-binary=":all:" -r scripts/ci/community-package/auto-approve-requirements.txt
 
       - name: Check recent approvals
+        id: audit
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -69,7 +72,7 @@ jobs:
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"
-          SLACK_MESSAGE: "The registry approver app approved a pull request that isn't a bot package update. See the Audit approver app run."
+          SLACK_MESSAGE: ${{ fromJSON(needs.audit.outputs.found || '0') > 0 && 'The registry approver app approved a pull request that is not a bot package update. See the Audit approver app run.' || 'The registry approver app audit could not run, so it checked nothing. See the Audit approver app run.' }}
           SLACK_USERNAME: registrybot
           SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png

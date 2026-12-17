@@ -1,7 +1,6 @@
 ---
-# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/lacework/lacework/2.8.1/index.md
+# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/lacework/lacework/2.9.0/index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Lacework Provider
 meta_desc: Provides an overview on how to configure the Pulumi Lacework provider.
 layout: package

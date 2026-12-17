@@ -816,7 +816,7 @@ Used by first-party Pulumi provider repos, and by `pulumi/terraform-to-pulumi-re
 | `resource-provider` | GitHub-hosted provider (Pulumi repo) | `project-shortname`, `ref` (version tag) | `schema-path` |
 | `push-provider-update` | Opaque provider (no assumed GitHub structure) | `project-shortname`, `schema-url`, `index-url` | — |
 
-For `resource-provider`: Calls `resourcedocsgen metadata from-github` → creates a PR. For `push-provider-update`: Downloads schema from `schema-url`, extracts version from schema, checks the schema's publisher is in `publisher-names.json`, calls `resourcedocsgen metadata from-urls` → creates a PR.
+For `resource-provider`: Calls `resourcedocsgen metadata from-github` → creates a PR. For `push-provider-update`: Refuses the event unless an entry in `.github/push-provider-update-sources.json` lists the package and prefixes of its `schema-url` and `index-url` (today the AnyTF pipeline's bucket for any package, and `pulumi/pulumi-hcl` for `hcl`), downloads schema from `schema-url`, extracts version from schema, checks the schema's publisher is in `publisher-names.json`, calls `resourcedocsgen metadata from-urls` → creates a PR.
 
 #### `bucket-cleanup.yml` — Remove Stale S3 Preview Buckets
 

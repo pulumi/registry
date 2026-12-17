@@ -139,6 +139,24 @@ jobs:
           }
           should_not_set PROVIDER_VERSION
           should_not_set PROVIDER_SCHEMA_PATH
+      - name: checkout registry repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the sender may publish this package from these URLs
+        env:
+          SOURCES: .github/push-provider-update-sources.json
+        run: |
+          if jq --exit-status --arg name "$PROVIDER_SHORT_NAME" \
+              --arg schema "$PROVIDER_SCHEMA_URL" --arg index "$PROVIDER_INDEX_URL" '
+                any(.[]; . as $s
+                  | ($s.packages == "*" or ($s.packages | index($name)) != null)
+                  and ($schema | startswith($s.schemaPrefix))
+                  and ($index | startswith($s.indexPrefix)))
+              ' "$SOURCES" > /dev/null; then
+            exit 0
+          fi
+          printf 'No entry in %s lets %q be published from schema-url %q and index-url %q\n' \
+            "$SOURCES" "$PROVIDER_SHORT_NAME" "$PROVIDER_SCHEMA_URL" "$PROVIDER_INDEX_URL"
+          exit 1
       - name: Fetch upstream schema
         run: |
           curl -- "$PROVIDER_SCHEMA_URL" > "$RUNNER_TEMP/schema.json"
@@ -149,8 +167,6 @@ jobs:
           fi
           echo "PROVIDER_VERSION=$version" >> "$GITHUB_ENV"
       - run: echo "Building $PROVIDER_SHORT_NAME docs @ $PROVIDER_VERSION"
-      - name: checkout registry repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:

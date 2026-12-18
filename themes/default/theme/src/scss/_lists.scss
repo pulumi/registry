@@ -122,6 +122,11 @@ dl {
                     @apply inline-flex items-center;
                     color: var(--docs-fg-muted);
                 }
+
+                .property-indicator-input-only {
+                    @apply inline-flex items-center cursor-pointer font-bold;
+                    color: var(--docs-fg-muted);
+                }
             }
 
             .property-type {

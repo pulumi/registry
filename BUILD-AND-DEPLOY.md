@@ -744,8 +744,8 @@ Checks out the default branch, so the `Makefile` and cleanup script come from `m
 
 1. Fetches all commits associated with the closed PR from GitHub API.
 2. For each commit, looks up the associated S3 bucket in SSM Parameter Store.
-3. If a bucket is found and accessible, deletes it (`aws s3 rb ... --force`).
-4. Posts a PR comment noting that previews have been removed.
+3. If a bucket is found and accessible, empties it with `s5cmd rm` (batched, parallel deletes; the script downloads the pinned s5cmd v2.3.0 itself, since the closed PR's copy of the workflow file may predate any install step) and removes it with `aws s3 rb`. A bucket that fails to delete, or that it can't install s5cmd for, doesn't stop the rest: the job keeps that bucket's SSM entry and fails at the end, so re-running the job retries it. Otherwise the daily `bucket-cleanup-testing.yml` sweep removes it. If a bucket is deleted but its SSM entry can't be removed, the job also fails at the end; a re-run finds the bucket gone and removes the entry.
+4. If every bucket and its SSM entry were removed, posts a PR comment noting that previews have been removed.
 
 Requires: AWS credentials only (the testing account `ContinuousDelivery` role, via OIDC). The job reads no ESC secrets and no Pulumi token. Its `GITHUB_TOKEN` is limited to `contents: read` and `pull-requests: write`, plus `id-token: write` for the AWS role.
 
@@ -920,9 +920,10 @@ PR merged or closed
 scripts/ci/pull-request-closed.sh
   1. List all commits for the PR (GitHub API)
   2. For each commit: aws ssm get-parameter /registry/commits/<sha>/bucket
-  3. If bucket exists: aws s3 rb s3://<bucket> --force
-  4. aws ssm delete-parameter /registry/commits/<sha>/bucket
-  5. Post PR comment: "Site previews have been removed."
+  3. If bucket exists: s5cmd rm s3://<bucket>/*, then aws s3 rb s3://<bucket>
+  4. If it was deleted, or was already gone: aws ssm delete-parameter /registry/commits/<sha>/bucket
+  5. If all of that worked: post PR comment "Site previews have been removed."
+     Otherwise: fail the job; re-running it retries whatever SSM entries remain
 
 Daily bucket-cleanup-testing.yml (3:30 PM UTC)
   - Catches any buckets not cleaned up by pull-request-closed.sh
@@ -1208,6 +1209,8 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 | Hugo | 0.169 | 0.169.0 | 0.169.0 | 0.169.0 |
 | golangci-lint | 2.10.1 | v2.10.1 (check-go.yml) | — | — |
 | s5cmd | — | v2.3.0 | v2.3.0 | v2.3.0 |
+
+`community-package-preview-command.yml` and `scripts/ci/pull-request-closed.sh` pin s5cmd v2.3.0 too, the script in its own code rather than a workflow step. Bump all five together.
 
 Note: `mise.toml` and every CI workflow use Node 26.15.0.
 

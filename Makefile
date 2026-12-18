@@ -37,7 +37,7 @@ lint-resourcedocsgen:
 	cd tools/resourcedocsgen/ && golangci-lint run --config ../../.golangci.yml
 
 .PHONY: test
-test: test-infra test-preview-comment test-publish-agent-branch test-unpack-preview-site test-list-buckets test-theme
+test: test-infra test-preview-comment test-publish-agent-branch test-unpack-preview-site test-list-buckets test-pull-request-closed test-theme
 	cd ./tools/resourcedocsgen && go test ./...
 
 .PHONY: test-infra
@@ -65,6 +65,11 @@ test-unpack-preview-site:
 .PHONY: test-list-buckets
 test-list-buckets:
 	./scripts/ci/test-list-buckets.sh
+
+# Covers how scripts/ci/pull-request-closed.sh cleans up a closed PR's previews. Offline: aws, s5cmd and curl are stubbed.
+.PHONY: test-pull-request-closed
+test-pull-request-closed:
+	./scripts/ci/test-pull-request-closed.sh
 
 # Covers the checks the check-links workflow applies before pushing the agent's branch.
 .PHONY: test-publish-agent-branch

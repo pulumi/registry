@@ -1210,7 +1210,7 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 | golangci-lint | 2.10.1 | v2.10.1 (check-go.yml) | — | — |
 | s5cmd | — | v2.3.0 | v2.3.0 | v2.3.0 |
 
-`scripts/ci/pull-request-closed.sh` pins s5cmd v2.3.0 too, in the script rather than a workflow step. Bump all four together.
+`community-package-preview-command.yml` and `scripts/ci/pull-request-closed.sh` pin s5cmd v2.3.0 too, the script in its own code rather than a workflow step. Bump all five together.
 
 Note: `mise.toml` and every CI workflow use Node 26.15.0.
 

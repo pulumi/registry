@@ -93,7 +93,7 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
                         continue
                     fi
                     if delete_bucket "$pr_bucket_name"; then
-                        remove_param_for_commit "$commit" "$(aws_region)"
+                        remove_param_for_commit "$commit" "$(aws_region)" || echo "Could not remove the SSM entry for ${commit}."
                     else
                         echo "Failed to delete ${pr_bucket_name}."
                         failed_buckets+=("$pr_bucket_name")

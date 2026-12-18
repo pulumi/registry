@@ -117,6 +117,18 @@
       "why": "a push to master deploys the live site and publishes packages to the registry service through these files (push.yml runs make ci-build-site, upload.sh and release.sh, and the build runs the root and theme package.json scripts; publish.yml runs publish_to_registry.py), the production bucket sweep can delete live buckets, and the auto-approve check lets bot version PRs merge without a person, so a person reviews any edit to them"
     },
     {
+      "name": "Credential boundary changed",
+      "paths": [
+        "scripts/ci/unpack-preview-site.sh",
+        "scripts/ci/disable-install-scripts.sh",
+        "scripts/ci/pull-request.sh",
+        "scripts/ci/publish-agent-branch.sh",
+        "scripts/ci/neutralize-mentions.sh"
+      ],
+      "lines": ["\\S"],
+      "why": "these scripts stand between untrusted input (a pull request's build output or packages, or the link-fix agent's branch and PR text) and a job that holds cloud credentials or a token that can write to the repository, so a person reviews any edit to them"
+    },
+    {
       "name": "Package publisher or repository changed",
       "paths": ["themes/default/data/registry/packages/*.yaml"],
       "lines": ["^\\s*(publisher|repo_url)\\s*:"],

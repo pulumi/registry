@@ -396,6 +396,7 @@ func TestStyleAllowed(t *testing.T) {
 		"", "text-align:left", "color:inherit;text-decoration:inherit", "width: 9rem;", "COLOR: #fff",
 		"display:block;margin-bottom:40px", "max-height:44px;max-width:100%", "border: 1px solid #ccc",
 		"white-space:pre-wrap", "display:inline-block", "width:1200px", "color:#123456",
+		"width:33.33333%", "font-size:1.125em", "margin:0 auto", "padding:.5em 1em", "font-size:1.5em;width:0",
 	} {
 		assert.True(t, styleAllowed(v), "%q", v)
 	}
@@ -405,6 +406,8 @@ func TestStyleAllowed(t *testing.T) {
 		`color:r\65 d`, "width:1px/**/", "z-index:9999", "opacity:0", "color", "behavior:x",
 		"-moz-binding:x", "width:expression(x)", "content:'x'",
 		"margin-top:-2000px", "margin:0 -4px", "margin-left: -1rem", "width:50000px", "padding:0,-1px",
+		"margin:0-2000px", "width:1e6px", "width:9999vw", "width:2000em", "margin:0 - 4px", "width:+5px",
+		"font-size:1.em", "width:100vh", "margin:auto-4px",
 	} {
 		assert.False(t, styleAllowed(v), "%q", v)
 	}
@@ -511,13 +514,14 @@ func TestSummarize(t *testing.T) {
 	assert.Equal(t, []string{"2 x element <region>", "1 x attribute <a onclick>"}, lines)
 }
 
-// The API docs templates come from a dependency, so a version bump can change
-// the markup they write. The golden files of the docs tests hold that markup.
+// The golden files of the docs tests hold the markup the API docs templates
+// write, so a template change that the allowlist doesn't cover fails here.
 func TestCleanAllowsTheMarkupInTheDocsGoldenFiles(t *testing.T) {
 	t.Parallel()
 	root := filepath.Join("..", "..", "cmd", "docs", "testdata")
-	// Start tags the templates write, as opposed to text in a description.
-	templateTag := regexp.MustCompile(`<(?:dl|dt|dd|div|span|a|pulumi-[a-z]+|code|pre|table|td|th|tr)\b[^<>]*>`)
+	// A start tag with an attribute, or a custom element. Placeholders in
+	// description text, such as <name>, have neither.
+	templateTag := regexp.MustCompile(`<(?:[a-z][a-z0-9]*-[a-z0-9-]+\b[^<>]*|[a-z][a-z0-9]*\s+[a-z-]+=[^<>]*)>`)
 	pages := 0
 	require.NoError(t, filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".md.golden") {

@@ -461,12 +461,20 @@ var styleProps = toSet(
 	"text-decoration", "vertical-align", "white-space", "width",
 )
 
-var (
-	styleValue = regexp.MustCompile(`^[A-Za-z0-9 #%.,\-]*$`)
-	// A negative length moves an element over its neighbors, and a very long
-	// one pushes them off the page.
-	styleLength = regexp.MustCompile(`(?:^|[ ,])-|(?:^|[ ,.])[0-9]{5}`)
-)
+// A style value is a list of keywords, hex colors and unsigned lengths. A
+// negative length moves an element over its neighbors, so there is no sign.
+var styleToken = regexp.MustCompile(`^(?:[A-Za-z]+(?:-[A-Za-z]+)*|#[0-9A-Fa-f]{3,8}` +
+	`|(?:[0-9]{1,4}(?:\.[0-9]{1,6})?|\.[0-9]{1,6})(?:px)?` +
+	`|(?:[0-9]{1,3}(?:\.[0-9]{1,6})?|\.[0-9]{1,6})(?:em|rem|ex|ch|pt|%))$`)
+
+func styleValueAllowed(val string) bool {
+	for _, token := range strings.FieldsFunc(val, func(r rune) bool { return r == ' ' || r == ',' }) {
+		if !styleToken.MatchString(token) {
+			return false
+		}
+	}
+	return true
+}
 
 // styleAllowed reports whether every declaration in a style attribute sets a
 // layout or text property to a plain value: no functions, URLs or escapes,
@@ -481,9 +489,7 @@ func styleAllowed(v string) bool {
 		if !ok {
 			return false
 		}
-		val = strings.TrimSpace(val)
-		if !styleProps[strings.ToLower(strings.TrimSpace(prop))] ||
-			!styleValue.MatchString(val) || styleLength.MatchString(val) {
+		if !styleProps[strings.ToLower(strings.TrimSpace(prop))] || !styleValueAllowed(val) {
 			return false
 		}
 	}

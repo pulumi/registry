@@ -70,6 +70,8 @@
         ".github/workflows/push.yml",
         ".github/workflows/publish*.yml",
         ".github/workflows/generate-package-metadata.yml",
+        ".github/workflows/bucket-cleanup.yml",
+        ".github/workflows/auto-approve-for-auto-merge.yml",
         ".github/actions/*",
         "infrastructure/*",
         "Makefile",
@@ -107,8 +109,8 @@
         "scripts/ci/bucket-cleanup.sh",
         "scripts/ci/remove-buckets.sh",
         "scripts/ci/list-buckets.sh",
-        "scripts/ci/community-package/cli.py",
-        "scripts/ci/community-package/bot_update.py"
+        "scripts/ci/community-package/*",
+        "themes/default/theme/stencil/scripts/patch-stencil-redux.js"
       ],
       "lines": ["\\S"],
       "why": "a push to master deploys the live site and publishes packages to the registry service through these files (push.yml runs make ci-build-site, upload.sh and release.sh, and the build runs the root and theme package.json scripts; publish.yml runs publish_to_registry.py), the production bucket sweep can delete live buckets, and the auto-approve check lets bot version PRs merge without a person, so a person reviews any edit to them"

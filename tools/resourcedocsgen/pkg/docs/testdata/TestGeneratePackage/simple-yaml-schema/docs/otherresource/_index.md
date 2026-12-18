@@ -361,7 +361,7 @@ The OtherResource resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bar_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bar_csharp" style="color: inherit; text-decoration: inherit;">Bar</a>
@@ -383,7 +383,7 @@ The OtherResource resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bar_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bar_go" style="color: inherit; text-decoration: inherit;">Bar</a>
@@ -405,7 +405,7 @@ The OtherResource resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bar_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bar_hcl" style="color: inherit; text-decoration: inherit;">bar</a>
@@ -427,7 +427,7 @@ The OtherResource resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bar_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bar_java" style="color: inherit; text-decoration: inherit;">bar</a>
@@ -449,7 +449,7 @@ The OtherResource resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bar_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bar_nodejs" style="color: inherit; text-decoration: inherit;">bar</a>
@@ -471,7 +471,7 @@ The OtherResource resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bar_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bar_python" style="color: inherit; text-decoration: inherit;">bar</a>
@@ -493,7 +493,7 @@ The OtherResource resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bar_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bar_yaml" style="color: inherit; text-decoration: inherit;">bar</a>
@@ -516,7 +516,7 @@ The OtherResource resource accepts the following [input](/docs/intro/concepts/in
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the OtherResource resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the OtherResource resource produces the following output properties:
 
 
 

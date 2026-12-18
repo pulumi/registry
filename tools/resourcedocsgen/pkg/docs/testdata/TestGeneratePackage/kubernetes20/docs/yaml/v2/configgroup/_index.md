@@ -372,7 +372,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="files_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#files_csharp" style="color: inherit; text-decoration: inherit;">Files</a>
@@ -380,7 +380,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">string | List&lt;string&gt;</span>
     </dt>
-    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional"
+    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="objs_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#objs_csharp" style="color: inherit; text-decoration: inherit;">Objs</a>
@@ -388,7 +388,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">object | List&lt;object&gt;</span>
     </dt>
-    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional"
+    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="resourceprefix_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resourceprefix_csharp" style="color: inherit; text-decoration: inherit;">Resource<wbr>Prefix</a>
@@ -396,7 +396,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional"
+    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="yaml_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#yaml_csharp" style="color: inherit; text-decoration: inherit;">Yaml</a>
@@ -410,7 +410,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="files_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#files_go" style="color: inherit; text-decoration: inherit;">Files</a>
@@ -418,7 +418,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">string | []string</span>
     </dt>
-    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional"
+    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="objs_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#objs_go" style="color: inherit; text-decoration: inherit;">Objs</a>
@@ -426,7 +426,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">interface{} | []interface{}</span>
     </dt>
-    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional"
+    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="resourceprefix_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resourceprefix_go" style="color: inherit; text-decoration: inherit;">Resource<wbr>Prefix</a>
@@ -434,7 +434,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional"
+    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="yaml_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#yaml_go" style="color: inherit; text-decoration: inherit;">Yaml</a>
@@ -448,7 +448,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="files_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#files_hcl" style="color: inherit; text-decoration: inherit;">files</a>
@@ -456,7 +456,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">string | list(string)</span>
     </dt>
-    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional"
+    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="objs_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#objs_hcl" style="color: inherit; text-decoration: inherit;">objs</a>
@@ -464,7 +464,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">any | list(any)</span>
     </dt>
-    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional"
+    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="resource_prefix_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resource_prefix_hcl" style="color: inherit; text-decoration: inherit;">resource_<wbr>prefix</a>
@@ -472,7 +472,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional"
+    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="yaml_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#yaml_hcl" style="color: inherit; text-decoration: inherit;">yaml</a>
@@ -486,7 +486,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="files_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#files_java" style="color: inherit; text-decoration: inherit;">files</a>
@@ -494,7 +494,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">String | List&lt;String&gt;</span>
     </dt>
-    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional"
+    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="objs_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#objs_java" style="color: inherit; text-decoration: inherit;">objs</a>
@@ -502,7 +502,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">Object | List&lt;Object&gt;</span>
     </dt>
-    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional"
+    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="resourceprefix_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resourceprefix_java" style="color: inherit; text-decoration: inherit;">resource<wbr>Prefix</a>
@@ -510,7 +510,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional"
+    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="yaml_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#yaml_java" style="color: inherit; text-decoration: inherit;">yaml</a>
@@ -524,7 +524,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="files_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#files_nodejs" style="color: inherit; text-decoration: inherit;">files</a>
@@ -532,7 +532,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">string | string[]</span>
     </dt>
-    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional"
+    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="objs_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#objs_nodejs" style="color: inherit; text-decoration: inherit;">objs</a>
@@ -540,7 +540,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">any | any[]</span>
     </dt>
-    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional"
+    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="resourceprefix_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resourceprefix_nodejs" style="color: inherit; text-decoration: inherit;">resource<wbr>Prefix</a>
@@ -548,7 +548,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional"
+    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="yaml_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#yaml_nodejs" style="color: inherit; text-decoration: inherit;">yaml</a>
@@ -562,7 +562,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="files_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#files_python" style="color: inherit; text-decoration: inherit;">files</a>
@@ -570,7 +570,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">str | Sequence[str]</span>
     </dt>
-    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional"
+    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="objs_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#objs_python" style="color: inherit; text-decoration: inherit;">objs</a>
@@ -578,7 +578,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">Any | Sequence[Any]</span>
     </dt>
-    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional"
+    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="resource_prefix_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resource_prefix_python" style="color: inherit; text-decoration: inherit;">resource_<wbr>prefix</a>
@@ -586,7 +586,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">str</span>
     </dt>
-    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional"
+    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="yaml_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#yaml_python" style="color: inherit; text-decoration: inherit;">yaml</a>
@@ -600,7 +600,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="files_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#files_yaml" style="color: inherit; text-decoration: inherit;">files</a>
@@ -608,7 +608,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">String | List&lt;String&gt;</span>
     </dt>
-    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional"
+    <dd>Set of paths or a URLs that uniquely identify files.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="objs_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#objs_yaml" style="color: inherit; text-decoration: inherit;">objs</a>
@@ -616,7 +616,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">Any | List&lt;Any&gt;</span>
     </dt>
-    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional"
+    <dd>Objects representing Kubernetes resources.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="resourceprefix_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resourceprefix_yaml" style="color: inherit; text-decoration: inherit;">resource<wbr>Prefix</a>
@@ -624,7 +624,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional"
+    <dd>An optional prefix for the auto-generated resource names. Example: A resource created with resourcePrefix=&quot;foo&quot; would produce a resource named &quot;foo-resourceName&quot;.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="yaml_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#yaml_yaml" style="color: inherit; text-decoration: inherit;">yaml</a>
@@ -639,7 +639,7 @@ The ConfigGroup resource accepts the following [input](/docs/intro/concepts/inpu
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the ConfigGroup resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the ConfigGroup resource produces the following output properties:
 
 
 

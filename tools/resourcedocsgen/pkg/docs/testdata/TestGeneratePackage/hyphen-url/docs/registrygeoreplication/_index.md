@@ -344,7 +344,7 @@ The RegistryGeoReplication resource accepts the following [input](/docs/intro/co
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="resourcegroup_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resourcegroup_csharp" style="color: inherit; text-decoration: inherit;">Resource<wbr>Group</a>
@@ -359,7 +359,7 @@ This type is defined in the <a href="/registry/packages/azure-native">Azure Nati
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="resourcegroup_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resourcegroup_go" style="color: inherit; text-decoration: inherit;">Resource<wbr>Group</a>
@@ -374,7 +374,7 @@ This type is defined in the <a href="/registry/packages/azure-native">Azure Nati
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="resource_group_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resource_group_hcl" style="color: inherit; text-decoration: inherit;">resource_<wbr>group</a>
@@ -389,7 +389,7 @@ This type is defined in the <a href="/registry/packages/azure-native">Azure Nati
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="resourcegroup_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resourcegroup_java" style="color: inherit; text-decoration: inherit;">resource<wbr>Group</a>
@@ -404,7 +404,7 @@ This type is defined in the <a href="/registry/packages/azure-native">Azure Nati
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="resourcegroup_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resourcegroup_nodejs" style="color: inherit; text-decoration: inherit;">resource<wbr>Group</a>
@@ -419,7 +419,7 @@ This type is defined in the <a href="/registry/packages/azure-native">Azure Nati
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="resource_group_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resource_group_python" style="color: inherit; text-decoration: inherit;">resource_<wbr>group</a>
@@ -434,7 +434,7 @@ This type is defined in the <a href="/registry/packages/azure-native">Azure Nati
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="resourcegroup_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#resourcegroup_yaml" style="color: inherit; text-decoration: inherit;">resource<wbr>Group</a>
@@ -450,7 +450,7 @@ This type is defined in the <a href="/registry/packages/azure-native">Azure Nati
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the RegistryGeoReplication resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the RegistryGeoReplication resource produces the following output properties:
 
 
 

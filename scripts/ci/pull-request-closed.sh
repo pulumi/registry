@@ -73,6 +73,7 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
         # For each PR commit, if a bucket exists for it, delete it. A bucket that fails to
         # delete doesn't stop the others; the job fails at the end instead.
         failed_buckets=()
+        failed_params=()
         for commit in $pr_commit_shas; do
             pr_bucket_name="$(get_bucket_for_commit $commit)"
 
@@ -86,18 +87,26 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
 
                 # aws s3api head-bucket is a quick way to determine whether the bucket exists
                 # and we have access to it.
-                if aws s3api head-bucket --bucket "$pr_bucket_name" >/dev/null 2>&1; then
+                head_status=0
+                head_output="$(aws s3api head-bucket --bucket "$pr_bucket_name" 2>&1)" || head_status=$?
+                if [[ $head_status -eq 0 ]]; then
                     if ! ensure_s5cmd; then
                         echo "Could not install s5cmd; skipping ${pr_bucket_name}."
                         failed_buckets+=("$pr_bucket_name")
                         continue
                     fi
-                    if delete_bucket "$pr_bucket_name"; then
-                        remove_param_for_commit "$commit" "$(aws_region)" || echo "Could not remove the SSM entry for ${commit}."
-                    else
+                    if ! delete_bucket "$pr_bucket_name"; then
                         echo "Failed to delete ${pr_bucket_name}."
                         failed_buckets+=("$pr_bucket_name")
+                    elif ! remove_param_for_commit "$commit" "$(aws_region)"; then
+                        echo "Deleted ${pr_bucket_name}, but could not remove the SSM entry for ${commit}."
+                        failed_params+=("$commit")
                     fi
+                elif [[ "$head_output" == *"(404)"* ]]; then
+                    # The bucket is gone but its SSM entry is left, e.g. from an earlier run
+                    # that couldn't remove it. Remove it now.
+                    echo "${pr_bucket_name} no longer exists. Removing its SSM entry."
+                    remove_param_for_commit "$commit" "$(aws_region)" || failed_params+=("$commit")
                 else
                     echo "Unable to delete ${pr_bucket_name}. Skipping."
                 fi
@@ -108,6 +117,11 @@ if [[ "$GITHUB_EVENT_NAME" == "pull_request" && ! -z "$GITHUB_EVENT_PATH" ]]; th
 
         if [[ ${#failed_buckets[@]} -gt 0 ]]; then
             echo "Could not delete: ${failed_buckets[*]}. Re-run this job to retry them, or the daily bucket-cleanup-testing workflow will remove them."
+        fi
+        if [[ ${#failed_params[@]} -gt 0 ]]; then
+            echo "Could not remove the SSM entries for: ${failed_params[*]}. Re-run this job to retry them."
+        fi
+        if [[ ${#failed_buckets[@]} -gt 0 || ${#failed_params[@]} -gt 0 ]]; then
             exit 1
         fi
 

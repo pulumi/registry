@@ -26,10 +26,16 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          pr="$(gh api --paginate "repos/$REPO/pulls?state=open&base=$DEFAULT_BRANCH&per_page=100" \
-            --jq ".[] | select(.head.sha == \"$HEAD_SHA\" and .base.ref == \"$DEFAULT_BRANCH\") | .number" | head -1)"
-          if [ -z "$pr" ]; then
-            echo "No open pull request into $DEFAULT_BRANCH has $HEAD_SHA as its head."
+          prs="$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.sha == \"$HEAD_SHA\") | \"\\(.number) \\(.base.ref)\"")"
+          if [ "$(printf '%s\n' "$prs" | grep -c .)" != 1 ]; then
+            echo "Expected exactly one open pull request with $HEAD_SHA as its head. Not writing Sentinel:"
+            echo "$prs"
+            exit 1
+          fi
+          pr="${prs%% *}"
+          if [ "${prs#* }" != "$DEFAULT_BRANCH" ]; then
+            echo "PR #$pr is not into $DEFAULT_BRANCH. Not writing Sentinel."
             exit 1
           fi
           base_ref="$DEFAULT_BRANCH"

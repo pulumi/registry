@@ -15,6 +15,9 @@
 package pagehtml
 
 import (
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -316,6 +319,42 @@ func TestCleanKeepsOnlyTheSitesOwnContentClasses(t *testing.T) {
 	}
 }
 
+func TestCleanKeepsContentInsideItsContainer(t *testing.T) {
+	t.Parallel()
+	structure := []Finding{{Kind: "structure", Element: "content"}}
+	for in, want := range map[string]string{
+		// An end tag with nothing to close would close the element around the content.
+		`a</div>b`:                   `ab`,
+		`a</div></div></section>b`:   `ab`,
+		`<div>a</div></div>b`:        `<div>a</div>b`,
+		`<ul><li><div>a<li>b</div>c`: `<ul><li><div>a</div></li><li>bc</li></ul>`,
+		`<dl><dd><div>a<dd>b</div>c`: `<dl><dd><div>a</div></dd><dd>bc</dd></dl>`,
+		// An element left open would take in what follows the content.
+		`<div>a`:                             `<div>a</div>`,
+		`<table><tr><td>a`:                   `<table><tbody><tr><td>a</td></tr></tbody></table>`,
+		`<b>a`:                               `<b>a</b>`,
+		`<a href=/x>a`:                       `<a href="/x">a</a>`,
+		`<span style=color:red><p>a</span>b`: `<span style="color:red"><p>ab</p></span>`,
+		`<details><summary>a`:                `<details><summary>a</summary></details>`,
+	} {
+		out, findings := clean(t, in)
+		assert.Equal(t, want, out, in)
+		assert.Equal(t, structure, findings, in)
+		assert.True(t, selfContained([]byte(out)), in)
+	}
+
+	// What Hugo's minifier leaves out is not an open element.
+	for _, in := range []string{
+		`<p>a<p>b`, `<ul><li>a<li>b</ul>`, `<table><thead><tr><th>a<tbody><tr><td>b</table>`,
+		`<dl><dt>a<dd>b</dl>`, `a<br>b<hr><img src=/x.png>`, `<p>a</p></p>`,
+	} {
+		out, findings := clean(t, in)
+		assert.Equal(t, in, out)
+		assert.Empty(t, findings, in)
+	}
+	assert.Equal(t, "unbalanced tags", structure[0].String())
+}
+
 func TestLinkAllowed(t *testing.T) {
 	t.Parallel()
 	allowed := []string{
@@ -356,6 +395,7 @@ func TestStyleAllowed(t *testing.T) {
 	for _, v := range []string{
 		"", "text-align:left", "color:inherit;text-decoration:inherit", "width: 9rem;", "COLOR: #fff",
 		"display:block;margin-bottom:40px", "max-height:44px;max-width:100%", "border: 1px solid #ccc",
+		"white-space:pre-wrap", "display:inline-block", "width:1200px", "color:#123456",
 	} {
 		assert.True(t, styleAllowed(v), "%q", v)
 	}
@@ -364,6 +404,7 @@ func TestStyleAllowed(t *testing.T) {
 		"background-image:url(x)", "width:calc(100% - 1px)", "color:var(--x)", "color:red !important",
 		`color:r\65 d`, "width:1px/**/", "z-index:9999", "opacity:0", "color", "behavior:x",
 		"-moz-binding:x", "width:expression(x)", "content:'x'",
+		"margin-top:-2000px", "margin:0 -4px", "margin-left: -1rem", "width:50000px", "padding:0,-1px",
 	} {
 		assert.False(t, styleAllowed(v), "%q", v)
 	}
@@ -384,6 +425,7 @@ func TestCleanOutputParsesToAllowlistedMarkupOnly(t *testing.T) {
 	for _, in := range append(hostile, generated) {
 		out, _ := clean(t, in)
 		assertOnlyAllowlisted(t, out)
+		assert.True(t, selfContained([]byte(out)), "%q", out)
 	}
 }
 
@@ -404,6 +446,8 @@ var hostile = []string{
 	"<img\x00src=x onerror=y>", "<scr\x00ipt>x</scr\x00ipt>", `<<script>x</script>`, `<script<p>x</script>`,
 	`<a href="&#x6A;&#x61;vascript:x">y</a>`, `<use href="data:image/svg+xml,x#y">`, `<svg><use href="/a.svg#b" onload=x>`,
 	`<div class="fixed inset-0 z-50">x</div>`, `<p class="note&#9;absolute">x</p>`,
+	`</div></div><b>x`, `<ul><li><div>a<li></div></div>x`, `<table><tr><td><a href=/x>`,
+	`<p style="margin-top:-2000px">x</p>`, `<svg><b></svg></div>x`,
 }
 
 func assertOnlyAllowlisted(t *testing.T, fragment string) {
@@ -449,6 +493,7 @@ func FuzzClean(f *testing.F) {
 		out, _, err := Clean([]byte(in))
 		require.NoError(t, err)
 		assertOnlyAllowlisted(t, string(out))
+		assert.True(t, selfContained(out), "%q", out)
 		again, findings, err := Clean(out)
 		require.NoError(t, err)
 		assert.Equal(t, string(out), string(again))
@@ -464,4 +509,33 @@ func TestSummarize(t *testing.T) {
 		{Kind: "element", Element: "region"},
 	})
 	assert.Equal(t, []string{"2 x element <region>", "1 x attribute <a onclick>"}, lines)
+}
+
+// The API docs templates come from a dependency, so a version bump can change
+// the markup they write. The golden files of the docs tests hold that markup.
+func TestCleanAllowsTheMarkupInTheDocsGoldenFiles(t *testing.T) {
+	t.Parallel()
+	root := filepath.Join("..", "..", "cmd", "docs", "testdata")
+	// Start tags the templates write, as opposed to text in a description.
+	templateTag := regexp.MustCompile(`<(?:dl|dt|dd|div|span|a|pulumi-[a-z]+|code|pre|table|td|th|tr)\b[^<>]*>`)
+	pages := 0
+	require.NoError(t, filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".md.golden") {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		pages++
+		for _, tag := range templateTag.FindAll(data, -1) {
+			out, findings, err := cleanTokens(tag)
+			require.NoError(t, err)
+			if len(findings) > 0 {
+				t.Errorf("%s: the allowlist changes %s to %s", path, tag, out)
+			}
+		}
+		return nil
+	}))
+	assert.Positive(t, pages)
 }

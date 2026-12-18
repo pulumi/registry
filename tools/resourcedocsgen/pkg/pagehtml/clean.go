@@ -28,12 +28,13 @@ import (
 	"strings"
 
 	nethtml "golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 // A Finding is one thing Clean changed. It carries names only, never values
 // from the page, so it is safe to print in a job log.
 type Finding struct {
-	// Kind is "element", "attribute", "class", "link" or "style".
+	// Kind is "element", "attribute", "class", "link", "style" or "structure".
 	Kind string
 	// Element is the lower-case tag name, or "(other)" when the name has
 	// characters outside a-z, 0-9, "-", "_" and ":".
@@ -43,6 +44,9 @@ type Finding struct {
 }
 
 func (f Finding) String() string {
+	if f.Kind == "structure" {
+		return "unbalanced tags"
+	}
 	if f.Attr == "" {
 		return fmt.Sprintf("%s <%s>", f.Kind, f.Element)
 	}
@@ -52,15 +56,94 @@ func (f Finding) String() string {
 // Clean returns content with everything outside the allowlist made inert:
 //
 //   - An element that isn't allowed is written as visible text.
+//
 //   - An element whose body a browser doesn't parse as HTML (script, style,
 //     textarea and the like) is removed with its body.
+//
 //   - An attribute that isn't allowed, or whose link or style value isn't, is
 //     removed from its element.
+//
 //   - Comments and doctypes are removed.
+//
+//   - Content whose tags would close an element around it, or leave one of its
+//     own open, is rewritten with every element closed where a browser would
+//     close it.
 //
 // content is a fragment of rendered HTML, such as what Hugo writes for a page's
 // .Content. When nothing needs changing, the result equals content byte for byte.
 func Clean(content []byte) ([]byte, []Finding, error) {
+	out, findings, err := cleanTokens(content)
+	if err != nil {
+		return nil, nil, err
+	}
+	if selfContained(out) {
+		return out, findings, nil
+	}
+	findings = append(findings, Finding{Kind: "structure", Element: "content"})
+	if rebuilt, ok := rebuild(out); ok {
+		again, more, err := cleanTokens(rebuilt)
+		if err == nil && len(more) == 0 && selfContained(again) {
+			return again, findings, nil
+		}
+	}
+	return []byte(html.EscapeString(string(content))), findings, nil
+}
+
+const (
+	harnessOpen  = `<div><div>`
+	harnessClose = `<div></div></div></div><div>x</div>`
+)
+
+// selfContained reports whether content, placed inside an element and
+// followed by a sibling, leaves both and what comes after them as a browser
+// would build them from the harness alone. It fails when the content closes
+// an element around it, or leaves one of its own open.
+func selfContained(content []byte) bool {
+	page := make([]byte, 0, len(harnessOpen)+len(content)+len(harnessClose))
+	page = append(append(append(page, harnessOpen...), content...), harnessClose...)
+	roots, err := nethtml.ParseFragment(bytes.NewReader(page), fragmentContext())
+	if err != nil || len(roots) != 2 {
+		return false
+	}
+	outer, after := roots[0], roots[1]
+	inner := outer.FirstChild
+	if !bareDiv(outer) || !bareDiv(after) || inner == nil || inner != outer.LastChild || !bareDiv(inner) {
+		return false
+	}
+	sibling := inner.LastChild
+	text := after.FirstChild
+	return sibling != nil && bareDiv(sibling) && sibling.FirstChild == nil &&
+		text != nil && text == after.LastChild && text.Type == nethtml.TextNode && text.Data == "x"
+}
+
+func fragmentContext() *nethtml.Node {
+	return &nethtml.Node{Type: nethtml.ElementNode, Data: "div", DataAtom: atom.Div}
+}
+
+func bareDiv(n *nethtml.Node) bool {
+	return n.Type == nethtml.ElementNode && n.DataAtom == atom.Div && len(n.Attr) == 0
+}
+
+// rebuild writes content again from the tree a browser would build from it
+// inside an element, so that each of its elements is closed and it closes
+// none around it.
+func rebuild(content []byte) ([]byte, bool) {
+	roots, err := nethtml.ParseFragment(bytes.NewReader(content), fragmentContext())
+	if err != nil {
+		return nil, false
+	}
+	var out bytes.Buffer
+	for _, n := range roots {
+		if err := nethtml.Render(&out, n); err != nil {
+			return nil, false
+		}
+	}
+	return out.Bytes(), true
+}
+
+// cleanTokens does everything Clean does except rewrite content whose tags
+// don't balance.
+func cleanTokens(content []byte) ([]byte, []Finding, error) {
 	var (
 		out      bytes.Buffer
 		findings []Finding
@@ -378,7 +461,12 @@ var styleProps = toSet(
 	"text-decoration", "vertical-align", "white-space", "width",
 )
 
-var styleValue = regexp.MustCompile(`^[A-Za-z0-9 #%.,\-]*$`)
+var (
+	styleValue = regexp.MustCompile(`^[A-Za-z0-9 #%.,\-]*$`)
+	// A negative length moves an element over its neighbors, and a very long
+	// one pushes them off the page.
+	styleLength = regexp.MustCompile(`(?:^|[ ,])-|(?:^|[ ,.])[0-9]{5}`)
+)
 
 // styleAllowed reports whether every declaration in a style attribute sets a
 // layout or text property to a plain value: no functions, URLs or escapes,
@@ -394,7 +482,8 @@ func styleAllowed(v string) bool {
 			return false
 		}
 		val = strings.TrimSpace(val)
-		if !styleProps[strings.ToLower(strings.TrimSpace(prop))] || !styleValue.MatchString(val) {
+		if !styleProps[strings.ToLower(strings.TrimSpace(prop))] ||
+			!styleValue.MatchString(val) || styleLength.MatchString(val) {
 			return false
 		}
 	}

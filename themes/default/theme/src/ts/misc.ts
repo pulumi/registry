@@ -56,7 +56,7 @@ const propertyBadges = [
     },
     {
         className: "property-input-only",
-        markup: '<span class="property-indicator-input-only">&dagger;</span>',
+        markup: '<span class="property-indicator-input-only">input-only</span>',
         tooltip: "This property is not available as an output.",
     },
 ];

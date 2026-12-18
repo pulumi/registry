@@ -1843,11 +1843,10 @@ func (mod *modContext) genResource(r *schema.Resource) resourceDocArgs {
 	outputProps := make(map[language.Language][]property)
 	stateInputs := make(map[language.Language][]property)
 
-	var filteredOutputProps []*schema.Property
-	var inputOnlyNames map[string]bool
-	// Provider resources do not have output properties, so there won't be anything to filter.
-	if !r.IsProvider {
-		filteredOutputProps, inputOnlyNames = filterOutputProperties(r.InputProperties, r.Properties)
+	filteredOutputProps, inputOnlyNames := filterOutputProperties(r.InputProperties, r.Properties)
+	// Provider pages list no output properties other than `id`.
+	if r.IsProvider {
+		filteredOutputProps = nil
 	}
 
 	// All custom resources have an implicit `id` output property, that we must inject into the docs.

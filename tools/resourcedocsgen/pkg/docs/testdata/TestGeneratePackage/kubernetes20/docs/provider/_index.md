@@ -247,7 +247,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeclientsettings_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeclientsettings_csharp" style="color: inherit; text-decoration: inherit;">Kube<wbr>Client<wbr>Settings</a>
@@ -255,7 +255,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Pulumi.<wbr>Kubernetes.<wbr>Inputs.<wbr>Kube<wbr>Client<wbr>Settings</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeconfig_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeconfig_csharp" style="color: inherit; text-decoration: inherit;">Kube<wbr>Config</a>
@@ -263,7 +263,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional"
+    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="namespace_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#namespace_csharp" style="color: inherit; text-decoration: inherit;">Namespace</a>
@@ -284,7 +284,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeclientsettings_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeclientsettings_go" style="color: inherit; text-decoration: inherit;">Kube<wbr>Client<wbr>Settings</a>
@@ -292,7 +292,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings<wbr>Args</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeconfig_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeconfig_go" style="color: inherit; text-decoration: inherit;">Kubeconfig</a>
@@ -300,7 +300,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional"
+    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="namespace_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#namespace_go" style="color: inherit; text-decoration: inherit;">Namespace</a>
@@ -321,7 +321,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kube_client_settings_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kube_client_settings_hcl" style="color: inherit; text-decoration: inherit;">kube_<wbr>client_<wbr>settings</a>
@@ -329,7 +329,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">object</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeconfig_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeconfig_hcl" style="color: inherit; text-decoration: inherit;">kubeconfig</a>
@@ -337,7 +337,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional"
+    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="namespace_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#namespace_hcl" style="color: inherit; text-decoration: inherit;">namespace</a>
@@ -358,7 +358,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeclientsettings_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeclientsettings_java" style="color: inherit; text-decoration: inherit;">kube<wbr>Client<wbr>Settings</a>
@@ -366,7 +366,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeconfig_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeconfig_java" style="color: inherit; text-decoration: inherit;">kubeconfig</a>
@@ -374,7 +374,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional"
+    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="namespace_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#namespace_java" style="color: inherit; text-decoration: inherit;">namespace</a>
@@ -395,7 +395,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeclientsettings_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeclientsettings_nodejs" style="color: inherit; text-decoration: inherit;">kube<wbr>Client<wbr>Settings</a>
@@ -403,7 +403,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeconfig_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeconfig_nodejs" style="color: inherit; text-decoration: inherit;">kubeconfig</a>
@@ -411,7 +411,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional"
+    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="namespace_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#namespace_nodejs" style="color: inherit; text-decoration: inherit;">namespace</a>
@@ -432,7 +432,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kube_client_settings_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kube_client_settings_python" style="color: inherit; text-decoration: inherit;">kube_<wbr>client_<wbr>settings</a>
@@ -440,7 +440,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings<wbr>Args</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeconfig_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeconfig_python" style="color: inherit; text-decoration: inherit;">kubeconfig</a>
@@ -448,7 +448,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type">str</span>
     </dt>
-    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional"
+    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="namespace_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#namespace_python" style="color: inherit; text-decoration: inherit;">namespace</a>
@@ -469,7 +469,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeclientsettings_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeclientsettings_yaml" style="color: inherit; text-decoration: inherit;">kube<wbr>Client<wbr>Settings</a>
@@ -477,7 +477,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Property Map</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeconfig_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeconfig_yaml" style="color: inherit; text-decoration: inherit;">kubeconfig</a>
@@ -485,7 +485,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional"
+    <dd>The contents of a kubeconfig file or the path to a kubeconfig file. It can also be sourced from the following environment variable: <code>KUBECONFIG</code></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="namespace_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#namespace_yaml" style="color: inherit; text-decoration: inherit;">namespace</a>
@@ -507,7 +507,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the Provider resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the Provider resource produces the following output properties:
 
 
 

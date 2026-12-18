@@ -14,6 +14,7 @@ This document describes the build, test, and deployment system for the `pulumi/r
    - [4.2 Hugo Build](#42-hugo-build)
    - [4.3 resourcedocsgen Tool](#43-resourcedocsgen-tool)
    - [4.4 CI Build Script](#44-ci-build-script-scriptscibuildsh)
+     - [4.4.1 Package page HTML allowlist](#441-package-page-html-allowlist)
    - [4.5 Versioned Documentation](#45-versioned-documentation)
    - [4.7 Build Caching](#47-build-caching)
 5. [GitHub Actions Workflows](#github-actions-workflows)
@@ -404,11 +405,11 @@ This is the master build script for CI runs. It accepts one argument: `preview` 
 
 #### 4.4.1 Package page HTML allowlist
 
-Package pages are built from text the registry doesn't write: landing pages fetched from each package's repository, and the descriptions in each package's schema. `resourcedocsgen clean-site` runs on Hugo's output and limits the content of every page under `public/registry/packages/` to the HTML elements, attributes, link schemes and inline styles listed in `tools/resourcedocsgen/pkg/pagehtml/clean.go`. An element that isn't listed is written as visible text, an attribute that isn't listed is removed, and the step prints what it changed for each package. It never fails the build because of a page's content.
+Package pages are built from text the registry doesn't write: landing pages fetched from each package's repository, and the descriptions in each package's schema. `resourcedocsgen clean-site` runs on Hugo's output and limits the content of every page under `public/registry/packages/` to the HTML elements, attributes, class names, link schemes and inline styles listed in `tools/resourcedocsgen/pkg/pagehtml/clean.go`. An element that isn't listed is written as visible text, an attribute that isn't listed is removed, and the step prints what it changed for each package. It never fails the build because of a page's content.
 
-- **Where the content is.** Every registry layout renders `.Content` through `layouts/partials/registry/package/content.html`, which writes an empty marker element before and after it. The markers carry `HUGO_PARAMS_CONTENTBOUNDARY`, a random value `build.sh` makes for each build. Only what's between the markers is checked, so the site's own header, footer and scripts are left alone. A local `make serve` or `make build` sets no boundary, writes no markers and runs no check.
+- **Where the content is.** Every registry layout renders `.Content` through `layouts/partials/registry/package/content.html`, which writes an empty marker element before and after it. The markers carry `PACKAGE_CONTENT_BOUNDARY`, a random value `build.sh` makes for each build, which the partial reads with `getenv`. Don't pass it to Hugo as a site parameter: page content can read those with the `param` shortcode. A page has one content region, from its first start marker to its last end marker. Only what's between them is checked, so the site's own header, footer and scripts are left alone. A local `make serve` or `make build` sets no boundary, writes no markers and runs no check.
 - **Which packages.** By default (`--enforce community`) pages are rewritten for every package except those whose metadata YAML names Pulumi as publisher and a repository in the `pulumi` GitHub organization. Those are checked and reported, and left as they are. Set `PACKAGE_HTML_ENFORCE` to `all` or `none` to change that for one build.
-- **When you add markup.** If you change the API docs templates, a shortcode or a render hook so that it writes a new element or attribute into page content, add it to the allowlist in `clean.go` and to the `generated` sample in `clean_test.go`. If you add a layout that renders page content, render it through the partial; `TestLayoutsRenderContentThroughTheMarkerPartial` fails otherwise.
+- **When you add markup.** If you change the API docs templates, a shortcode or a render hook so that it writes a new element, attribute or class name into page content, add it to the allowlist in `clean.go` and to the `generated` sample in `clean_test.go`. If you add a layout that renders page content, render it through the partial; `TestLayoutsRenderContentThroughTheMarkerPartial` fails otherwise.
 - **Reading the output.** A line such as `"example": 3 changes on 1 pages (rewritten)` followed by `2 x element <region>` means the page had `<region>` in its text, usually a placeholder that should be in a code span upstream. The output names elements and attributes and never prints values from a page.
 
 ### 4.5 Versioned documentation
@@ -1207,7 +1208,7 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 | `SLACK_ACCESS_TOKEN` | ESC | link check, cleanup | Slack Web API token for posting messages |
 | `SLACK_WEBHOOK_URL` | ESC | notify jobs | Slack incoming webhook for failure alerts |
 | `ASSET_BUNDLE_ID` | `build.sh` (computed) | Hugo templates | Unique suffix for CSS/JS cache-busting |
-| `HUGO_PARAMS_CONTENTBOUNDARY` | `build.sh` (random per build) | Hugo templates, `clean-site` | Value of the markers around package page content (section 4.4.1) |
+| `PACKAGE_CONTENT_BOUNDARY` | `build.sh` (random per build) | Hugo templates (`getenv`), `clean-site` | Value of the markers around package page content (section 4.4.1) |
 | `PACKAGE_HTML_ENFORCE` | Optional | `build.sh` | `community` (default), `all` or `none`: which packages' pages `clean-site` rewrites |
 | `CSS_BUNDLE` / `JS_BUNDLE` | `build.sh` (computed) | Hugo templates | Paths to versioned asset bundles |
 

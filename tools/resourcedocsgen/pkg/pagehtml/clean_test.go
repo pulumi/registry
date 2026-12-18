@@ -45,6 +45,9 @@ const generated = `<h2 id=example-usage>Example Usage</h2>` +
 	`<span class=property-indicator></span><span class=property-type>string</span></dt><dd>The name.</dd></dl>` +
 	`<table><thead><tr><th style=text-align:left>Key<th>Value<tbody><tr><td style=text-align:left><code>a</code>` +
 	`<td>b</table>` +
+	`<table><tbody><tr><td><pulumi-tooltip>Old<span slot=content>This value is deprecated.</span>` +
+	`</pulumi-tooltip><td class=enum-value><pulumi-tooltip><code>old</code>` +
+	`<span slot=content>This value is deprecated.</span></pulumi-tooltip></table>` +
 	`<div class="note note-info">` +
 	`<svg class="ph-icon ph-icon--fill" fill="currentColor" aria-hidden="true" focusable="false">` +
 	`<use href="/registry/icons/sprite.1d817a7f.svg#p-info-fill"/></svg><div class=content><p>Note.</div></div>` +
@@ -290,6 +293,29 @@ func TestCleanAttributes(t *testing.T) {
 	}
 }
 
+func TestCleanKeepsOnlyTheSitesOwnContentClasses(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]string{
+		`<div class="note note-warning">a</div>`:            `<div class="note note-warning">a</div>`,
+		`<span class=kd>a</span>`:                           `<span class=kd>a</span>`,
+		`<code class=language-c++>a</code>`:                 `<code class=language-c++>a</code>`,
+		`<div class="fixed inset-0 z-50 note">a</div>`:      `<div class="note">a</div>`,
+		`<div class="absolute top-0 opacity-0">a</div>`:     `<div>a</div>`,
+		`<div class=md:fixed>a</div>`:                       `<div>a</div>`,
+		`<div class="note&#32;fixed">a</div>`:               `<div class="note">a</div>`,
+		"<div class=\"note\tsticky\nline\">a</div>":         `<div class="note line">a</div>`,
+		`<p class="highlight HIGHLIGHT notes x-note">a</p>`: `<p class="highlight">a</p>`,
+	} {
+		out, findings := clean(t, in)
+		assert.Equal(t, want, out, in)
+		if in == want {
+			assert.Empty(t, findings, in)
+		} else {
+			assert.Equal(t, []Finding{{Kind: "class", Element: findings[0].Element, Attr: "class"}}, findings, in)
+		}
+	}
+}
+
 func TestLinkAllowed(t *testing.T) {
 	t.Parallel()
 	allowed := []string{
@@ -377,6 +403,7 @@ var hostile = []string{
 	`<a href=x onclick=y`, `<div data-content-end="x"></div><script>y</script>`,
 	"<img\x00src=x onerror=y>", "<scr\x00ipt>x</scr\x00ipt>", `<<script>x</script>`, `<script<p>x</script>`,
 	`<a href="&#x6A;&#x61;vascript:x">y</a>`, `<use href="data:image/svg+xml,x#y">`, `<svg><use href="/a.svg#b" onload=x>`,
+	`<div class="fixed inset-0 z-50">x</div>`, `<p class="note&#9;absolute">x</p>`,
 }
 
 func assertOnlyAllowlisted(t *testing.T, fragment string) {
@@ -396,6 +423,10 @@ func assertOnlyAllowlisted(t *testing.T, fragment string) {
 			assert.True(t, elementAllowed(name, attrs), "element <%s> in %q", name, fragment)
 			for _, a := range attrs {
 				assert.Empty(t, attrProblem(name, a), "attribute %s on <%s> in %q", a.Key, name, fragment)
+				if a.Key == "class" {
+					_, dropped := filterClasses(a.Val)
+					assert.False(t, dropped, "class %q on <%s> in %q", a.Val, name, fragment)
+				}
 			}
 		case nethtml.CommentNode, nethtml.DoctypeNode:
 			t.Errorf("comment or doctype in %q", fragment)

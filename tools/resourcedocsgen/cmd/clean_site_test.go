@@ -211,8 +211,8 @@ func TestLayoutsRenderContentThroughTheMarkerPartial(t *testing.T) {
 	// Reads .Content only to build JSON-LD, which it writes through jsonify.
 	structuredData := filepath.Join(layouts, "partials", "registry", "structured-data.html")
 
-	// The page's own .Content, as opposed to a resource's ($res.Content).
-	rendersContent := regexp.MustCompile(`[\s(|]\.Content\b`)
+	// The page's own .Content, as opposed to a resource's ($res.Content, (…).Content).
+	rendersContent := regexp.MustCompile(`(?:^|[^\w.)])(?:\.Page)?\.Content\b`)
 	comment := regexp.MustCompile(`(?s)\{\{-?\s*/\*.*?\*/\s*-?\}\}`)
 
 	uses := 0
@@ -243,5 +243,6 @@ func TestLayoutsRenderContentThroughTheMarkerPartial(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(data), `data-content-start="{{ . }}"></div>{{ end -}}`+"\n{{ .Content }}\n")
 	assert.Contains(t, string(data),
-		"{{ .Content }}\n"+`{{- with site.Params.contentboundary }}<div hidden data-content-end="{{ . }}">`)
+		"{{ .Content }}\n"+`{{- with getenv "PACKAGE_CONTENT_BOUNDARY" }}<div hidden data-content-end="{{ . }}">`)
+	assert.NotContains(t, string(data), "site.Params", "page content can read site parameters")
 }

@@ -41,63 +41,67 @@ func CheckBoundary(boundary string) error {
 
 // PageResult describes what CleanPage found in one page.
 type PageResult struct {
-	// Regions is the number of marked content regions.
+	// Regions is 1 when the page has a marked content region, else 0.
 	Regions int
-	// Unterminated is set when a region's end marker is missing, in which case
-	// the region runs to the end of the page.
+	// Unterminated is set when the region's end marker is missing, in which
+	// case the region runs to the end of the page.
 	Unterminated bool
 	Findings     []Finding
 }
 
-// CleanPage runs Clean over each content region of a rendered page and
-// leaves the rest of the page alone. A region is whatever lies between the
-// element carrying StartAttr and the element carrying EndAttr, both with
-// boundary as the value. When nothing needs changing, the result equals page
-// byte for byte.
+// CleanPage runs Clean over the content region of a rendered page and leaves
+// the rest of the page alone. The region runs from the first element carrying
+// StartAttr to the last element carrying EndAttr, both with boundary as the
+// value, so a marker written inside the content is cleaned with the rest of
+// it. When nothing needs changing, the result equals page byte for byte.
 func CleanPage(page []byte, boundary string) ([]byte, PageResult, error) {
-	var (
-		out    bytes.Buffer
-		result PageResult
-		rest   = page
-	)
-	for {
-		start, ok := afterStartMarker(rest, boundary)
-		if !ok {
-			out.Write(rest)
-			return out.Bytes(), result, nil
-		}
-		result.Regions++
-		out.Write(rest[:start])
-
-		end, ok := beforeEndMarker(rest[start:], boundary)
-		if !ok {
-			result.Unterminated = true
-			end = len(rest) - start
-		}
-		cleaned, findings, err := Clean(rest[start : start+end])
-		if err != nil {
-			return nil, result, err
-		}
-		result.Findings = append(result.Findings, findings...)
-		out.Write(cleaned)
-		rest = rest[start+end:]
+	var result PageResult
+	start, ok := afterStartMarker(page, boundary)
+	if !ok {
+		return page, result, nil
 	}
+	result.Regions = 1
+
+	end, ok := beforeEndMarker(page[start:], boundary)
+	if !ok {
+		result.Unterminated = true
+		end = len(page) - start
+	}
+	cleaned, findings, err := Clean(page[start : start+end])
+	if err != nil {
+		return nil, result, err
+	}
+	result.Findings = findings
+
+	var out bytes.Buffer
+	out.Write(page[:start])
+	out.Write(cleaned)
+	out.Write(page[start+end:])
+	return out.Bytes(), result, nil
 }
 
-// markerValue finds attr=boundary, quoted or not, and returns where it starts
-// and ends.
-func markerValue(page []byte, attr, boundary string) (from, to int, ok bool) {
+// markerValue finds attr=boundary, quoted or not, and returns where its
+// first (or, with last set, its last) occurrence starts and ends.
+func markerValue(page []byte, attr, boundary string, last bool) (from, to int, ok bool) {
+	find := bytes.Index
+	if last {
+		find = bytes.LastIndex
+	}
 	for _, needle := range []string{attr + `="` + boundary + `"`, attr + "=" + boundary} {
-		if i := bytes.Index(page, []byte(needle)); i >= 0 {
-			return i, i + len(needle), true
+		i := find(page, []byte(needle))
+		if i < 0 {
+			continue
+		}
+		if !ok || (last && i > from) || (!last && i < from) {
+			from, to, ok = i, i+len(needle), true
 		}
 	}
-	return 0, 0, false
+	return from, to, ok
 }
 
-// afterStartMarker returns the offset just past the start marker element.
+// afterStartMarker returns the offset just past the first start marker element.
 func afterStartMarker(page []byte, boundary string) (int, bool) {
-	_, to, ok := markerValue(page, StartAttr, boundary)
+	_, to, ok := markerValue(page, StartAttr, boundary, false)
 	if !ok {
 		return 0, false
 	}
@@ -109,9 +113,9 @@ func afterStartMarker(page []byte, boundary string) (int, bool) {
 	return to + i + len(closing), true
 }
 
-// beforeEndMarker returns the offset where the end marker element starts.
+// beforeEndMarker returns the offset where the last end marker element starts.
 func beforeEndMarker(region []byte, boundary string) (int, bool) {
-	from, _, ok := markerValue(region, EndAttr, boundary)
+	from, _, ok := markerValue(region, EndAttr, boundary, true)
 	if !ok {
 		return 0, false
 	}

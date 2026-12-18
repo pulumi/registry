@@ -112,8 +112,8 @@ node ./scripts/apply-fixes.js
 
 # Hugo writes this value into the two markers around each package page's content, and
 # clean-site below finds the content by it. Page content can't contain a value made here.
-HUGO_PARAMS_CONTENTBOUNDARY="$(openssl rand -hex 16)"
-export HUGO_PARAMS_CONTENTBOUNDARY
+PACKAGE_CONTENT_BOUNDARY="$(openssl rand -hex 16)"
+export PACKAGE_CONTENT_BOUNDARY
 
 log "Running Hugo..."
 echo

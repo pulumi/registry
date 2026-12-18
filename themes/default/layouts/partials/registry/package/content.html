@@ -5,10 +5,11 @@
     to allowlisted HTML (tools/resourcedocsgen/pkg/pagehtml). Every registry layout renders
     .Content through this partial; cmd/clean_site_test.go fails on one that doesn't.
 
-    The marker value is HUGO_PARAMS_CONTENTBOUNDARY, which scripts/ci/build.sh sets to a new
-    random value for each build, so page content can't write a marker of its own. Without it
-    (make serve, make build) no markers are written.
+    The marker value is PACKAGE_CONTENT_BOUNDARY, which scripts/ci/build.sh sets to a new
+    random value for each build, so page content can't write a marker of its own. Read it with
+    getenv only: page content can read site and page parameters. Without it (make serve,
+    make build) no markers are written.
 */}}
-{{- with site.Params.contentboundary }}<div hidden data-content-start="{{ . }}"></div>{{ end -}}
+{{- with getenv "PACKAGE_CONTENT_BOUNDARY" }}<div hidden data-content-start="{{ . }}"></div>{{ end -}}
 {{ .Content }}
-{{- with site.Params.contentboundary }}<div hidden data-content-end="{{ . }}"></div>{{ end -}}
+{{- with getenv "PACKAGE_CONTENT_BOUNDARY" }}<div hidden data-content-end="{{ . }}"></div>{{ end -}}

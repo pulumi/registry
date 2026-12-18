@@ -34,9 +34,10 @@ import (
 	"github.com/pulumi/registry/tools/resourcedocsgen/pkg/pagehtml"
 )
 
-// boundaryEnv is how Hugo receives the boundary too: it reads the variable as
-// site.Params.contentboundary.
-const boundaryEnv = "HUGO_PARAMS_CONTENTBOUNDARY"
+// boundaryEnv is the variable the content partial reads the boundary from
+// too. Its name keeps it out of Hugo's configuration, which page content can
+// read.
+const boundaryEnv = "PACKAGE_CONTENT_BOUNDARY"
 
 const (
 	enforceCommunity = "community"

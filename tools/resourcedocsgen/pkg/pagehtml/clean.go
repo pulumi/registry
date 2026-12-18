@@ -33,7 +33,7 @@ import (
 // A Finding is one thing Clean changed. It carries names only, never values
 // from the page, so it is safe to print in a job log.
 type Finding struct {
-	// Kind is "element", "attribute", "link" or "style".
+	// Kind is "element", "attribute", "class", "link" or "style".
 	Kind string
 	// Element is the lower-case tag name, or "(other)" when the name has
 	// characters outside a-z, 0-9, "-", "_" and ":".
@@ -191,8 +191,9 @@ var allowedElements = toSet(
 	"abbr", "b", "caption", "cite", "col", "colgroup", "details", "dfn",
 	"figcaption", "figure", "i", "ins", "kbd", "mark", "q", "s", "samp",
 	"small", "sub", "summary", "tfoot", "u", "var",
-	// The chooser shortcodes and the generator's language switchers.
-	"pulumi-choosable", "pulumi-chooser", "pulumi-examples",
+	// The chooser shortcodes, and the generator's language switchers and
+	// deprecation tooltips.
+	"pulumi-choosable", "pulumi-chooser", "pulumi-examples", "pulumi-tooltip",
 	// Icons from the site's own sprite, as the notes shortcode and the
 	// blockquote render hook write them.
 	"svg", "use",
@@ -215,6 +216,7 @@ var elementAttrs = map[string]map[string]bool{
 	"ol":               toSet("reversed", "start", "type"),
 	"pulumi-choosable": toSet("mode", "type", "value", "values"),
 	"pulumi-chooser":   toSet("mode", "options", "type"),
+	"span":             toSet("slot"),
 	"svg":              toSet("fill", "focusable", "height", "viewbox", "width", "xmlns"),
 	"table":            toSet("width"),
 	"td":               toSet("colspan", "headers", "rowspan", "width"),
@@ -257,6 +259,16 @@ func filterAttrs(
 			removed = append(removed, Finding{Kind: kind, Element: logName(element), Attr: logName(a.Key)})
 			continue
 		}
+		if a.Key == "class" {
+			classes, dropped := filterClasses(a.Val)
+			if dropped {
+				removed = append(removed, Finding{Kind: "class", Element: logName(element), Attr: "class"})
+				if classes == "" {
+					continue
+				}
+				a.Val = classes
+			}
+		}
 		kept = append(kept, a)
 	}
 	if element == "input" && !seen["disabled"] {
@@ -291,6 +303,34 @@ func attrProblem(element string, a nethtml.Attribute) string {
 		}
 	}
 	return ""
+}
+
+// siteClass matches the class names Hugo, the API docs templates and the
+// shortcodes package pages use write. The site's stylesheet also has utility
+// classes that position, hide and layer an element, which the style rules
+// below refuse, so a class is kept only if it is one of these.
+var siteClass = regexp.MustCompile(`^(?:[a-z][a-z0-9]{0,2}` + // syntax highlighting tokens
+	`|(?:language|property|note|enum|footnote|resource|ph-icon)-[A-Za-z0-9+#._-]*` +
+	`|chroma|content|footnotes|glossary|highlight|icon-and-line|inline|line|mt-4` +
+	`|no-copy|no-select|nohighlight|note|optional|package-details|ph-icon|required` +
+	`|resources-properties)$`)
+
+// filterClasses returns the class names in v that may stay, and whether it
+// left any out.
+func filterClasses(v string) (kept string, dropped bool) {
+	names := strings.Fields(v)
+	allowed := names[:0]
+	for _, name := range names {
+		if siteClass.MatchString(name) {
+			allowed = append(allowed, name)
+		} else {
+			dropped = true
+		}
+	}
+	if !dropped {
+		return v, false
+	}
+	return strings.Join(allowed, " "), true
 }
 
 var scheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.\-]*:`)

@@ -71,14 +71,25 @@ func TestCleanPageReadsQuotedMarkers(t *testing.T) {
 	assert.Equal(t, 1, result.Regions)
 }
 
-func TestCleanPageHandlesEveryRegion(t *testing.T) {
+func TestCleanPageCleansMarkersWrittenInsideTheContent(t *testing.T) {
 	t.Parallel()
-	page := `<script>a</script>` + start(boundary) + `<script>b</script>one` + end(boundary) +
-		`<script>c</script>` + start(boundary) + `<script>d</script>two` + end(boundary) + `<script>e</script>`
-	out, result := cleanPage(t, page)
-	assert.Equal(t, `<script>a</script>`+start(boundary)+`one`+end(boundary)+
-		`<script>c</script>`+start(boundary)+`two`+end(boundary)+`<script>e</script>`, out)
-	assert.Equal(t, 2, result.Regions)
+	for name, inside := range map[string]string{
+		"an end marker":       end(boundary) + `<script>b</script>one`,
+		"an end and a start":  end(boundary) + `<script>b</script>` + start(boundary) + `one`,
+		"a quoted end marker": `<div hidden data-content-end="` + boundary + `"></div><script>b</script>one`,
+		"a start marker":      start(boundary) + `<script>b</script>one`,
+		"two ends and two starts": end(boundary) + start(boundary) + `<script>b</script>` +
+			end(boundary) + start(boundary) + `one`,
+	} {
+		page := `<script>a</script>` + start(boundary) + inside + end(boundary) + `<script>e</script>`
+		out, result := cleanPage(t, page)
+		assert.NotContains(t, out, `<script>b</script>`, name)
+		assert.True(t, strings.HasPrefix(out, `<script>a</script>`+start(boundary)), name)
+		assert.True(t, strings.HasSuffix(out, `one`+end(boundary)+`<script>e</script>`), name)
+		assert.Equal(t, 1, strings.Count(out, boundary+`>`)-1, "%s: markers left in the content", name)
+		assert.Equal(t, 1, result.Regions, name)
+		assert.False(t, result.Unterminated, name)
+	}
 }
 
 func TestCleanPageIgnoresMarkersWithAnotherValue(t *testing.T) {

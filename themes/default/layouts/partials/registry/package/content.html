@@ -1,0 +1,14 @@
+{{/*
+    A package page's content, between two empty marker elements.
+
+    `resourcedocsgen clean-site` runs on Hugo's output and limits everything between the markers
+    to allowlisted HTML (tools/resourcedocsgen/pkg/pagehtml). Every registry layout renders
+    .Content through this partial; cmd/clean_site_test.go fails on one that doesn't.
+
+    The marker value is HUGO_PARAMS_CONTENTBOUNDARY, which scripts/ci/build.sh sets to a new
+    random value for each build, so page content can't write a marker of its own. Without it
+    (make serve, make build) no markers are written.
+*/}}
+{{- with site.Params.contentboundary }}<div hidden data-content-start="{{ . }}"></div>{{ end -}}
+{{ .Content }}
+{{- with site.Params.contentboundary }}<div hidden data-content-end="{{ . }}"></div>{{ end -}}

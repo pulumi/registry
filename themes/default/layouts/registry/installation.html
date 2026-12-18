@@ -58,7 +58,7 @@ $packageName := index $directories 2 }} {{ $packageHome := path.Join
             </div>
 
             <section class="docs-content">
-                {{ .Content }}
+                {{ partial "registry/package/content.html" . }}
             </section>
         </div>
 

@@ -67,7 +67,7 @@ $packageName := index $directories 2 }} {{ $packageHome := path.Join
 
             <section class="docs-content">
                 {{ if eq .RelPermalink $guidesHome }}
-                {{ .Content }}
+                {{ partial "registry/package/content.html" . }}
                 {{ with .Pages }}
                 <ul>
                     {{ range . }}
@@ -77,7 +77,7 @@ $packageName := index $directories 2 }} {{ $packageHome := path.Join
                 {{ else }}
                 There are no guides yet for this package.
                 {{ end }}
-                {{ else }} {{ .Content }} {{ end }}
+                {{ else }} {{ partial "registry/package/content.html" . }} {{ end }}
             </section>
         </div>
 

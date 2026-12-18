@@ -798,7 +798,7 @@ The RestAPI resource accepts the following [input](/docs/intro/concepts/inputs-o
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="apikeysource_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#apikeysource_csharp" style="color: inherit; text-decoration: inherit;">Api<wbr>Key<wbr>Source</a>
@@ -807,7 +807,7 @@ The RestAPI resource accepts the following [input](/docs/intro/concepts/inputs-o
         <span class="property-type"><a href="#apikeysource">Pulumi.<wbr>Aws<wbr>Api<wbr>Gateway.<wbr>APIKey<wbr>Source</a></span>
     </dt>
     <dd>The source for the apikey. This can either be a HEADER or AUTHORIZER. If <code>apiKeyRequired</code> is
-set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional"
+set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="binarymediatypes_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#binarymediatypes_csharp" style="color: inherit; text-decoration: inherit;">Binary<wbr>Media<wbr>Types</a>
@@ -817,7 +817,7 @@ set to true on a route, and this is not defined the value will default to HEADER
     </dt>
     <dd>List of binary media types supported by the REST API. By default, the REST API supports only UTF-8-encoded text payloads.
 If importing an OpenAPI specification via the body argument, this corresponds to the x-amazon-apigateway-binary-media-types extension.
-If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional"
+If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="description_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#description_csharp" style="color: inherit; text-decoration: inherit;">Description</a>
@@ -825,7 +825,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>Description of the REST API.</dd><dt class="property-optional"
+    <dd>Description of the REST API.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="disableexecuteapiendpoint_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#disableexecuteapiendpoint_csharp" style="color: inherit; text-decoration: inherit;">Disable<wbr>Execute<wbr>Api<wbr>Endpoint</a>
@@ -835,7 +835,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
     </dt>
     <dd>Whether clients can invoke your API by using the default execute-api endpoint. By default, clients can invoke
 your API with the default https://{api_id}.execute-api.{region}.amazonaws.com endpoint. To require that
-clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional"
+clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="gatewayresponses_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#gatewayresponses_csharp" style="color: inherit; text-decoration: inherit;">Gateway<wbr>Responses</a>
@@ -844,7 +844,7 @@ clients use a custom domain name to invoke your API, disable the default endpoin
         <span class="property-type">Dictionary&lt;string, Pulumi.<wbr>Aws<wbr>Api<wbr>Gateway.<wbr>Inputs.<wbr>Swagger<wbr>Gateway<wbr>Response<wbr>Args&gt;</span>
     </dt>
     <dd>Define custom gateway responses for the API. This can be used to properly enable
-CORS for Lambda Authorizers.</dd><dt class="property-optional"
+CORS for Lambda Authorizers.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="requestvalidator_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requestvalidator_csharp" style="color: inherit; text-decoration: inherit;">Request<wbr>Validator</a>
@@ -853,7 +853,7 @@ CORS for Lambda Authorizers.</dd><dt class="property-optional"
         <span class="property-type"><a href="#requestvalidator">Pulumi.<wbr>Aws<wbr>Api<wbr>Gateway.<wbr>Request<wbr>Validator</a></span>
     </dt>
     <dd>Request Validator specifies the validator to use at the API level. Note method level validators
-override this.</dd><dt class="property-optional"
+override this.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="routes_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#routes_csharp" style="color: inherit; text-decoration: inherit;">Routes</a>
@@ -864,7 +864,7 @@ override this.</dd><dt class="property-optional"
     <dd><p>Routes to use to initialize the APIGateway.  These will be used to create the Swagger
 specification for the API.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="stagename_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#stagename_csharp" style="color: inherit; text-decoration: inherit;">Stage<wbr>Name</a>
@@ -872,7 +872,7 @@ specification for the API.</p>
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional"
+    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="staticroutesbucket_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#staticroutesbucket_csharp" style="color: inherit; text-decoration: inherit;">Static<wbr>Routes<wbr>Bucket</a>
@@ -883,7 +883,7 @@ specification for the API.</p>
     <dd><p>Bucket to use for placing resources for static resources.  If not provided a default one will
 be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 <p>This type is defined in the <a href="/registry/packages/aws">AWS Classic</a> package.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="swaggerstring_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#swaggerstring_csharp" style="color: inherit; text-decoration: inherit;">Swagger<wbr>String</a>
@@ -895,7 +895,7 @@ be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 that you must manually provide permission for any route targets to be invoked by API Gateway
 when using <code>swaggerString</code>.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tags_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tags_csharp" style="color: inherit; text-decoration: inherit;">Tags</a>
@@ -910,7 +910,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="apikeysource_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#apikeysource_go" style="color: inherit; text-decoration: inherit;">Api<wbr>Key<wbr>Source</a>
@@ -919,7 +919,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
         <span class="property-type"><a href="#apikeysource">APIKey<wbr>Source</a></span>
     </dt>
     <dd>The source for the apikey. This can either be a HEADER or AUTHORIZER. If <code>apiKeyRequired</code> is
-set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional"
+set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="binarymediatypes_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#binarymediatypes_go" style="color: inherit; text-decoration: inherit;">Binary<wbr>Media<wbr>Types</a>
@@ -929,7 +929,7 @@ set to true on a route, and this is not defined the value will default to HEADER
     </dt>
     <dd>List of binary media types supported by the REST API. By default, the REST API supports only UTF-8-encoded text payloads.
 If importing an OpenAPI specification via the body argument, this corresponds to the x-amazon-apigateway-binary-media-types extension.
-If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional"
+If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="description_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#description_go" style="color: inherit; text-decoration: inherit;">Description</a>
@@ -937,7 +937,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>Description of the REST API.</dd><dt class="property-optional"
+    <dd>Description of the REST API.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="disableexecuteapiendpoint_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#disableexecuteapiendpoint_go" style="color: inherit; text-decoration: inherit;">Disable<wbr>Execute<wbr>Api<wbr>Endpoint</a>
@@ -947,7 +947,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
     </dt>
     <dd>Whether clients can invoke your API by using the default execute-api endpoint. By default, clients can invoke
 your API with the default https://{api_id}.execute-api.{region}.amazonaws.com endpoint. To require that
-clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional"
+clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="gatewayresponses_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#gatewayresponses_go" style="color: inherit; text-decoration: inherit;">Gateway<wbr>Responses</a>
@@ -956,7 +956,7 @@ clients use a custom domain name to invoke your API, disable the default endpoin
         <span class="property-type">map[string]Swagger<wbr>Gateway<wbr>Response<wbr>Args</span>
     </dt>
     <dd>Define custom gateway responses for the API. This can be used to properly enable
-CORS for Lambda Authorizers.</dd><dt class="property-optional"
+CORS for Lambda Authorizers.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="requestvalidator_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requestvalidator_go" style="color: inherit; text-decoration: inherit;">Request<wbr>Validator</a>
@@ -965,7 +965,7 @@ CORS for Lambda Authorizers.</dd><dt class="property-optional"
         <span class="property-type"><a href="#requestvalidator">Request<wbr>Validator</a></span>
     </dt>
     <dd>Request Validator specifies the validator to use at the API level. Note method level validators
-override this.</dd><dt class="property-optional"
+override this.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="routes_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#routes_go" style="color: inherit; text-decoration: inherit;">Routes</a>
@@ -976,7 +976,7 @@ override this.</dd><dt class="property-optional"
     <dd><p>Routes to use to initialize the APIGateway.  These will be used to create the Swagger
 specification for the API.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="stagename_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#stagename_go" style="color: inherit; text-decoration: inherit;">Stage<wbr>Name</a>
@@ -984,7 +984,7 @@ specification for the API.</p>
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional"
+    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="staticroutesbucket_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#staticroutesbucket_go" style="color: inherit; text-decoration: inherit;">Static<wbr>Routes<wbr>Bucket</a>
@@ -995,7 +995,7 @@ specification for the API.</p>
     <dd><p>Bucket to use for placing resources for static resources.  If not provided a default one will
 be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 <p>This type is defined in the <a href="/registry/packages/aws">AWS Classic</a> package.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="swaggerstring_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#swaggerstring_go" style="color: inherit; text-decoration: inherit;">Swagger<wbr>String</a>
@@ -1007,7 +1007,7 @@ be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 that you must manually provide permission for any route targets to be invoked by API Gateway
 when using <code>swaggerString</code>.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tags_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tags_go" style="color: inherit; text-decoration: inherit;">Tags</a>
@@ -1022,7 +1022,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="api_key_source_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#api_key_source_hcl" style="color: inherit; text-decoration: inherit;">api_<wbr>key_<wbr>source</a>
@@ -1031,7 +1031,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
         <span class="property-type"><a href="#apikeysource">&#34;HEADER&#34; | &#34;AUTHORIZER&#34;</a></span>
     </dt>
     <dd>The source for the apikey. This can either be a HEADER or AUTHORIZER. If <code>apiKeyRequired</code> is
-set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional"
+set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="binary_media_types_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#binary_media_types_hcl" style="color: inherit; text-decoration: inherit;">binary_<wbr>media_<wbr>types</a>
@@ -1041,7 +1041,7 @@ set to true on a route, and this is not defined the value will default to HEADER
     </dt>
     <dd>List of binary media types supported by the REST API. By default, the REST API supports only UTF-8-encoded text payloads.
 If importing an OpenAPI specification via the body argument, this corresponds to the x-amazon-apigateway-binary-media-types extension.
-If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional"
+If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="description_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#description_hcl" style="color: inherit; text-decoration: inherit;">description</a>
@@ -1049,7 +1049,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>Description of the REST API.</dd><dt class="property-optional"
+    <dd>Description of the REST API.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="disable_execute_api_endpoint_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#disable_execute_api_endpoint_hcl" style="color: inherit; text-decoration: inherit;">disable_<wbr>execute_<wbr>api_<wbr>endpoint</a>
@@ -1059,7 +1059,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
     </dt>
     <dd>Whether clients can invoke your API by using the default execute-api endpoint. By default, clients can invoke
 your API with the default https://{api_id}.execute-api.{region}.amazonaws.com endpoint. To require that
-clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional"
+clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="gateway_responses_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#gateway_responses_hcl" style="color: inherit; text-decoration: inherit;">gateway_<wbr>responses</a>
@@ -1068,7 +1068,7 @@ clients use a custom domain name to invoke your API, disable the default endpoin
         <span class="property-type">map(object)</span>
     </dt>
     <dd>Define custom gateway responses for the API. This can be used to properly enable
-CORS for Lambda Authorizers.</dd><dt class="property-optional"
+CORS for Lambda Authorizers.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="request_validator_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#request_validator_hcl" style="color: inherit; text-decoration: inherit;">request_<wbr>validator</a>
@@ -1077,7 +1077,7 @@ CORS for Lambda Authorizers.</dd><dt class="property-optional"
         <span class="property-type"><a href="#requestvalidator">&#34;ALL&#34; | &#34;PARAMS_ONLY&#34; | &#34;BODY_ONLY&#34;</a></span>
     </dt>
     <dd>Request Validator specifies the validator to use at the API level. Note method level validators
-override this.</dd><dt class="property-optional"
+override this.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="routes_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#routes_hcl" style="color: inherit; text-decoration: inherit;">routes</a>
@@ -1088,7 +1088,7 @@ override this.</dd><dt class="property-optional"
     <dd><p>Routes to use to initialize the APIGateway.  These will be used to create the Swagger
 specification for the API.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="stage_name_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#stage_name_hcl" style="color: inherit; text-decoration: inherit;">stage_<wbr>name</a>
@@ -1096,7 +1096,7 @@ specification for the API.</p>
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional"
+    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="static_routes_bucket_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#static_routes_bucket_hcl" style="color: inherit; text-decoration: inherit;">static_<wbr>routes_<wbr>bucket</a>
@@ -1107,7 +1107,7 @@ specification for the API.</p>
     <dd><p>Bucket to use for placing resources for static resources.  If not provided a default one will
 be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 <p>This type is defined in the <a href="/registry/packages/aws">AWS Classic</a> package.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="swagger_string_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#swagger_string_hcl" style="color: inherit; text-decoration: inherit;">swagger_<wbr>string</a>
@@ -1119,7 +1119,7 @@ be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 that you must manually provide permission for any route targets to be invoked by API Gateway
 when using <code>swaggerString</code>.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tags_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tags_hcl" style="color: inherit; text-decoration: inherit;">tags</a>
@@ -1134,7 +1134,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="apikeysource_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#apikeysource_java" style="color: inherit; text-decoration: inherit;">api<wbr>Key<wbr>Source</a>
@@ -1143,7 +1143,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
         <span class="property-type"><a href="#apikeysource">APIKey<wbr>Source</a></span>
     </dt>
     <dd>The source for the apikey. This can either be a HEADER or AUTHORIZER. If <code>apiKeyRequired</code> is
-set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional"
+set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="binarymediatypes_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#binarymediatypes_java" style="color: inherit; text-decoration: inherit;">binary<wbr>Media<wbr>Types</a>
@@ -1153,7 +1153,7 @@ set to true on a route, and this is not defined the value will default to HEADER
     </dt>
     <dd>List of binary media types supported by the REST API. By default, the REST API supports only UTF-8-encoded text payloads.
 If importing an OpenAPI specification via the body argument, this corresponds to the x-amazon-apigateway-binary-media-types extension.
-If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional"
+If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="description_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#description_java" style="color: inherit; text-decoration: inherit;">description</a>
@@ -1161,7 +1161,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd>Description of the REST API.</dd><dt class="property-optional"
+    <dd>Description of the REST API.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="disableexecuteapiendpoint_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#disableexecuteapiendpoint_java" style="color: inherit; text-decoration: inherit;">disable<wbr>Execute<wbr>Api<wbr>Endpoint</a>
@@ -1171,7 +1171,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
     </dt>
     <dd>Whether clients can invoke your API by using the default execute-api endpoint. By default, clients can invoke
 your API with the default https://{api_id}.execute-api.{region}.amazonaws.com endpoint. To require that
-clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional"
+clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="gatewayresponses_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#gatewayresponses_java" style="color: inherit; text-decoration: inherit;">gateway<wbr>Responses</a>
@@ -1180,7 +1180,7 @@ clients use a custom domain name to invoke your API, disable the default endpoin
         <span class="property-type">Map&lt;String,Swagger<wbr>Gateway<wbr>Response<wbr>Args&gt;</span>
     </dt>
     <dd>Define custom gateway responses for the API. This can be used to properly enable
-CORS for Lambda Authorizers.</dd><dt class="property-optional"
+CORS for Lambda Authorizers.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="requestvalidator_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requestvalidator_java" style="color: inherit; text-decoration: inherit;">request<wbr>Validator</a>
@@ -1189,7 +1189,7 @@ CORS for Lambda Authorizers.</dd><dt class="property-optional"
         <span class="property-type"><a href="#requestvalidator">Request<wbr>Validator</a></span>
     </dt>
     <dd>Request Validator specifies the validator to use at the API level. Note method level validators
-override this.</dd><dt class="property-optional"
+override this.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="routes_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#routes_java" style="color: inherit; text-decoration: inherit;">routes</a>
@@ -1200,7 +1200,7 @@ override this.</dd><dt class="property-optional"
     <dd><p>Routes to use to initialize the APIGateway.  These will be used to create the Swagger
 specification for the API.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="stagename_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#stagename_java" style="color: inherit; text-decoration: inherit;">stage<wbr>Name</a>
@@ -1208,7 +1208,7 @@ specification for the API.</p>
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional"
+    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="staticroutesbucket_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#staticroutesbucket_java" style="color: inherit; text-decoration: inherit;">static<wbr>Routes<wbr>Bucket</a>
@@ -1219,7 +1219,7 @@ specification for the API.</p>
     <dd><p>Bucket to use for placing resources for static resources.  If not provided a default one will
 be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 <p>This type is defined in the <a href="/registry/packages/aws">AWS Classic</a> package.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="swaggerstring_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#swaggerstring_java" style="color: inherit; text-decoration: inherit;">swagger<wbr>String</a>
@@ -1231,7 +1231,7 @@ be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 that you must manually provide permission for any route targets to be invoked by API Gateway
 when using <code>swaggerString</code>.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tags_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tags_java" style="color: inherit; text-decoration: inherit;">tags</a>
@@ -1246,7 +1246,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="apikeysource_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#apikeysource_nodejs" style="color: inherit; text-decoration: inherit;">api<wbr>Key<wbr>Source</a>
@@ -1255,7 +1255,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
         <span class="property-type"><a href="#apikeysource">APIKey<wbr>Source</a></span>
     </dt>
     <dd>The source for the apikey. This can either be a HEADER or AUTHORIZER. If <code>apiKeyRequired</code> is
-set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional"
+set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="binarymediatypes_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#binarymediatypes_nodejs" style="color: inherit; text-decoration: inherit;">binary<wbr>Media<wbr>Types</a>
@@ -1265,7 +1265,7 @@ set to true on a route, and this is not defined the value will default to HEADER
     </dt>
     <dd>List of binary media types supported by the REST API. By default, the REST API supports only UTF-8-encoded text payloads.
 If importing an OpenAPI specification via the body argument, this corresponds to the x-amazon-apigateway-binary-media-types extension.
-If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional"
+If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="description_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#description_nodejs" style="color: inherit; text-decoration: inherit;">description</a>
@@ -1273,7 +1273,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>Description of the REST API.</dd><dt class="property-optional"
+    <dd>Description of the REST API.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="disableexecuteapiendpoint_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#disableexecuteapiendpoint_nodejs" style="color: inherit; text-decoration: inherit;">disable<wbr>Execute<wbr>Api<wbr>Endpoint</a>
@@ -1283,7 +1283,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
     </dt>
     <dd>Whether clients can invoke your API by using the default execute-api endpoint. By default, clients can invoke
 your API with the default https://{api_id}.execute-api.{region}.amazonaws.com endpoint. To require that
-clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional"
+clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="gatewayresponses_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#gatewayresponses_nodejs" style="color: inherit; text-decoration: inherit;">gateway<wbr>Responses</a>
@@ -1292,7 +1292,7 @@ clients use a custom domain name to invoke your API, disable the default endpoin
         <span class="property-type">{[key: string]: Swagger<wbr>Gateway<wbr>Response<wbr>Args}</span>
     </dt>
     <dd>Define custom gateway responses for the API. This can be used to properly enable
-CORS for Lambda Authorizers.</dd><dt class="property-optional"
+CORS for Lambda Authorizers.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="requestvalidator_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requestvalidator_nodejs" style="color: inherit; text-decoration: inherit;">request<wbr>Validator</a>
@@ -1301,7 +1301,7 @@ CORS for Lambda Authorizers.</dd><dt class="property-optional"
         <span class="property-type"><a href="#requestvalidator">Request<wbr>Validator</a></span>
     </dt>
     <dd>Request Validator specifies the validator to use at the API level. Note method level validators
-override this.</dd><dt class="property-optional"
+override this.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="routes_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#routes_nodejs" style="color: inherit; text-decoration: inherit;">routes</a>
@@ -1312,7 +1312,7 @@ override this.</dd><dt class="property-optional"
     <dd><p>Routes to use to initialize the APIGateway.  These will be used to create the Swagger
 specification for the API.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="stagename_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#stagename_nodejs" style="color: inherit; text-decoration: inherit;">stage<wbr>Name</a>
@@ -1320,7 +1320,7 @@ specification for the API.</p>
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional"
+    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="staticroutesbucket_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#staticroutesbucket_nodejs" style="color: inherit; text-decoration: inherit;">static<wbr>Routes<wbr>Bucket</a>
@@ -1331,7 +1331,7 @@ specification for the API.</p>
     <dd><p>Bucket to use for placing resources for static resources.  If not provided a default one will
 be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 <p>This type is defined in the <a href="/registry/packages/aws">AWS Classic</a> package.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="swaggerstring_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#swaggerstring_nodejs" style="color: inherit; text-decoration: inherit;">swagger<wbr>String</a>
@@ -1343,7 +1343,7 @@ be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 that you must manually provide permission for any route targets to be invoked by API Gateway
 when using <code>swaggerString</code>.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tags_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tags_nodejs" style="color: inherit; text-decoration: inherit;">tags</a>
@@ -1358,7 +1358,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="api_key_source_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#api_key_source_python" style="color: inherit; text-decoration: inherit;">api_<wbr>key_<wbr>source</a>
@@ -1367,7 +1367,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
         <span class="property-type"><a href="#apikeysource">APIKey<wbr>Source</a></span>
     </dt>
     <dd>The source for the apikey. This can either be a HEADER or AUTHORIZER. If <code>apiKeyRequired</code> is
-set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional"
+set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="binary_media_types_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#binary_media_types_python" style="color: inherit; text-decoration: inherit;">binary_<wbr>media_<wbr>types</a>
@@ -1377,7 +1377,7 @@ set to true on a route, and this is not defined the value will default to HEADER
     </dt>
     <dd>List of binary media types supported by the REST API. By default, the REST API supports only UTF-8-encoded text payloads.
 If importing an OpenAPI specification via the body argument, this corresponds to the x-amazon-apigateway-binary-media-types extension.
-If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional"
+If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="description_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#description_python" style="color: inherit; text-decoration: inherit;">description</a>
@@ -1385,7 +1385,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
         <span class="property-indicator"></span>
         <span class="property-type">str</span>
     </dt>
-    <dd>Description of the REST API.</dd><dt class="property-optional"
+    <dd>Description of the REST API.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="disable_execute_api_endpoint_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#disable_execute_api_endpoint_python" style="color: inherit; text-decoration: inherit;">disable_<wbr>execute_<wbr>api_<wbr>endpoint</a>
@@ -1395,7 +1395,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
     </dt>
     <dd>Whether clients can invoke your API by using the default execute-api endpoint. By default, clients can invoke
 your API with the default https://{api_id}.execute-api.{region}.amazonaws.com endpoint. To require that
-clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional"
+clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="gateway_responses_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#gateway_responses_python" style="color: inherit; text-decoration: inherit;">gateway_<wbr>responses</a>
@@ -1404,7 +1404,7 @@ clients use a custom domain name to invoke your API, disable the default endpoin
         <span class="property-type">Mapping[str, Swagger<wbr>Gateway<wbr>Response<wbr>Args]</span>
     </dt>
     <dd>Define custom gateway responses for the API. This can be used to properly enable
-CORS for Lambda Authorizers.</dd><dt class="property-optional"
+CORS for Lambda Authorizers.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="request_validator_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#request_validator_python" style="color: inherit; text-decoration: inherit;">request_<wbr>validator</a>
@@ -1413,7 +1413,7 @@ CORS for Lambda Authorizers.</dd><dt class="property-optional"
         <span class="property-type"><a href="#requestvalidator">Request<wbr>Validator</a></span>
     </dt>
     <dd>Request Validator specifies the validator to use at the API level. Note method level validators
-override this.</dd><dt class="property-optional"
+override this.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="routes_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#routes_python" style="color: inherit; text-decoration: inherit;">routes</a>
@@ -1424,7 +1424,7 @@ override this.</dd><dt class="property-optional"
     <dd><p>Routes to use to initialize the APIGateway.  These will be used to create the Swagger
 specification for the API.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="stage_name_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#stage_name_python" style="color: inherit; text-decoration: inherit;">stage_<wbr>name</a>
@@ -1432,7 +1432,7 @@ specification for the API.</p>
         <span class="property-indicator"></span>
         <span class="property-type">str</span>
     </dt>
-    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional"
+    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="static_routes_bucket_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#static_routes_bucket_python" style="color: inherit; text-decoration: inherit;">static_<wbr>routes_<wbr>bucket</a>
@@ -1443,7 +1443,7 @@ specification for the API.</p>
     <dd><p>Bucket to use for placing resources for static resources.  If not provided a default one will
 be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 <p>This type is defined in the <a href="/registry/packages/aws">AWS Classic</a> package.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="swagger_string_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#swagger_string_python" style="color: inherit; text-decoration: inherit;">swagger_<wbr>string</a>
@@ -1455,7 +1455,7 @@ be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 that you must manually provide permission for any route targets to be invoked by API Gateway
 when using <code>swaggerString</code>.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tags_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tags_python" style="color: inherit; text-decoration: inherit;">tags</a>
@@ -1470,7 +1470,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="apikeysource_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#apikeysource_yaml" style="color: inherit; text-decoration: inherit;">api<wbr>Key<wbr>Source</a>
@@ -1479,7 +1479,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
         <span class="property-type"><a href="#apikeysource">&#34;HEADER&#34; | &#34;AUTHORIZER&#34;</a></span>
     </dt>
     <dd>The source for the apikey. This can either be a HEADER or AUTHORIZER. If <code>apiKeyRequired</code> is
-set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional"
+set to true on a route, and this is not defined the value will default to HEADER.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="binarymediatypes_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#binarymediatypes_yaml" style="color: inherit; text-decoration: inherit;">binary<wbr>Media<wbr>Types</a>
@@ -1489,7 +1489,7 @@ set to true on a route, and this is not defined the value will default to HEADER
     </dt>
     <dd>List of binary media types supported by the REST API. By default, the REST API supports only UTF-8-encoded text payloads.
 If importing an OpenAPI specification via the body argument, this corresponds to the x-amazon-apigateway-binary-media-types extension.
-If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional"
+If the argument value is provided and is different than the OpenAPI value, the argument value will override the OpenAPI value.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="description_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#description_yaml" style="color: inherit; text-decoration: inherit;">description</a>
@@ -1497,7 +1497,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd>Description of the REST API.</dd><dt class="property-optional"
+    <dd>Description of the REST API.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="disableexecuteapiendpoint_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#disableexecuteapiendpoint_yaml" style="color: inherit; text-decoration: inherit;">disable<wbr>Execute<wbr>Api<wbr>Endpoint</a>
@@ -1507,7 +1507,7 @@ If the argument value is provided and is different than the OpenAPI value, the a
     </dt>
     <dd>Whether clients can invoke your API by using the default execute-api endpoint. By default, clients can invoke
 your API with the default https://{api_id}.execute-api.{region}.amazonaws.com endpoint. To require that
-clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional"
+clients use a custom domain name to invoke your API, disable the default endpoint. Defaults to false.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="gatewayresponses_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#gatewayresponses_yaml" style="color: inherit; text-decoration: inherit;">gateway<wbr>Responses</a>
@@ -1516,7 +1516,7 @@ clients use a custom domain name to invoke your API, disable the default endpoin
         <span class="property-type">Map&lt;Property Map&gt;</span>
     </dt>
     <dd>Define custom gateway responses for the API. This can be used to properly enable
-CORS for Lambda Authorizers.</dd><dt class="property-optional"
+CORS for Lambda Authorizers.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="requestvalidator_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requestvalidator_yaml" style="color: inherit; text-decoration: inherit;">request<wbr>Validator</a>
@@ -1525,7 +1525,7 @@ CORS for Lambda Authorizers.</dd><dt class="property-optional"
         <span class="property-type"><a href="#requestvalidator">&#34;ALL&#34; | &#34;PARAMS_ONLY&#34; | &#34;BODY_ONLY&#34;</a></span>
     </dt>
     <dd>Request Validator specifies the validator to use at the API level. Note method level validators
-override this.</dd><dt class="property-optional"
+override this.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="routes_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#routes_yaml" style="color: inherit; text-decoration: inherit;">routes</a>
@@ -1536,7 +1536,7 @@ override this.</dd><dt class="property-optional"
     <dd><p>Routes to use to initialize the APIGateway.  These will be used to create the Swagger
 specification for the API.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="stagename_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#stagename_yaml" style="color: inherit; text-decoration: inherit;">stage<wbr>Name</a>
@@ -1544,7 +1544,7 @@ specification for the API.</p>
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional"
+    <dd>The stage name for your API. This will get added as a base path to your API url.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="staticroutesbucket_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#staticroutesbucket_yaml" style="color: inherit; text-decoration: inherit;">static<wbr>Routes<wbr>Bucket</a>
@@ -1555,7 +1555,7 @@ specification for the API.</p>
     <dd><p>Bucket to use for placing resources for static resources.  If not provided a default one will
 be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 <p>This type is defined in the <a href="/registry/packages/aws">AWS Classic</a> package.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="swaggerstring_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#swaggerstring_yaml" style="color: inherit; text-decoration: inherit;">swagger<wbr>String</a>
@@ -1567,7 +1567,7 @@ be created on your behalf if any <code>StaticRoute</code>s are provided.</p>
 that you must manually provide permission for any route targets to be invoked by API Gateway
 when using <code>swaggerString</code>.</p>
 <p>Either <code>swaggerString</code> or <code>routes</code> must be specified.</p>
-</dd><dt class="property-optional"
+</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tags_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tags_yaml" style="color: inherit; text-decoration: inherit;">tags</a>
@@ -1583,7 +1583,7 @@ tags with matching keys will overwrite those defined at the provider-level.</dd>
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the RestAPI resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the RestAPI resource produces the following output properties:
 
 
 

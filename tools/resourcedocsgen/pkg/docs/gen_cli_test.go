@@ -139,6 +139,8 @@ func TestGenerateCLIPackage(t *testing.T) {
 					"content for %s should annotate the secret property", key)
 				assert.Contains(t, entry.Content, "*(replaces on change)*",
 					"content for %s should annotate the replace-on-change property", key)
+				assert.Contains(t, entry.Content, "*(input-only)*",
+					"content for %s should annotate the input-only property", key)
 				break
 			}
 		}

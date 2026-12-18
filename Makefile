@@ -97,13 +97,15 @@ bin/resourcedocsgen: $(shell ${HELPMAKEGO} tools/resourcedocsgen)
 
 # Generate API docs for all packages, then versioned docs for blessed packages.
 # Set SKIP_VERSIONED_DOCS=1 to skip versioned docs generation (e.g. when running in a parallel CI job).
+# Set RESOURCEDOCSGEN_FAIL_ON_SKIP=1 to fail when any package's docs can't be generated, instead of skipping it.
 .PHONY: api-docs
 api-docs: bin/resourcedocsgen
 	bin/resourcedocsgen docs registry \
 		--baseDocsOutDir ./themes/default/content/registry/packages \
 		--basePackageTreeJSONOutDir ./themes/default/static/registry/packages/navs \
 		--baseSchemasOutDir ./themes/default/static/registry/packages \
-		--baseLLMDocsOutDir ./llm-docs-out/registry/packages
+		--baseLLMDocsOutDir ./llm-docs-out/registry/packages \
+		$(if $(filter 1,$(RESOURCEDOCSGEN_FAIL_ON_SKIP)),--failOnSkip)
 	$(if $(SKIP_VERSIONED_DOCS),,./scripts/generate-versioned-docs.sh)
 
 # Generate the API docs for `content/registry/packages/<pkg>`, where <pkg> is the name of

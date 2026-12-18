@@ -24,7 +24,10 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
+	"sort"
 	"strings"
+	"sync"
 
 	"github.com/blang/semver"
 	"github.com/spf13/cobra"
@@ -36,6 +39,7 @@ import (
 	pschema "github.com/pulumi/pulumi/pkg/v3/codegen/schema"
 	"github.com/pulumi/pulumi/sdk/v3/go/common/util/contract"
 	"github.com/pulumi/registry/tools/resourcedocsgen/pkg"
+	"github.com/pulumi/registry/tools/resourcedocsgen/pkg/docs"
 	"github.com/pulumi/registry/tools/resourcedocsgen/pkg/publishers"
 	concpool "github.com/sourcegraph/conc/pool"
 )
@@ -105,13 +109,6 @@ func genResourceDocsForPackageFromRegistryMetadata(
 			"package", metadata.Name, "schemaFileURL", schemaFileURL)
 	}
 
-	// Write the schema.json file if schemasOutDir is provided
-	if schemasOutDir != "" {
-		if err := writeSchemaFile(schemasOutDir, metadata.Name, schemaBytes); err != nil {
-			return fmt.Errorf("writing schema file for %q: %w", metadata.Name, err)
-		}
-	}
-
 	var mainSpec pschema.PackageSpec
 
 	switch {
@@ -127,29 +124,32 @@ func genResourceDocsForPackageFromRegistryMetadata(
 		}
 	}
 
-	_, genctx, err := getPulumiPackageFromSchema(docsOutDir, mainSpec)
+	_, genctx, err := getPulumiPackageFromSchema(mainSpec)
 	if err != nil {
 		return errors.Wrap(err, "generating package from schema file")
 	}
 
-	slog.Info("Running docs generator...")
-	if err := generateDocsFromSchema(docsOutDir, genctx); err != nil {
-		return errors.Wrap(err, "generating docs from schema")
+	// Generate everything before writing anything, so a package that fails here keeps
+	// whatever output it already had, and its nav file never points at deleted pages.
+	out, err := renderPackageDocs(genctx, cliDocsOutDir != "")
+	if err != nil {
+		return err
 	}
 
+	cliOutDir := ""
 	if cliDocsOutDir != "" {
-		cliOutDir := filepath.Join(cliDocsOutDir, metadata.Name, "api-docs")
-		slog.Info("Generating CLI docs...")
-		if err := generateCLIDocs(cliOutDir, genctx); err != nil {
-			return errors.Wrap(err, "generating CLI docs")
-		}
+		cliOutDir = filepath.Join(cliDocsOutDir, metadata.Name, "api-docs")
 	}
-
 	// Name the navigation file after the listed package, not the schema's own
 	// name: every package writes to the same folder.
-	slog.Info("Generating the package tree JSON file...")
-	if err := generatePackageTree(packageTreeJSONOutDir, metadata.Name, genctx); err != nil {
-		return errors.Wrap(err, "generating package tree")
+	if err := out.write(docsOutDir, cliOutDir, packageTreeJSONOutDir, metadata.Name); err != nil {
+		return err
+	}
+
+	if schemasOutDir != "" {
+		if err := writeSchemaFile(schemasOutDir, metadata.Name, schemaBytes); err != nil {
+			return fmt.Errorf("writing schema file for %q: %w", metadata.Name, err)
+		}
 	}
 
 	if err := writeSentinel(docsOutDir, cacheKey); err != nil {
@@ -329,12 +329,16 @@ func getRegistryPackagesPath(repoPath string) string {
 func genResourceDocsForAllRegistryPackages(
 	client HTTPDoer,
 	registryRepoPath, baseDocsOutDir, basePackageTreeJSONOutDir, baseSchemasOutDir, baseLLMDocsOutDir string,
+	failOnSkip bool,
 ) error {
 	registryPackagesPath := getRegistryPackagesPath(registryRepoPath)
 	metadataFiles, err := os.ReadDir(registryPackagesPath)
 	if err != nil {
 		return errors.Wrap(err, "reading the registry packages dir")
 	}
+
+	var skippedMu sync.Mutex
+	var skipped []string
 
 	pool := concpool.New().WithErrors().WithMaxGoroutines(runtime.NumCPU())
 	for _, f := range metadataFiles {
@@ -355,9 +359,19 @@ func genResourceDocsForAllRegistryPackages(
 			}
 
 			docsOutDir := filepath.Join(baseDocsOutDir, metadata.Name, "api-docs")
-			err = genResourceDocsForPackageFromRegistryMetadata(
+			err = genPackageDocsGuarded(
 				client, metadata, b, docsOutDir, basePackageTreeJSONOutDir, baseSchemasOutDir, baseLLMDocsOutDir,
 			)
+			var bad *badPackageError
+			if errors.As(err, &bad) {
+				// One package's schema must not stop the docs build for every other package.
+				slog.Error("Skipping package: its schema can't be documented",
+					"package", metadata.Name, "file", f.Name(), "err", bad.err)
+				skippedMu.Lock()
+				skipped = append(skipped, metadata.Name)
+				skippedMu.Unlock()
+				return nil
+			}
 			if err != nil {
 				return errors.Wrapf(err, "generating resource docs using metadata file info %s", f.Name())
 			}
@@ -367,7 +381,69 @@ func genResourceDocsForAllRegistryPackages(
 		})
 	}
 
-	return pool.Wait()
+	err = pool.Wait()
+	reportSkippedPackages(os.Stdout, skipped)
+	if err != nil {
+		return err
+	}
+	if failOnSkip && len(skipped) > 0 {
+		return errors.Errorf("skipped %d packages, and --failOnSkip is set", len(skipped))
+	}
+	if limit := maxSkippedPackages(len(metadataFiles)); len(skipped) > limit {
+		// Many skips point at a generator bug rather than at bad schemas, so fail the build.
+		return errors.Errorf("skipped %d packages, more than the %d allowed out of %d",
+			len(skipped), limit, len(metadataFiles))
+	}
+	return nil
+}
+
+// maxSkippedPackages is how many packages an all-packages run may skip and still succeed:
+// 2% of them, and never fewer than 3.
+func maxSkippedPackages(total int) int {
+	return max(3, total/50)
+}
+
+// badPackageError is a failure caused by the package's own schema rather than by
+// the build: a panic in the generator, or a schema that maps two items to one page.
+type badPackageError struct{ err error }
+
+func (e *badPackageError) Error() string { return e.err.Error() }
+func (e *badPackageError) Unwrap() error { return e.err }
+
+// genPackageDocsGuarded generates one package's docs, turning a generator panic or a
+// duplicate page into a badPackageError.
+func genPackageDocsGuarded(
+	client HTTPDoer, metadata pkg.PackageMeta, yamlBytes []byte,
+	docsOutDir, packageTreeJSONOutDir, schemasOutDir, cliDocsOutDir string,
+) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = &badPackageError{fmt.Errorf("panic generating docs for %q: %v\n%s", metadata.Name, r, debug.Stack())}
+		}
+	}()
+	err = genResourceDocsForPackageFromRegistryMetadata(
+		client, metadata, yamlBytes, docsOutDir, packageTreeJSONOutDir, schemasOutDir, cliDocsOutDir,
+	)
+	if errors.Is(err, docs.ErrDuplicateFile) {
+		return &badPackageError{err}
+	}
+	return err
+}
+
+// reportSkippedPackages lists the packages the build skipped, as a GitHub Actions
+// error annotation when running in Actions so the run summary shows them.
+func reportSkippedPackages(w io.Writer, skipped []string) {
+	if len(skipped) == 0 {
+		return
+	}
+	sort.Strings(skipped)
+	msg := fmt.Sprintf("Skipped %d package(s) whose schema couldn't be documented: %s",
+		len(skipped), strings.Join(skipped, ", "))
+	if os.Getenv("GITHUB_ACTIONS") == "true" {
+		fmt.Fprintf(w, "::error title=resourcedocsgen skipped packages::%s\n", msg)
+		return
+	}
+	fmt.Fprintln(w, msg)
 }
 
 func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
@@ -376,6 +452,7 @@ func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
 	var baseSchemasOutDir string
 	var baseLLMDocsOutDir string
 	var registryDir string
+	var failOnSkip bool
 
 	cmd := &cobra.Command{
 		Use:   "registry [pkgName]",
@@ -405,7 +482,7 @@ func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
 
 				docsOutDir := filepath.Join(baseDocsOutDir, metadata.Name, "api-docs")
 
-				err = genResourceDocsForPackageFromRegistryMetadata(
+				err = genPackageDocsGuarded(
 					client, metadata, b, docsOutDir, basePackageTreeJSONOutDir, baseSchemasOutDir, baseLLMDocsOutDir,
 				)
 				if err != nil {
@@ -415,6 +492,7 @@ func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
 				slog.Info("Generating docs for all packages in the registry...")
 				err := genResourceDocsForAllRegistryPackages(
 					client, registryDir, baseDocsOutDir, basePackageTreeJSONOutDir, baseSchemasOutDir, baseLLMDocsOutDir,
+					failOnSkip,
 				)
 				if err != nil {
 					return errors.Wrap(err, "generating docs for all packages from registry metadata")
@@ -438,6 +516,8 @@ func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
 	cmd.Flags().StringVar(&baseLLMDocsOutDir, "baseLLMDocsOutDir",
 		"",
 		"The directory path to write LLM-friendly markdown docs bundles (optional)")
+	cmd.Flags().BoolVar(&failOnSkip, "failOnSkip", false,
+		"Fail the all-packages run if any package is skipped, as pull request builds do")
 	cmd.Flags().StringVar(&registryDir, "registryDir",
 		".",
 		"The root of the pulumi/registry directory")

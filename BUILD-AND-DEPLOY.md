@@ -1263,6 +1263,14 @@ This is set automatically in CI. If local builds still fail, consider increasing
 
 **Fix**: Check the YAML file for the failing provider. Verify that the version tag exists on the provider's GitHub repo and that the schema file path is correct.
 
+### `resourcedocsgen skipped packages` annotation
+
+**Symptom**: The build passes, but the run shows a `resourcedocsgen skipped packages` error annotation, and the named packages have no API docs on the site.
+
+**Cause**: Generating those packages' docs panicked, or their schema maps two items to the same docs page. The all-packages run skips such a package and builds the rest. Pull request builds set `RESOURCEDOCSGEN_FAIL_ON_SKIP=1` and fail on any skip, and every run fails if it skips more than 2% of packages (at least 3). While a package is skipped on `master`, every pull request build that regenerates it fails too.
+
+**Fix**: Run `make api-docs/<package>` locally to see the error, then fix the package's schema or the generator.
+
 ### S3 bucket cleanup failures
 
 **Symptom**: `bucket-cleanup.yml` or `bucket-cleanup-testing.yml` fails or leaves stale buckets.

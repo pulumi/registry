@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-junipermist/v0.13.2/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-junipermist/v0.14.2/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-junipermist/blob/v0.13.2/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-junipermist/blob/v0.14.2/docs/_index.md
 title: Juniper Mist Provider
 meta_desc: Provides an overview on how to configure the Pulumi Juniper Mist provider.
 layout: package
@@ -12,10 +11,10 @@ layout: package
 
 The Juniper Mist provider is available as a package in all Pulumi languages:
 
-* JavaScript/TypeScript: [`@pulumi/junipermist`](https://www.npmjs.com/package/@pulumi/junipermist)
-* Python: [`pulumi-junipermist`](https://pypi.org/project/pulumi-junipermist/)
+* JavaScript/TypeScript: [`@pulumi/juniper-mist`](https://www.npmjs.com/package/@pulumi/juniper-mist)
+* Python: [`pulumi-juniper-mist`](https://pypi.org/project/pulumi-juniper-mist/)
 * Go: [`github.com/pulumi/pulumi-junipermist/sdk/go/junipermist`](https://github.com/pulumi/pulumi-junipermist)
-* .NET: [`Pulumi.Junipermist`](https://www.nuget.org/packages/Pulumi.Junipermist)
+* .NET: [`Pulumi.JuniperMist`](https://www.nuget.org/packages/Pulumi.JuniperMist)
 * Java: [`com.pulumi/junipermist`](https://central.sonatype.com/artifact/com.pulumi/junipermist)
 
 ## Overview
@@ -56,160 +55,10 @@ This provider supports the following Mist Clouds:
 ## Configuration
 ### Provider configuration example
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    mist:apitoken:
-        value: xxxxxxxxxxxxxxxxxxxxxxxxxxx
-    mist:host:
-        value: api.mist.com
-
+```bash
+pulumi config set junipermist:host api.mist.com
+pulumi config set --secret junipermist:apitoken xxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
-
-```typescript
-import * as pulumi from "@pulumi/pulumi";
-
-```
-
-{{% /choosable %}}
-{{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    mist:apitoken:
-        value: xxxxxxxxxxxxxxxxxxxxxxxxxxx
-    mist:host:
-        value: api.mist.com
-
-```
-
-```python
-import pulumi
-
-```
-
-{{% /choosable %}}
-{{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    mist:apitoken:
-        value: xxxxxxxxxxxxxxxxxxxxxxxxxxx
-    mist:host:
-        value: api.mist.com
-
-```
-
-```csharp
-using System.Collections.Generic;
-using System.Linq;
-using Pulumi;
-
-return await Deployment.RunAsync(() =>
-{
-});
-
-```
-
-{{% /choosable %}}
-{{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    mist:apitoken:
-        value: xxxxxxxxxxxxxxxxxxxxxxxxxxx
-    mist:host:
-        value: api.mist.com
-
-```
-
-```go
-package main
-
-import (
-	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-)
-
-func main() {
-	pulumi.Run(func(ctx *pulumi.Context) error {
-		return nil
-	})
-}
-```
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    mist:apitoken:
-        value: xxxxxxxxxxxxxxxxxxxxxxxxxxx
-    mist:host:
-        value: api.mist.com
-
-```
-
-```yaml
-{}
-```
-
-{{% /choosable %}}
-{{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    mist:apitoken:
-        value: xxxxxxxxxxxxxxxxxxxxxxxxxxx
-    mist:host:
-        value: api.mist.com
-
-```
-
-```java
-package generated_program;
-
-import com.pulumi.Context;
-import com.pulumi.Pulumi;
-import com.pulumi.core.Output;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Map;
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-
-public class App {
-    public static void main(String[] args) {
-        Pulumi.run(App::stack);
-    }
-
-    public static void stack(Context ctx) {
-    }
-}
-```
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-```hcl
-Example currently unavailable in this language
-```
-
-{{% /choosable %}}
-{{< /chooser >}}
 ### Credentials
 
 Users are encouraged to pass the API Token or the username and password via the
@@ -224,6 +73,7 @@ acceptable in your environment.
 HTTP, HTTPS, and SOCKS5 proxies are supported through the `MIST_PROXY` environment
 variables or the `proxy` provider configuration attribute.
 ## Configuration Reference
+### Optional
 
 - `apiDebug` (Boolean) Enable API request/response debugging. When enabled, request and response bodies, headers, and other sensitive data may be logged. Can also be set via the `MIST_API_DEBUG` environment variable. Default: `false`.
 - `apiTimeout` (Number) Timeout in seconds for API requests. Set to 0 for infinite timeout. Can also be set via the `MIST_API_TIMEOUT` environment variable. Default: `10` seconds.

@@ -8,7 +8,7 @@ Every package page under `pulumi.com/registry` is assembled at build time from t
 - **Per-package metadata**, at `themes/default/data/registry/packages/<package>.yaml`, which records each package's version, schema URL, title, publisher, logo, and category.
 - **This repository's layouts, templates, and theme**, which render every one of those into the pages readers see.
 
-A build of this repository produces the whole registry, not one package: `make api-docs` regenerates every package's API docs from its current schema, and Hugo renders all of them into a single site. CI caches per-package output, so packages whose metadata hasn't changed are restored from the previous build rather than regenerated — but the site it publishes always contains every package. That's why a change to a shared layout or theme file lands on all 300-odd packages at once.
+A build of this repository produces the whole registry, not one package: `make api-docs` regenerates every package's API docs from its current schema, and Hugo renders all of them into a single site. CI caches per-package output, so packages whose metadata hasn't changed are restored from the previous build rather than regenerated — but the site it publishes contains every package. The one exception: if a package's API docs can't be generated, the production build skips that package, lists it in a `resourcedocsgen skipped packages` annotation on the run, and publishes the rest; pull request builds fail on it instead. That's why a change to a shared layout or theme file lands on all 300-odd packages at once.
 
 Your change reaches the live site when it merges to `master`: the push workflow rebuilds the site and swaps the CloudFront origin to the new build — see [Publish](./architecture.md#publish).
 

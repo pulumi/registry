@@ -136,12 +136,6 @@ func genResourceDocsForPackageFromRegistryMetadata(
 		return err
 	}
 
-	if schemasOutDir != "" {
-		if err := writeSchemaFile(schemasOutDir, metadata.Name, schemaBytes); err != nil {
-			return fmt.Errorf("writing schema file for %q: %w", metadata.Name, err)
-		}
-	}
-
 	cliOutDir := ""
 	if cliDocsOutDir != "" {
 		cliOutDir = filepath.Join(cliDocsOutDir, metadata.Name, "api-docs")
@@ -150,6 +144,12 @@ func genResourceDocsForPackageFromRegistryMetadata(
 	// name: every package writes to the same folder.
 	if err := out.write(docsOutDir, cliOutDir, packageTreeJSONOutDir, metadata.Name); err != nil {
 		return err
+	}
+
+	if schemasOutDir != "" {
+		if err := writeSchemaFile(schemasOutDir, metadata.Name, schemaBytes); err != nil {
+			return fmt.Errorf("writing schema file for %q: %w", metadata.Name, err)
+		}
 	}
 
 	if err := writeSentinel(docsOutDir, cacheKey); err != nil {

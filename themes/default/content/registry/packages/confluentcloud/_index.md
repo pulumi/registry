@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-confluentcloud/v2.92.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-confluentcloud/v2.93.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-confluentcloud/blob/v2.92.0/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-confluentcloud/blob/v2.93.0/docs/_index.md
 title: Confluent Provider
 meta_desc: Provides an overview on how to configure the Pulumi Confluent provider.
 layout: package
@@ -15,7 +14,7 @@ The Confluent provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/confluentcloud`](https://www.npmjs.com/package/@pulumi/confluentcloud)
 * Python: [`pulumi-confluentcloud`](https://pypi.org/project/pulumi-confluentcloud/)
 * Go: [`github.com/pulumi/pulumi-confluentcloud/sdk/v2/go/confluentcloud`](https://github.com/pulumi/pulumi-confluentcloud)
-* .NET: [`Pulumi.Confluentcloud`](https://www.nuget.org/packages/Pulumi.Confluentcloud)
+* .NET: [`Pulumi.ConfluentCloud`](https://www.nuget.org/packages/Pulumi.ConfluentCloud)
 * Java: [`com.pulumi/confluentcloud`](https://central.sonatype.com/artifact/com.pulumi/confluentcloud)
 
 ## Overview
@@ -27,191 +26,23 @@ Use the Confluent provider to deploy and manage [Confluent Cloud](https://www.co
 
 
 ##### Option #1: Manage multiple clusters in the same Pulumi Stack
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    confluent:cloudApiKey:
-        value: 'TODO: var.confluent_cloud_api_key'
-    confluent:cloudApiSecret:
-        value: 'TODO: var.confluent_cloud_api_secret'
-
+```bash
+pulumi config set --secret confluentcloud:cloudApiKey <confluent_cloud_api_key>
+pulumi config set --secret confluentcloud:cloudApiSecret <confluent_cloud_api_secret>
 ```
-
-```typescript
-import * as pulumi from "@pulumi/pulumi";
-
-```
-
-{{% /choosable %}}
-{{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    confluent:cloudApiKey:
-        value: 'TODO: var.confluent_cloud_api_key'
-    confluent:cloudApiSecret:
-        value: 'TODO: var.confluent_cloud_api_secret'
-
-```
-
-```python
-import pulumi
-
-```
-
-{{% /choosable %}}
-{{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    confluent:cloudApiKey:
-        value: 'TODO: var.confluent_cloud_api_key'
-    confluent:cloudApiSecret:
-        value: 'TODO: var.confluent_cloud_api_secret'
-
-```
-
-```csharp
-using System.Collections.Generic;
-using System.Linq;
-using Pulumi;
-
-return await Deployment.RunAsync(() =>
-{
-});
-
-```
-
-{{% /choosable %}}
-{{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    confluent:cloudApiKey:
-        value: 'TODO: var.confluent_cloud_api_key'
-    confluent:cloudApiSecret:
-        value: 'TODO: var.confluent_cloud_api_secret'
-
-```
-
-```go
-package main
-
-import (
-	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-)
-
-func main() {
-	pulumi.Run(func(ctx *pulumi.Context) error {
-		return nil
-	})
-}
-```
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    confluent:cloudApiKey:
-        value: 'TODO: var.confluent_cloud_api_key'
-    confluent:cloudApiSecret:
-        value: 'TODO: var.confluent_cloud_api_secret'
-
-```
-
-```yaml
-{}
-```
-
-{{% /choosable %}}
-{{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    confluent:cloudApiKey:
-        value: 'TODO: var.confluent_cloud_api_key'
-    confluent:cloudApiSecret:
-        value: 'TODO: var.confluent_cloud_api_secret'
-
-```
-
-```java
-package generated_program;
-
-import com.pulumi.Context;
-import com.pulumi.Pulumi;
-import com.pulumi.core.Output;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Map;
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-
-public class App {
-    public static void main(String[] args) {
-        Pulumi.run(App::stack);
-    }
-
-    public static void stack(Context ctx) {
-    }
-}
-```
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-```hcl
-Example currently unavailable in this language
-```
-
-{{% /choosable %}}
-{{< /chooser >}}
 #### Option #2: Manage a single Kafka cluster in the same Pulumi Stack
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    confluent:kafkaApiKey:
-        value: 'TODO: var.kafka_api_key'
-    confluent:kafkaApiSecret:
-        value: 'TODO: var.kafka_api_secret'
-    confluent:kafkaId:
-        value: 'TODO: var.kafka_id'
-    confluent:kafkaRestEndpoint:
-        value: 'TODO: var.kafka_rest_endpoint'
-
+```bash
+pulumi config set confluentcloud:kafkaId <kafka_id>
+pulumi config set confluentcloud:kafkaRestEndpoint <kafka_rest_endpoint>
+pulumi config set --secret confluentcloud:kafkaApiKey <kafka_api_key>
+pulumi config set --secret confluentcloud:kafkaApiSecret <kafka_api_secret>
 ```
 #### Option #3: Manage a single Schema Registry cluster in the same Pulumi Stack
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    confluent:schemaRegistryApiKey:
-        value: 'TODO: var.schema_registry_api_key'
-    confluent:schemaRegistryApiSecret:
-        value: 'TODO: var.schema_registry_api_secret'
-    confluent:schemaRegistryId:
-        value: 'TODO: var.schema_registry_id'
-    confluent:schemaRegistryRestEndpoint:
-        value: 'TODO: var.schema_registry_rest_endpoint'
-
+```bash
+pulumi config set confluentcloud:schemaRegistryId <schema_registry_id>
+pulumi config set confluentcloud:schemaRegistryRestEndpoint <schema_registry_rest_endpoint>
+pulumi config set --secret confluentcloud:schemaRegistryApiKey <schema_registry_api_key>
+pulumi config set --secret confluentcloud:schemaRegistryApiSecret <schema_registry_api_secret>
 ```
 ## Enable Confluent Cloud Access
 
@@ -294,26 +125,152 @@ Complete examples (with Okta and Microsoft Azure Entra ID as identity provider) 
 
 Confluent Cloud APIs are rate-limited. When a request is rate-limited (`429 Too Many Requests`) or fails with a server or network error, the provider retries it before failing the operation. Set `maxRetries` (or the `TF_PROVIDER_CONFLUENT_MAX_RETRIES` environment variable) to change the number of retries:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    confluent:maxRetries:
-        value: 20
-
+```bash
+pulumi config set confluentcloud:maxRetries 20
 ```
 
-Requests to the Connect, IAM, API keys and RBAC APIs, where large configurations are most often rate-limited, always retry at least 12 times. These requests are made by the `confluentcloud.Connector`, `confluentcloud.ServiceAccount`, `confluentcloud.ApiKey`, `confluentcloud.RoleBinding`, `confluentcloud.Invitation` and `confluentcloud.TfImporter` resources, and by the `confluentcloud.ServiceAccount`, `confluentcloud.getUser`, `confluentcloud.getUsers`, `confluentcloud.RoleBinding` and `confluentcloud.Invitation` functions.
+Requests to the API keys, IAM, RBAC, Connect and Org APIs, where large configurations are most often rate-limited, always retry at least a minimum number of times, even when `maxRetries` is lower:
 
-|     `maxRetries`     | Connect, IAM, API keys and RBAC requests |  All other requests   |
-|-----------------------|------------------------------------------|-----------------------|
-| Not set (default `4`) | 12 retries                               | 4 retries             |
-| `4` to `12`           | 12 retries                               | `maxRetries` retries |
-| Above `12`            | `maxRetries` retries                    | `maxRetries` retries |
+|  Requests to   |                                                                                                                           Made by                                                                                                                            |           Retries           |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------|
+| API keys       | the `confluentcloud.ApiKey` and `confluentcloud.TfImporter` resources                                                                                                                                                                                                | `maxRetries`, at least 12  |
+| IAM            | the `confluentcloud.ServiceAccount`, `confluentcloud.Invitation` and `confluentcloud.TfImporter` resources, and the `confluentcloud.ServiceAccount`, `confluentcloud.getUser`, `confluentcloud.getUsers` and `confluentcloud.Invitation` functions                                              | `maxRetries`, at least 12  |
+| RBAC           | the `confluentcloud.RoleBinding` and `confluentcloud.TfImporter` resources, and the `confluentcloud.RoleBinding` function                                                                                                                                             | `maxRetries`, at least 12  |
+| Connect        | the `confluentcloud.Connector` and `confluentcloud.TfImporter` resources                                                                                                                                                                                              | `maxRetries`, at least 12  |
+| Org            | the `confluentcloud.Environment`, `confluentcloud.KafkaCluster`, `confluentcloud.ApiKey` and `confluentcloud.TfImporter` resources, and the `confluentcloud.Environment`, `confluentcloud.getEnvironments`, `confluentcloud.getOrganization` and `confluentcloud.getSchemaRegistryClusters` functions | `maxRetries`, at least 9   |
+| All other APIs |                                                                                                                                                                                                                                                              | `maxRetries` (default `6`) |
 
 > **Note:** `maxRetries` must be at least `4`.
 
 > **Note:** If a large `pulumi preview` or `pulumi up` still fails with `429 Too Many Requests`, lower Pulumi's `-parallelism` (the default is 10) or raise `maxRetries`. Each extra retry can wait about 30 seconds, so with `maxRetries = 20` the provider can take about 8 minutes to report an API that stays rate-limited.
 
 > **Note:** Before each retry the provider waits a random time (jitter), so that requests that failed at the same time don't all retry at the same moment. A request that gets `429 Too Many Requests` or `503 Service Unavailable` waits a random 1–2 seconds before the first retry. Each later wait is about 1.6 times longer, up to 15–30 seconds, and never shorter than the `Retry-After` response header asks. A `Retry-After` of 30 seconds or more gets up to 20% extra. Other server and network errors wait about 1 second before the first retry, then each wait is 1.6 times longer, up to 30 seconds, plus up to 20%.
+## Timeouts
+
+Each create, read, update and delete operation has a time limit. The limit covers the operation's API requests, their retries, and any wait for Confluent Cloud to finish. When it's reached, the operation fails, usually with a `context deadline exceeded` error.
+
+- **Default:** 20 minutes, including function reads.
+- **Resource defaults:** resources that wait for Confluent Cloud, such as a Dedicated Kafka cluster or a network, set their own. The **Timeouts** section of the resource's page lists them.
+- **Your own value:** those resources accept a `timeouts` block for the operations their page lists. A value can be higher or lower than the default and uses Go duration syntax, such as `90m` or `6h`.
+
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
+```typescript
+import * as pulumi from "@pulumi/pulumi";
+import * as confluentcloud from "@pulumi/confluentcloud";
+
+const dedicated = new confluentcloud.KafkaCluster("dedicated", {});
+```
+
+{{% /choosable %}}
+{{% choosable language python %}}
+```python
+import pulumi
+import pulumi_confluentcloud as confluentcloud
+
+dedicated = confluentcloud.KafkaCluster("dedicated")
+```
+
+{{% /choosable %}}
+{{% choosable language csharp %}}
+```csharp
+using System.Collections.Generic;
+using System.Linq;
+using Pulumi;
+using ConfluentCloud = Pulumi.ConfluentCloud;
+
+return await Deployment.RunAsync(() =>
+{
+    var dedicated = new ConfluentCloud.KafkaCluster("dedicated");
+
+});
+
+```
+
+{{% /choosable %}}
+{{% choosable language go %}}
+```go
+package main
+
+import (
+	"github.com/pulumi/pulumi-confluentcloud/sdk/v2/go/confluentcloud"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+func main() {
+	pulumi.Run(func(ctx *pulumi.Context) error {
+		_, err := confluentcloud.NewKafkaCluster(ctx, "dedicated", nil)
+		if err != nil {
+			return err
+		}
+		return nil
+	})
+}
+```
+
+{{% /choosable %}}
+{{% choosable language yaml %}}
+```yaml
+resources:
+  dedicated:
+    type: confluentcloud:KafkaCluster
+```
+
+{{% /choosable %}}
+{{% choosable language java %}}
+```java
+package generated_program;
+
+import com.pulumi.Context;
+import com.pulumi.Pulumi;
+import com.pulumi.core.Output;
+import com.pulumi.confluentcloud.KafkaCluster;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Map;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+public class App {
+    public static void main(String[] args) {
+        Pulumi.run(App::stack);
+    }
+
+    public static void stack(Context ctx) {
+        var dedicated = new KafkaCluster("dedicated");
+
+    }
+}
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+```hcl
+terraform {
+  required_providers {
+    confluentcloud = {
+      source = "pulumi/confluentcloud"
+    }
+  }
+}
+
+resource "confluentcloud_kafka_cluster" "dedicated" {
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+```
+
+{{% /choosable %}}
+{{< /chooser >}}
+
+The limit doesn't apply to:
+
+- A whole `pulumi up`. Only each operation is limited.
+- Imports. The read that Pulumi runs after an import is limited to 20 minutes.
+- Fixed pauses between some steps (up to 5 minutes), file uploads, and the API requests of `confluentcloud.ConnectArtifact`. These finish first, so an operation can run past a shorter limit.
+
+> **Note:** `pulumi destroy` uses the `timeouts` values saved in state when the resource was last created or updated, not the ones in your configuration. A new `delete` value, or a new default after a provider upgrade, takes effect after the resource's next create or update. Changing only the `timeouts` block doesn't count as an update. An imported resource starts with the resource's defaults.
+
+> **Note:** If a create times out after Confluent Cloud has started creating the resource, Pulumi usually marks it as tainted, and the next `pulumi up` replaces it. If it finishes provisioning later, run `pulumi untaint` to keep it. `confluentcloud.ApiKey` and `confluentcloud.SchemaExporter` are saved to state only once they're ready. If one isn't in state after a timed-out create, delete the new API key or import the schema exporter before you apply again.

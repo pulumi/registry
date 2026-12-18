@@ -87,6 +87,7 @@
         "scripts/inline-critical-css.js",
         "scripts/minify-css.js",
         "scripts/split-sitemap.js",
+        "scripts/sync-icons.js",
         "scripts/run-browser-tests.sh",
         "scripts/search/*",
         "scripts/redirects/*",

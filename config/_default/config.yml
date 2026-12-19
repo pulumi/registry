@@ -26,6 +26,7 @@ security:
       - GITHUB_TOKEN
       - ALGOLIA_APP_ID
       - ALGOLIA_APP_SEARCH_KEY
+      - PACKAGE_CONTENT_BOUNDARY
 
 disableKinds:
   - taxonomy

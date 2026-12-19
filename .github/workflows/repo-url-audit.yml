@@ -55,7 +55,7 @@ jobs:
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
+        uses: docker://sholung/action-slack-notify:v2.4.1@sha256:595e69cd55571772076b7392533e81de71fb8601f134c24e82742ce7a2d3a441
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"

@@ -146,7 +146,7 @@ jobs:
           sudo tar -xz -C /usr/local/bin s5cmd < /tmp/s5cmd.tar.gz
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::571684982431:role/ContinuousDelivery
           role-session-name: docs-deploy
@@ -243,7 +243,7 @@ jobs:
           METADATA: ${{ needs.upload.outputs.metadata }}
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::571684982431:role/ContinuousDelivery
           role-session-name: docs-deploy
@@ -278,7 +278,7 @@ jobs:
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
+        uses: docker://sholung/action-slack-notify:v2.4.1@sha256:595e69cd55571772076b7392533e81de71fb8601f134c24e82742ce7a2d3a441
         env:
           SLACK_CHANNEL: docs-ops-test
           SLACK_COLOR: "#F54242"

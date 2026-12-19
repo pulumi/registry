@@ -113,7 +113,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.15"
 
       - name: Install dependencies
         run: pip install pyyaml
@@ -477,7 +477,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Validate JSON file syntax
-        uses: limitusus/json-syntax-check@77d5756026b93886eaa3dc6ca1c4b17dd19dc703 # v2.0.2
+        uses: limitusus/json-syntax-check@6e25e4304c75d72195ad8c6fca739cb2e99c3fb1 # v2.0.3
         with:
           pattern: "community-packages/package-list.json"
 
@@ -575,7 +575,7 @@ jobs:
           rm -rf "$(dirname "$ARCHIVE")"
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: us-west-2
           role-to-assume: arn:aws:iam::571684982431:role/ContinuousDelivery
@@ -655,7 +655,7 @@ jobs:
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
+        uses: docker://sholung/action-slack-notify:v2.4.1@sha256:595e69cd55571772076b7392533e81de71fb8601f134c24e82742ce7a2d3a441
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"

@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-datadog/v5.22.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-datadog/v5.24.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-datadog/blob/v5.22.0/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-datadog/blob/v5.24.0/docs/_index.md
 title: Datadog Provider
 meta_desc: Provides an overview on how to configure the Pulumi Datadog provider.
 layout: package
@@ -23,11 +22,22 @@ The Datadog provider is available as a package in all Pulumi languages:
 The [Datadog](https://www.datadoghq.com) provider is used to interact with the resources supported by Datadog. The provider needs to be configured with the proper credentials before it can be used. 
 
 Use the navigation to the left to read about the available resources.
+## Example Usage
+
+```bash
+pulumi config set --secret datadog:apiKey <datadog_api_key>
+pulumi config set --secret datadog:appKey <datadog_app_key>
+```
 ## AWS Workload Identity Federation
 
 Organizations configured for AWS Workload Identity Federation can authenticate
 without Datadog API or application keys and without passing AWS credentials to
 Pulumi:
+
+```bash
+pulumi config set datadog:orgUuid <datadog_org_uuid>
+pulumi config set datadog:cloudProviderType aws
+```
 
 The provider uses the AWS SDK default credential chain. This includes standard
 sources such as environment credentials, shared configuration and credential
@@ -50,6 +60,11 @@ For local development, the provider can use the OAuth session from the [pup](htt
 
 To turn it on, set `usePup = true` in the provider configuration, or set the `DD_USE_PUP` environment variable to `true`. Also set `orgUuid`, which is required with pup, so every token must belong to that organization:
 
+```bash
+pulumi config set datadog:usePup true
+pulumi config set datadog:orgUuid 00000000-0000-0000-0000-000000000000
+```
+
 The provider gets a token by running `pup auth token`, and requests a new one when it expires, so long-running applies stay authenticated.
 
 The provider uses pup only when no other credentials are configured. API and application keys, `bearerToken`, cloud provider authentication, and HCP Pulumi dynamic provider credentials all take precedence, whether they're set in the provider configuration or in environment variables.
@@ -58,6 +73,7 @@ The provider uses pup only when no other credentials are configured. API and app
 - **Site matching**: Set `apiUrl` to the same Datadog site that pup is logged in to.
 - **Parallel runs**: Each Pulumi run calls `pup auth token` on its own. If several runs try to refresh an expired session at the same time, the provider retries a failed `pup auth token` call up to three times before returning an error.
 ## Configuration Reference
+### Optional
 
 - `apiKey` (String, Sensitive) Datadog API key. Required when `validate` is true unless authentication uses AWS WIF, a bearer token, or Pulumi Dynamic Provider Credentials. This can also be set via the `DD_API_KEY` environment variable.
 - `apiUrl` (String) The API URL. This can also be set via the DD_HOST environment variable, and defaults to `https://api.datadoghq.com`. Note that this URL must not end with the `/api/` path. For example, `https://api.datadoghq.com/` is a correct value, while `https://api.datadoghq.com/api/` is not. And if you're working with "EU" version of Datadog, use `https://api.datadoghq.eu/`. Other Datadog region examples: `https://api.us5.datadoghq.com/`, `https://api.us3.datadoghq.com/` and `https://api.ddog-gov.com/`. See <https://docs.datadoghq.com/getting_started/site/> for all available regions.

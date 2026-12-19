@@ -49,13 +49,26 @@ jobs:
           # Send no haves, so the server can't skip trees this clone only has commits for.
           git -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --filter=blob:none --depth=1 origin "$merge_base" "$HEAD_SHA"
           GIT_NO_LAZY_FETCH=1 git diff --no-renames --name-only -z "$merge_base" "$HEAD_SHA" > ../pr-files
-          changed="$(tr '\0' '\n' < ../pr-files)"
-          if [ -z "$changed" ]; then
-            echo "Couldn't list the files $HEAD_SHA changes. Not writing Sentinel."
-            exit 1
-          fi
-          if printf '%s\n' "$changed" | grep -qE '^(\.github/|scripts/ci/|Makefile$)'; then
-            echo "PR #$pr changes CI, so its own run cannot vouch for it. Not writing Sentinel."
+          outside="$(python3 -I - ../pr-files <<'PY'
+          import re, sys
+          data_paths = re.compile(
+              r"community-packages/package-list\.json"
+              r"|tools/resourcedocsgen/pkg/publishers/publisher-names\.json"
+              r"|themes/default/data/registry/packages/[a-z0-9-]+\.yaml"
+              r"|themes/default/content/registry/packages/[a-z0-9-]+/[a-z0-9/_-]+\.md"
+              r"|(docs/)?[A-Za-z0-9_-]+\.md")
+          paths = open(sys.argv[1], "rb").read().split(b"\0")[:-1]
+          if not paths:
+              print("(no files)")
+          for path in paths:
+              name = path.decode("utf-8", "replace")
+              if not data_paths.fullmatch(name):
+                  print(repr(name))
+          PY
+          )"
+          if [ -n "$outside" ]; then
+            echo "PR #$pr changes files outside the data paths a fork's own run can vouch for. Not writing Sentinel:"
+            echo "$outside"
             exit 1
           fi
 

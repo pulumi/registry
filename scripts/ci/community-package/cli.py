@@ -84,6 +84,9 @@ def run_check(args: argparse.Namespace) -> int:
 # would file a workflow-failure issue for a check that worked. Only a crash exits non-zero.
 def _check(args: argparse.Namespace) -> int:
     out = Path(args.out)
+    verdict = out / comment_commands.VERDICT_FILE
+    if verdict.is_file() and verdict.read_text() == "moved":
+        return 0
     offending = package_list.files_outside_allowlist(
         Path(args.changed_files).read_text().splitlines())
     if offending:
@@ -134,16 +137,37 @@ def _schema_name(entry: models.Entry, tag: str) -> str:
     return models.provider_name(entry.repoSlug, json.loads(schema) if schema else {})
 
 
+def _moved(out: Path, args: argparse.Namespace) -> int:
+    Path(args.changed_files).write_text("")
+    _write_sheet(out, "000.factsheet.md",
+                 f"## ℹ️ This PR moved past `{args.head}`\n\nA newer commit was pushed, so `{args.head}` "
+                 "was not checked. A PR from a fork that still changes the package list is checked again "
+                 "within a few minutes. Otherwise, comment `/check` to check the newest commit.")
+    _write_verdict(out, "moved")
+    return 0
+
+
 def run_fetch_pr(args: argparse.Namespace) -> int:
     out = Path(args.out)
-    changed = github_api.pull_request_files(args.pr)
+    pull = github_api.pull_request(args.pr)
+    head = str(pull["head"]["sha"])
+    if len(args.head) < 7:
+        raise RuntimeError(f"the dispatched head {args.head!r} is too short to identify a commit")
+    if not head.startswith(args.head):
+        return _moved(out, args)
+    entries = github_api.pull_request_file_entries(args.pr)
+    if str(github_api.pull_request(args.pr)["head"]["sha"]) != head:
+        return _moved(out, args)
+    if len(entries) != int(pull["changed_files"]):
+        raise RuntimeError(f"PR #{args.pr} changes {pull['changed_files']} files, "
+                           f"but {len(entries)} were listed")
+    changed = github_api.file_paths(entries)
     Path(args.changed_files).write_text("\n".join(changed) + "\n")
     offending = package_list.files_outside_allowlist(changed)
     if offending:
         _write_sheet(out, "000.factsheet.md", _rejection_sheet(offending))
         _write_verdict(out, "fail")
         return 0
-    head = str(github_api.pull_request(args.pr)["head"]["sha"])
     for path in package_list.ALLOWED_PATHS:
         path.write_text(github_api.file_content_at(github_api.repo(), str(path), head))
     return 0
@@ -269,6 +293,7 @@ def main(argv: list[str]) -> int:
 
     fetch_pr = sub.add_parser("fetch-pr")
     fetch_pr.add_argument("--pr", type=int, required=True)
+    fetch_pr.add_argument("--head", required=True, help="The dispatched head commit, abbreviated")
     fetch_pr.add_argument("--changed-files", metavar="PATH", required=True)
     fetch_pr.add_argument("--out", default=".")
     fetch_pr.set_defaults(run=run_fetch_pr)

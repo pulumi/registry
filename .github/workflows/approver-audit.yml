@@ -1,0 +1,75 @@
+name: Audit approver app
+
+# Flags any approval by the approver app on a pull request that isn't a pulumi-bot package update, which
+# would mean its key is being used outside approve-bot-update.yml. Runs on master only.
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/master' && vars.APPROVER_APP_LOGIN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      found: ${{ steps.audit.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci/community-package
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --require-hashes --only-binary=":all:" -r scripts/ci/community-package/auto-approve-requirements.txt
+
+      - name: Check recent approvals
+        id: audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          APP_LOGIN: ${{ vars.APPROVER_APP_LOGIN }}
+        run: |
+          python3 scripts/ci/community-package/cli.py approval-audit --since-minutes 90 --app-login "$APP_LOGIN"
+
+  notify:
+    needs: audit
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - name: Authenticate to Pulumi Cloud
+        id: pulumi-auth
+        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
+        with:
+          organization: pulumi
+          requested-token-type: urn:pulumi:token-type:access_token:organization
+          export-environment-variables: false
+      - name: Fetch secrets from ESC
+        id: esc-secrets
+        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
+        env:
+          ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
+          ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
+        with:
+          pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
+      - name: Slack Notification
+        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
+        env:
+          SLACK_CHANNEL: registry-ops
+          SLACK_COLOR: "#F54242"
+          SLACK_MESSAGE: ${{ fromJSON(needs.audit.outputs.found || '0') > 0 && 'The registry approver app approved a pull request that is not a bot package update. See the Audit approver app run.' || 'The registry approver app audit could not run, so it checked nothing. See the Audit approver app run.' }}
+          SLACK_USERNAME: registrybot
+          SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
+          SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png

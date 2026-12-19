@@ -1,0 +1,124 @@
+name: Approve bot update
+
+# Runs master's copy of this file after "Check bot update" or "Pull request" finishes on a pulumi-bot PR, and
+# asks devops-bot to approve once both have passed at the same commit, including check-publish. devops-bot
+# approves only for this file on master, only pulumi-bot PRs from a */publish-metadata branch into master, and
+# only the PR's current head commit. This repository holds no approver key. Nothing from the PR branch is
+# checked out or run here.
+on:
+  workflow_run:
+    workflows: ["Check bot update", "Pull request"]
+    types: [completed]
+
+permissions: {}
+
+# Both triggers can finish close together; one at a time per commit, so the second sees the first's approval.
+concurrency:
+  group: approve-bot-update-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'pulumi-bot' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      endsWith(github.event.workflow_run.head_branch, '/publish-metadata')
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
+      approve: ${{ steps.check.outputs.approve }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: scripts/ci/community-package
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --require-hashes --only-binary=":all:" -r scripts/ci/community-package/auto-approve-requirements.txt
+
+      - name: Find the pull request at the checked commit
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base=master \
+            -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" > "$RUNNER_TEMP/pulls.json"
+          python3 scripts/ci/community-package/cli.py bot-update-pr --pulls "$RUNNER_TEMP/pulls.json" \
+            --head-sha "$HEAD_SHA" > "$RUNNER_TEMP/pr.txt"
+          cat "$RUNNER_TEMP/pr.txt" >> "$GITHUB_OUTPUT"
+
+      # Whichever of the two workflows finishes first finds the other still running and stops here quietly.
+      - name: Wait for both workflows and check-publish
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          TRIGGER_RUN: ${{ toJSON(github.event.workflow_run) }}
+        run: |
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" -f head_sha="$HEAD_SHA" \
+            -f event=pull_request -f per_page=100 > "$RUNNER_TEMP/runs.json"
+          printenv TRIGGER_RUN > "$RUNNER_TEMP/trigger.json"
+          python3 scripts/ci/community-package/cli.py publish-check --runs "$RUNNER_TEMP/runs.json" \
+            --head-sha "$HEAD_SHA" --trigger-run "$RUNNER_TEMP/trigger.json" >> "$GITHUB_OUTPUT"
+
+      # Checked again with master's script; the first run's result isn't trusted.
+      - name: Check the files and fields the PR changes
+        id: check
+        if: steps.publish.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: scripts/ci/community-package/auto-approve-check.sh master "$HEAD_SHA"
+
+      - name: Hold for a maintainer
+        if: steps.publish.outputs.ready == 'true' && steps.check.outputs.approve != 'true'
+        run: |
+          echo "::error::Not auto-approved: master's check refused this update. The job summary or the check step's log says why."
+          exit 1
+
+  approve:
+    needs: verify
+    if: needs.verify.outputs.approve == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - name: Ask devops-bot to approve the commit that was checked
+        env:
+          DEVOPS_BOT_URL: ${{ vars.DEVOPS_BOT_URL }}
+          PR: ${{ needs.verify.outputs.pr }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -z "$DEVOPS_BOT_URL" ]; then
+            echo "::error::The DEVOPS_BOT_URL variable isn't set."
+            exit 1
+          fi
+          id_token="$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=devops-bot" | jq -r '.value')"
+          echo "::add-mask::$id_token"
+          body="$(jq -n --argjson pr "$PR" --arg commit "$HEAD_SHA" '{pullRequest: $pr, commit: $commit}')"
+          status="$(curl -sS -o "$RUNNER_TEMP/approval.json" -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $id_token" -H "Content-Type: application/json" \
+            --data "$body" "${DEVOPS_BOT_URL%/}/pull-requests/approvals")"
+          if [ "$status" != "200" ]; then
+            echo "::error::devops-bot didn't approve (HTTP $status): $(jq -r '.reason // .message // empty' "$RUNNER_TEMP/approval.json" 2>/dev/null)"
+            exit 1
+          fi
+          echo "Approved at $HEAD_SHA."

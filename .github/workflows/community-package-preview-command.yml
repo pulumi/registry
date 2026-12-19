@@ -212,7 +212,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Validate JSON file syntax
-        uses: limitusus/json-syntax-check@77d5756026b93886eaa3dc6ca1c4b17dd19dc703 # v2.0.2
+        uses: limitusus/json-syntax-check@6e25e4304c75d72195ad8c6fca739cb2e99c3fb1 # v2.0.3
         with:
           pattern: "community-packages/package-list.json"
 
@@ -308,7 +308,7 @@ jobs:
           rm -rf "$(dirname "$ARCHIVE")"
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: us-west-2
           role-to-assume: arn:aws:iam::571684982431:role/ContinuousDelivery

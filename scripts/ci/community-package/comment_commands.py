@@ -154,6 +154,9 @@ _VERDICT_NOTICE = {
     "fail": ("❌ The check did not pass on `{head}`. {sheet} Fix what it reports, then comment "
              "`/check` here to re-run it."),
     "nothing": "ℹ️ There was nothing to check on `{head}`. {sheet}",
+    "moved": ("ℹ️ `{head}` was not checked because a newer commit was pushed. A PR from a fork that "
+              "still changes the package list is checked again within a few minutes. Otherwise, "
+              "comment `/check` to check the newest commit."),
     "broken": ("❌ The check crashed on `{head}`, so this package is unverified. {sheet} The fault is in "
                "the check, not in your package; a maintainer has to read the "
                "[run log]({run})."),

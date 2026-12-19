@@ -519,7 +519,7 @@ All workflow files live in `.github/workflows/`.
 
 | File | Name | Trigger |
 |---|---|---|
-| `pull-request.yml` | Pull request | PR to `master`; `workflow_dispatch` (from `claude.yml`) |
+| `pull-request.yml` | Pull request | PR to `master`; `workflow_dispatch` |
 | `push.yml` | Build and deploy | Push to `master` |
 | `publish.yml` | Publish to registry | Push to `master` |
 | `testing-deploy.yml` | Build and deploy - test environment | `workflow_dispatch` |
@@ -540,7 +540,7 @@ All workflow files live in `.github/workflows/`.
 
 ### 5.1 `pull-request.yml` — PR Validation + Preview Deploy
 
-**Trigger**: Pull request to `master`, or `workflow_dispatch` with a `pr` input (sent by `claude.yml` after `@claude` pushes; see below)
+**Trigger**: Pull request to `master`, or `workflow_dispatch` with a `pr` input (see below)
 
 **ESC environment**: `github-secrets/pulumi-registry` (OIDC, no long-lived secrets exported automatically)
 
@@ -617,7 +617,7 @@ PR opened / committed
 
 **The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs only for PRs from branches in this repository (condition: `github.event.pull_request.head.repo.full_name == github.repository`), or on a `workflow_dispatch` run.
 
-**Runs dispatched by `@claude`**: `claude.yml` passes the workflow `GITHUB_TOKEN` to `claude-code-action`, and a push made with that token doesn't start a `pull_request` run, so the required `Sentinel` check would never report. When Claude moves a same-repository PR's head, a separate `dispatch-ci` job in `claude.yml` (the only one with `actions: write`) runs `gh workflow run pull-request.yml --ref <branch> -f pr=<number>`. A dispatched run checks out the branch head rather than a merge commit, diffs against `origin/master`, and writes `Sentinel` on that head SHA. It also skips the `automation/tfgen-provider-docs` label check, which only the `pull_request` payload carries. A `dispatch-guard` job first checks that the `pr` input names an open, same-repository PR into `master` whose branch is the dispatched ref; if not, the preview, fact-sheet and `Sentinel` are skipped. A branch created before this trigger existed can't be dispatched, so `dispatch-ci` fails with a hint: merge `master` into the branch or push a commit.
+**Dispatched runs**: a push made with the workflow `GITHUB_TOKEN` doesn't start a `pull_request` run, so the required `Sentinel` check would never report on it. For such a push, run `gh workflow run pull-request.yml --ref <branch> -f pr=<number>`. A dispatched run checks out the branch head rather than a merge commit, diffs against `origin/master`, and writes `Sentinel` on that head SHA. It also skips the `automation/tfgen-provider-docs` label check, which only the `pull_request` payload carries. A `dispatch-guard` job first checks that the `pr` input names an open, same-repository PR into `master` whose branch is the dispatched ref; if not, the preview, fact-sheet and `Sentinel` are skipped. A branch created before this trigger existed can't be dispatched: merge `master` into the branch or push a commit first.
 
 **Key environment variables in `preview-build`**:
 

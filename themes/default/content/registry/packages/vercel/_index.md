@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumiverse/pulumi-vercel/v5.33.1/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumiverse/pulumi-vercel/v5.33.3/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumiverse/pulumi-vercel/blob/v5.33.1/docs/_index.md
+edit_url: https://github.com/pulumiverse/pulumi-vercel/blob/v5.33.3/docs/_index.md
 title: Vercel Provider
 meta_desc: Provides an overview on how to configure the Pulumi Vercel provider.
 layout: package
@@ -19,11 +19,22 @@ The Vercel provider is available as a package in all Pulumi languages:
 
 ## Overview
 
-The Vercel provider is used to interact with resources supported by Vercel.
-The provider needs to be configured with the proper credentials before it can be used.
+Use the Vercel provider to manage Vercel resources with Pulumi.
 
-Use the navigation to the left to read about the available resources.
-## Example Usage
+For CI/CD, we recommend OpenID Connect (OIDC). The provider exchanges each job's identity token for a short-lived Vercel access token, so you don't need to store a personal access token in CI.
+
+- GitHub Actions
+- Separate plan and apply permissions
+- HCP Pulumi
+- Migrate from a personal access token
+- When to use a personal access token
+## Authenticating with OIDC
+
+Use version `5.32.2` or later of the Vercel provider for these examples.
+
+1. In your Vercel team's **Settings → Build and Deployment → OIDC Policies**, create a [Vercel CLI policy](https://vercel.com/docs/cli/oidc#create-a-vercel-cli-policy). Match the issuer, audience (`aud`), and claims that identify your job.
+2. Select the projects and commands the job needs. Under **Scopes enabled**, check that the policy includes `read:team` so the provider can look up your team.
+3. Set `team` to the slug or ID of the team that owns the policy.
 
 {{< chooser language "typescript,python,go,csharp,java,yaml" >}}
 {{% choosable language typescript %}}
@@ -32,8 +43,6 @@ Use the navigation to the left to read about the available resources.
 name: configuration-example
 runtime: nodejs
 config:
-    vercel:apiToken:
-        value: 'TODO: var.vercel_api_token'
     vercel:team:
         value: your_team_slug_or_id
 
@@ -51,8 +60,6 @@ import * as pulumi from "@pulumi/pulumi";
 name: configuration-example
 runtime: python
 config:
-    vercel:apiToken:
-        value: 'TODO: var.vercel_api_token'
     vercel:team:
         value: your_team_slug_or_id
 
@@ -70,8 +77,6 @@ import pulumi
 name: configuration-example
 runtime: dotnet
 config:
-    vercel:apiToken:
-        value: 'TODO: var.vercel_api_token'
     vercel:team:
         value: your_team_slug_or_id
 
@@ -95,8 +100,6 @@ return await Deployment.RunAsync(() =>
 name: configuration-example
 runtime: go
 config:
-    vercel:apiToken:
-        value: 'TODO: var.vercel_api_token'
     vercel:team:
         value: your_team_slug_or_id
 
@@ -123,8 +126,6 @@ func main() {
 name: configuration-example
 runtime: yaml
 config:
-    vercel:apiToken:
-        value: 'TODO: var.vercel_api_token'
     vercel:team:
         value: your_team_slug_or_id
 
@@ -141,8 +142,6 @@ config:
 name: configuration-example
 runtime: java
 config:
-    vercel:apiToken:
-        value: 'TODO: var.vercel_api_token'
     vercel:team:
         value: your_team_slug_or_id
 
@@ -173,13 +172,63 @@ public class App {
 
 {{% /choosable %}}
 {{< /chooser >}}
-## Authenticating with OIDC
 
-Instead of a long-lived `apiToken`, the provider can authenticate with an OIDC token issued by an external identity provider, such as your CI/CD provider. The provider exchanges it for a short-lived Vercel access token, so there is no Vercel secret to store or rotate.
+Request a fresh OIDC token in each job and set the `VERCEL_TERRAFORM_OIDC_TOKEN` environment variable. On HCP Pulumi, use the workspace's workload identity instead.
 
-The team needs an OIDC federation policy for the Vercel CLI that matches the issuer and claims of the OIDC token. Create it from the team's Build and Deployment settings, or with the `vercel.OidcFederationPolicy` resource using `client = "vercel"`. The permissions of the policy decide what the provider can manage. They must include `read:team`, which the provider needs to look up the team.
+Avoid passing the token as a Pulumi input variable. Pulumi can save it in the plan file and reuse it during apply, when it may have expired or lack write access.
+### GitHub Actions
 
-Then give the OIDC token to the provider with `oidcToken` or `oidcTokenFilePath`, and set `team` to the team of the policy:
+In the policy, select GitHub Actions and restrict access to your repository and plan workflow. For example, the default audience for the `acme/web` repository is `https://github.com/acme`.
+
+Give the job `id-token: write` so it can request an OIDC token. This example masks the token in the logs and passes it only to `pulumi preview`:
+
+```yaml
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pulumi/setup-pulumi@v3
+      - run: pulumi up
+      - name: Plan with Vercel OIDC
+        shell: bash
+        run: |
+          token=$(curl -fsS \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -er '.value')
+          echo "::add-mask::$token"
+          VERCEL_TERRAFORM_OIDC_TOKEN="$token" pulumi preview
+```
+
+If your policy uses a custom audience, add `-G --data-urlencode "audience=YOUR_AUDIENCE"` to the `curl` command.
+### Separate plan and apply permissions
+
+Vercel matches policies against the claims in the job's OIDC token, regardless of which Pulumi command you run. Use different claims for each policy so a plan job can't use the apply policy:
+
+- **Plan:** Match the plan workflow. Grant `read:team` and the read permissions needed to refresh resources and read functions.
+- **Apply:** Match a separate workflow on a protected branch. Require approval before the job requests its own token. Grant `read:team` and the read and write permissions needed to apply changes.
+
+Vercel [combines the permissions of all selected CLI commands](https://vercel.com/docs/cli/oidc#understand-command-based-permissions). Check **Scopes enabled** on the plan policy to make sure none of those commands grant write access.
+
+If multiple policies match, use `oidcPolicyId` or `VERCEL_TERRAFORM_OIDC_POLICY_ID` to select one. A job can select any policy it matches.
+### Migrate from a personal access token
+
+1. Move operations that require a user to a separate configuration. Set up OIDC policies and job tokens for the remaining operations.
+2. Remove `apiToken` from the provider configuration and unset `VERCEL_API_TOKEN` in CI. **`VERCEL_API_TOKEN` takes precedence over all OIDC environment variables.**
+3. Run a new plan and an approved apply with OIDC. Once no jobs depend on the old token, revoke it and delete the stored secret.
+
+The provider checks environment variables only when you omit `apiToken`, `oidcToken`, and `oidcTokenFilePath` from the provider configuration. It uses the first nonempty value in this order:
+
+1. `VERCEL_API_TOKEN`
+2. `VERCEL_TERRAFORM_OIDC_TOKEN`
+3. `VERCEL_TERRAFORM_OIDC_TOKEN_FILE_PATH`
+4. `TFC_WORKLOAD_IDENTITY_TOKEN_VERCEL`
+### Long-running jobs
+
+The provider needs a valid OIDC token to renew the Vercel access token. For long runs, have your CI system keep a fresh OIDC token in a file. Point `VERCEL_TERRAFORM_OIDC_TOKEN_FILE_PATH` or `oidcTokenFilePath` at that file. The provider rereads it on each exchange.
 
 ```yaml
 # Pulumi.yaml provider configuration file
@@ -192,19 +241,20 @@ config:
         value: your_team_slug_or_id
 
 ```
+### Multiple teams
 
-The access token is short-lived. The provider exchanges the OIDC token again shortly before the access token expires, which only works while the OIDC token is itself still valid: after that, the run fails when the access token expires. GitHub Actions OIDC tokens, for example, are valid for about 5 minutes. For longer runs, use `oidcTokenFilePath` with a file that is kept up to date, which the provider reads again on every exchange.
+Each exchange grants access to one team. Create a policy on each team and use a separate provider configuration for each.
+## When to use a personal access token
 
-When authenticating with OIDC:
+Use a [personal access token](https://vercel.com/account/tokens) for local runs without OIDC or for operations that require a user, such as deleting a project or managing OIDC policies. Set `VERCEL_API_TOKEN` only where needed.
 
-- The access token only gives access to the team set in `team`. To manage several teams, create a policy on each team and use one provider configuration per team.
-- The access token belongs to the Vercel CLI app rather than to a user. Vercel API endpoints that require a user, such as the ones behind `vercel.OidcFederationPolicy`, reject it.
-- Prefer the environment variables to Pulumi variables for the OIDC token. Pulumi saves variable values in plan files, so applying a saved plan would exchange the OIDC token from the time of the plan, which may have expired.
-- Environment variables are only read when the provider configuration sets none of `apiToken`, `oidcToken` and `oidcTokenFilePath`. `VERCEL_API_TOKEN` takes precedence over the OIDC ones, and the provider warns when both are set.
+[Scoping the token](https://vercel.com/docs/accounts/access-tokens#token-scoping-levels) to a team or project limits which resources it can access, but doesn't make it read-only.
+
+To manage policies with Pulumi, use vercel.OidcFederationPolicy with `client = "vercel"` in a separate configuration authenticated as a user. The OIDC access token belongs to the Vercel CLI app and can't manage its own policy.
 ## Configuration Reference
 
-- `apiToken` (String, Sensitive) The Vercel API Token to use. This can also be specified with the `VERCEL_API_TOKEN` shell environment variable. Tokens can be created from your [Vercel settings](https://vercel.com/account/tokens).
+- `apiToken` (String, Sensitive) The Vercel API token used to authenticate the provider. You can also set it with the `VERCEL_API_TOKEN` environment variable. For CI/CD, we recommend OIDC.
 - `oidcPolicyId` (String) The ID of the OIDC federation policy to exchange the OIDC token with. Only needed when more than one policy of the team matches the token. This can also be specified with the `VERCEL_TERRAFORM_OIDC_POLICY_ID` shell environment variable.
-- `oidcToken` (String, Sensitive) An OIDC token issued by an external identity provider, such as your CI/CD provider, to exchange for a short-lived Vercel access token instead of using an `apiToken`. This can also be specified with the `VERCEL_TERRAFORM_OIDC_TOKEN` shell environment variable, or on HCP Pulumi with the `TFC_WORKLOAD_IDENTITY_TOKEN_VERCEL` workload identity token. Requires `team`, and an OIDC federation policy for the Vercel CLI on that team that matches the token.
+- `oidcToken` (String, Sensitive) The identity token issued to your job. For CI/CD, use the `VERCEL_TERRAFORM_OIDC_TOKEN` environment variable or the `TFC_WORKLOAD_IDENTITY_TOKEN_VERCEL` workload identity token on HCP Pulumi. Requires `team` and a matching Vercel CLI OIDC policy on that team.
 - `oidcTokenFilePath` (String) The path to a file containing the OIDC token to exchange for a short-lived Vercel access token. The file is read again every time the access token is about to expire, so prefer it over `oidcToken` when the OIDC token is rotated during a run. This can also be specified with the `VERCEL_TERRAFORM_OIDC_TOKEN_FILE_PATH` shell environment variable.
-- `team` (String) The default Vercel Team to use when creating resources or reading functions. This can be provided as either a team slug, or team ID. The slug and ID are both available from the Team Settings page in the Vercel dashboard.
+- `team` (String) The default team slug or ID for resources and functions. Required for OIDC. Find both values in your team's settings in the Vercel dashboard.

@@ -17,6 +17,7 @@ package cmd
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -454,4 +455,105 @@ func TestMetadataSkipsDelistedPackage(t *testing.T) {
 	assert.Empty(t, docs, "no docs should be written for a delisted package")
 
 	assert.Contains(t, stdout.String(), "::warning title=Delisted package::test is delisted")
+}
+
+func TestValidateNameAndVersion(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"aws", "aws-native", "auth0", "1password"} {
+		spec := &schema.PackageSpec{Name: name, Version: "v1.0.0"}
+		assert.NoError(t, validateNameAndVersion(spec, name))
+	}
+	for _, name := range []string{
+		"", "AWS", "-aws", "aws-", "aws--native", "aws native", "aws/native", "aws.native", "aws_native",
+	} {
+		spec := &schema.PackageSpec{Name: name, Version: "v1.0.0"}
+		assert.ErrorContains(t, validateNameAndVersion(spec, "example"), "package name", "%q should be rejected", name)
+	}
+
+	spec := &schema.PackageSpec{Name: "runpod", Version: "v1.0.0"}
+	assert.NoError(t, validateNameAndVersion(spec, "runpod-native"))
+	assert.ErrorContains(t, validateNameAndVersion(spec, "other"), "doesn't match the schema name")
+
+	assert.ErrorContains(t, validateNameAndVersion(&schema.PackageSpec{Name: "aws"}, "aws"), "has no version")
+	spec = &schema.PackageSpec{Name: "aws", Version: "v1.0"}
+	assert.ErrorContains(t, validateNameAndVersion(spec, "aws"), "is not valid semver")
+}
+
+func TestMetadataRejectsInvalidInput(t *testing.T) {
+	t.Parallel()
+
+	const schemaURL = "https://example.com/schema.json"
+	fromURLs := func(providerName string) []string {
+		return []string{
+			"from-urls",
+			"--providerName", providerName,
+			"--schemaFileURL", schemaURL,
+			"--indexFileURL", "https://example.com/_index.md",
+		}
+	}
+
+	tests := []struct {
+		name    string
+		args    []string
+		client  stubDoer
+		wantErr string
+	}{
+		{
+			name:    "from-urls name",
+			args:    fromURLs("Example"),
+			client:  stubDoer{schemaURL: `{"name": "Example", "version": "1.0.0", "publisher": "example"}`},
+			wantErr: "package name",
+		},
+		{
+			name:    "from-urls name mismatch on a delisted package",
+			args:    fromURLs("other"),
+			client:  stubDoer{schemaURL: `{"name": "delisted", "version": "1.0.0", "publisher": "example"}`},
+			wantErr: "doesn't match the schema name",
+		},
+		{
+			name: "from-github name",
+			args: []string{
+				"from-github",
+				"--providerName", "Example",
+				"--repoSlug", "example/pulumi-example",
+				"--schemaFile", "schema.json",
+				"--version", "v1.0.0",
+			},
+			client: stubDoer{
+				"https://api.github.com/repos/example/pulumi-example/tags":                    `[]`,
+				"https://raw.githubusercontent.com/example/pulumi-example/v1.0.0/schema.json": `{"name": "Example"}`,
+			},
+			wantErr: "package name",
+		},
+		{
+			name:    "from-github version",
+			args:    []string{"from-github", "--repoSlug", "example/pulumi-example", "--version", "latest"},
+			client:  stubDoer{},
+			wantErr: "is not valid semver",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			metadataDir, packageDocsDir := t.TempDir(), t.TempDir()
+			delisted := []byte("deprecated: true\nname: delisted\n")
+			require.NoError(t, os.WriteFile(filepath.Join(metadataDir, "delisted.yaml"), delisted, 0o600))
+
+			cmd := PackageMetadataCmd(tt.client)
+			cmd.SetArgs(append(tt.args, "--metadataDir", metadataDir, "--packageDocsDir", packageDocsDir))
+			cmd.SetOut(io.Discard)
+			cmd.SetErr(io.Discard)
+
+			assert.ErrorContains(t, cmd.Execute(), tt.wantErr)
+
+			written, err := os.ReadDir(metadataDir)
+			require.NoError(t, err)
+			assert.Len(t, written, 1)
+			docs, err := os.ReadDir(packageDocsDir)
+			require.NoError(t, err)
+			assert.Empty(t, docs)
+		})
+	}
 }

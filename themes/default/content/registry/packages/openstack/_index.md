@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-openstack/v5.5.4/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-openstack/v5.6.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-openstack/blob/v5.5.4/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-openstack/blob/v5.6.0/docs/_index.md
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Openstack Provider
 meta_desc: Provides an overview on how to configure the Pulumi Openstack provider.
@@ -15,7 +15,7 @@ The Openstack provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/openstack`](https://www.npmjs.com/package/@pulumi/openstack)
 * Python: [`pulumi-openstack`](https://pypi.org/project/pulumi-openstack/)
 * Go: [`github.com/pulumi/pulumi-openstack/sdk/v5/go/openstack`](https://github.com/pulumi/pulumi-openstack)
-* .NET: [`Pulumi.Openstack`](https://www.nuget.org/packages/Pulumi.Openstack)
+* .NET: [`Pulumi.OpenStack`](https://www.nuget.org/packages/Pulumi.OpenStack)
 * Java: [`com.pulumi/openstack`](https://central.sonatype.com/artifact/com.pulumi/openstack)
 
 ## Overview
@@ -27,26 +27,16 @@ with the proper credentials before it can be used.
 Use the navigation to the left to read about the available resources.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    openstack:authUrl:
-        value: http://myauthurl:5000/v3
-    openstack:password:
-        value: pwd
-    openstack:region:
-        value: RegionOne
-    openstack:tenantName:
-        value: admin
-    openstack:userName:
-        value: admin
-
+```bash
+pulumi config set openstack:userName admin
+pulumi config set openstack:tenantName admin
+pulumi config set --secret openstack:password pwd
+pulumi config set openstack:authUrl http://myauthurl:5000/v3
+pulumi config set openstack:region RegionOne
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as openstack from "@pulumi/openstack";
@@ -57,24 +47,6 @@ const test_server = new openstack.compute.Instance("test-server", {});
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    openstack:authUrl:
-        value: http://myauthurl:5000/v3
-    openstack:password:
-        value: pwd
-    openstack:region:
-        value: RegionOne
-    openstack:tenantName:
-        value: admin
-    openstack:userName:
-        value: admin
-
-```
-
 ```python
 import pulumi
 import pulumi_openstack as openstack
@@ -85,24 +57,6 @@ test_server = openstack.compute.Instance("test-server")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    openstack:authUrl:
-        value: http://myauthurl:5000/v3
-    openstack:password:
-        value: pwd
-    openstack:region:
-        value: RegionOne
-    openstack:tenantName:
-        value: admin
-    openstack:userName:
-        value: admin
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -120,24 +74,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    openstack:authUrl:
-        value: http://myauthurl:5000/v3
-    openstack:password:
-        value: pwd
-    openstack:region:
-        value: RegionOne
-    openstack:tenantName:
-        value: admin
-    openstack:userName:
-        value: admin
-
-```
-
 ```go
 package main
 
@@ -161,24 +97,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    openstack:authUrl:
-        value: http://myauthurl:5000/v3
-    openstack:password:
-        value: pwd
-    openstack:region:
-        value: RegionOne
-    openstack:tenantName:
-        value: admin
-    openstack:userName:
-        value: admin
-
-```
-
-```yaml
 resources:
   # Create a web server
   test-server:
@@ -187,24 +105,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    openstack:authUrl:
-        value: http://myauthurl:5000/v3
-    openstack:password:
-        value: pwd
-    openstack:region:
-        value: RegionOne
-    openstack:tenantName:
-        value: admin
-    openstack:userName:
-        value: admin
-
-```
-
 ```java
 package generated_program;
 
@@ -386,6 +286,9 @@ The following configuration inputs are supported:
 * `maxRetries` - (Optional) If set to a value greater than 0, the OpenStack
   client will retry failed HTTP connections and Too Many Requests (429 code)
   HTTP responses with a `Retry-After` header within the specified value.
+  GET and HEAD requests answered with Request Timeout (408 code), which a load
+  balancer such as HAProxy may return when it closes an idle keep-alive
+  connection, are also retried.
 
 * `enableLogging` - (Optional) When enabled, generates verbose logs containing
   all the calls made to and responses received from OpenStack.
@@ -396,16 +299,9 @@ rather than use the endpoint which was returned to you in the service catalog.
 You can do this by configuring the `endpointOverrides` argument in the provider
 configuration:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    openstack:endpointOverrides:
-        value:
-            network: https://example.com:9696/v2.0/
-            volumev2: https://volumes.example.com:8776/v2/3eb25ae78e7b42d68276e9bca66c8e44/
-
+```bash
+pulumi config set --path 'openstack:endpointOverrides.network' https://example.com:9696/v2.0/
+pulumi config set --path 'openstack:endpointOverrides.volumev2' https://volumes.example.com:8776/v2/3eb25ae78e7b42d68276e9bca66c8e44/
 ```
 
 Note how each URL ends in a "/" and the `volumev2` service includes the
@@ -438,15 +334,8 @@ You can override service types if needed. For example, to use the
 `block-storage` service type instead of `volumev3`, configure the provider as
 follows:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    openstack:endpointOverrides:
-        value:
-            volumev3: block-storage
-
+```bash
+pulumi config set --path 'openstack:endpointOverrides.volumev3' block-storage
 ```
 
 This ensures that requests intended for `volumev3` are directed to the
@@ -487,17 +376,13 @@ following notes in mind:
 
 * To use networks, override the endpoint in your provider configuration
 
-```
-provider "openstack" {
-  user_name = "your-username"
-  password  = "your-password"
-  tenant_id = "your-tenant-id"
-  region    = "IAD"
-  auth_url  = "https://identity.api.rackspacecloud.com/v2.0/"
-  endpoint_overrides = {
-    "network" = "https://iad.networks.api.rackspacecloud.com/v2.0/"
-  }
-}
+```bash
+pulumi config set openstack:userName your-username
+pulumi config set --secret openstack:password your-password
+pulumi config set openstack:tenantId your-tenant-id
+pulumi config set openstack:region IAD
+pulumi config set openstack:authUrl https://identity.api.rackspacecloud.com/v2.0/
+pulumi config set --path 'openstack:endpointOverrides.network' https://iad.networks.api.rackspacecloud.com/v2.0/
 ```
 
 * Explicitly define the public and private networks in your

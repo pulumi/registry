@@ -423,6 +423,12 @@ html[data-theme="dark"] body.section-registry {
             color: var(--docs-fg-muted);
         }
 
+        // A group heading that is a toggle rather than a link ("Additional
+        // resources") keeps the link color, like the linked headings beside it.
+        .toggleButton.sidenav-group-label {
+            color: var(--color-violet-primary);
+        }
+
         // The chevron icons are near-black SVGs painted as backgrounds, which
         // `color` can't reach, so draw them as masks filled with the muted text color.
         .toggleButton div.keyboard-arrow-right-gray,
@@ -981,6 +987,42 @@ html[data-theme="dark"] body.section-registry {
         div.featured-package
         .package-version {
         color: var(--docs-fg-muted);
+    }
+
+    div.packages
+        section.featured-packages
+        div.featured-package
+        .package-footer {
+        border-top-color: var(--docs-card-border);
+    }
+
+    div.packages
+        section.featured-packages
+        div.featured-package
+        .package-title {
+        color: var(--docs-fg);
+    }
+
+    // Featured cards carry a light violet tint (violet-50 in light).
+    div.packages section.featured-packages div.featured-package {
+        background-color: color-mix(
+            in oklch,
+            var(--color-violet-300) 8%,
+            var(--docs-card)
+        );
+        border-color: color-mix(
+            in oklch,
+            var(--color-violet-300) 22%,
+            transparent
+        );
+
+        &:hover {
+            border-color: color-mix(
+                in oklch,
+                var(--color-violet-300) 45%,
+                transparent
+            );
+        }
     }
 
     // Packages count pill (bg-gray-100).

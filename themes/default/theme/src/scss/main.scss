@@ -395,6 +395,8 @@ $sitenav-offset: calc($sitenav-height + 16px);
 // reliably win. Must come after code-light so the dark code-panel rules land last.
 @import "docs/docs-theme";
 
+@import "components/choosable-prerender";
+
 // Auth-aware header swap. The inline script in head.html adds .is-signed-in
 // to <html> when the auth cookie is present, before first paint. These rules
 // live unlayered so they win against the buttons' display utilities.

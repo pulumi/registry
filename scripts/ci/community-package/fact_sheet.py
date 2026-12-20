@@ -29,11 +29,15 @@ def _verdict(manifest: Manifest) -> tuple[str, str]:
         return "❌", ("**Not ready.** A required check failed (see below). Fix upstream, then comment "
                      "`/check` to re-run.")
     if manifest.warnings:
-        return "🟡", ("**Passes the required checks, but review the warnings.** The plugin installs and "
-                     "docs generate, but one or more advisory checks did not pass — see the SDK installs "
+        return "🟡", ("**Passes the required checks, but review the warnings.** The plugin downloads and "
+                     "docs generate, but one or more advisory checks did not pass — see the SDK rows "
                      "and doc-lint below before approving.")
     return "✅", ("**Ready for approval.** All checks passed; a maintainer's review is still "
                  "required to merge.")
+
+
+def _failure_title(language: str) -> str:
+    return "plugin archive check failed" if language == "plugin" else f"{language} SDK check failed"
 
 
 def _stamp_lines() -> list[str]:
@@ -80,7 +84,7 @@ def render(manifest: Manifest) -> str:
     ]
     for result in manifest.installMatrix:
         if result.language == "plugin":
-            label = "plugin install"
+            label = "plugin archive"
         elif result.language == "package add":
             label = "package add"
         else:
@@ -107,6 +111,11 @@ def render(manifest: Manifest) -> str:
                       "value are usually the same. If this publisher already ships under a slug, use that one "
                       "so the two do not split. Without the entry the schema fetch from the registry backend "
                       "fails and falls back to VCS."]
+
+    if manifest.identityChanges:
+        lines += ["", "**Identity** ⚠️ this PR changes who stands behind the package. Confirm the package "
+                      "really moved before approving:", ""]
+        lines += [f"- {change}" for change in manifest.identityChanges]
 
     if not manifest.schemaVersionMatches:
         lines += ["", f"**Schema version** ❌ `{manifest.schemaFile}` declares version "
@@ -169,7 +178,7 @@ def render(manifest: Manifest) -> str:
         escaped = result.error.replace("```", "ˋˋˋ")
         lines += [
             "",
-            f"<details><summary>❌ {result.language} install failed</summary>",
+            f"<details><summary>❌ {_failure_title(result.language)}</summary>",
             "",
             f"`{result.command}`",
             "",

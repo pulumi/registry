@@ -60,6 +60,45 @@
                 </ul>
             </ul>
         {{ end }}
+        {{- /* Additional resources, opted into per package in
+               data/registry/package_links.yaml. Links to other sites open in a new
+               tab with the "↗" the pulumi/docs sidebar uses for offsite links;
+               pulumi.com pages don't. Same toggle markup as Guides, but the
+               heading toggles the group rather than linking anywhere. */ -}}
+        {{ $resources := partial "registry/package/additional-resources.html" $rawPackageName }}
+        {{ with $resources }}
+            <ul id="toc-expandable-menu-resources" class="toggle">
+                <ul class="collapsed">
+                    <li class="sidenav-topic">
+                        <button type="button" class="toggleButton sidenav-group-label" aria-expanded="false">Additional resources</button>
+                        <span class="toggleButton">
+                            <div class="icon icon-14-14 keyboard-arrow-right-gray"></div>
+                        </span>
+                    </li>
+                </ul>
+                <ul class="expanded">
+                    <li class="sidenav-topic sidenav-parent">
+                        <button type="button" class="toggleButton sidenav-group-label" aria-expanded="true">Additional resources</button>
+                        <span class="toggleButton">
+                            <div class="icon icon-14-14 keyboard-arrow-down-gray-14-14"></div>
+                        </span>
+                    </li>
+                    <div class="sidenav-subsection">
+                        <ul>
+                            {{ range . }}
+                                <li class="sidenav-topic">
+                                    {{ if .offsite }}
+                                        <a href="{{ .url }}" target="_blank" rel="noopener noreferrer">{{ .label }} ↗</a>
+                                    {{ else }}
+                                        <a href="{{ .url }}">{{ .label }}</a>
+                                    {{ end }}
+                                </li>
+                            {{ end }}
+                        </ul>
+                    </div>
+                </ul>
+            </ul>
+        {{ end }}
         {{ $sidenav_selected = cond (eq .Page.RelPermalink $apiDocsPath) "active" "" }}
         {{ if .GetPage $apiDocsPath }}
             <li class="sidenav-topic {{ $sidenav_selected }}">

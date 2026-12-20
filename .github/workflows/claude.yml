@@ -1,5 +1,9 @@
 name: Claude Code
 
+# `@claude` no longer runs an agent here. A mention from a person gets one fixed
+# reply per issue or PR that points at what to use instead. No model, no
+# checkout, no secrets.
+
 on:
   issue_comment:
     types: [created]
@@ -8,76 +12,56 @@ on:
   pull_request_review:
     types: [submitted]
   issues:
-    types: [opened, assigned]
+    types: [opened]
 
-concurrency:
-  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
   claude:
+    name: Point to the replacement
+    # Bots (review comments, other agents) get no reply. A review on a fork PR runs with a
+    # read-only token and can't reply, so those are skipped; a plain comment there still works.
+    # pulumi-bot is a user account, so the Bot checks don't catch it.
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && contains(github.event.issue.body, '@claude'))
+      github.actor != 'pulumi-bot' && (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.type != 'Bot') ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
+        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && github.event.review.user.type != 'Bot' && github.event.pull_request.head.repo.full_name == github.repository) ||
+        (github.event_name == 'issues' && contains(github.event.issue.body, '@claude') && github.event.issue.user.type != 'Bot')
+      )
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    # One run at a time per issue or PR, so two mentions at once get one reply.
+    concurrency:
+      group: claude-pointer-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
-      contents: write
-      pull-requests: write
       issues: write
-      id-token: write
-      actions: read
+      pull-requests: write
     steps:
-      - name: Check user permission
-        id: check_permission
-        uses: actions/github-script@v9
-        with:
-          script: |
-            let actor;
-            if (context.eventName === 'issue_comment' || context.eventName === 'pull_request_review_comment') {
-              actor = context.payload.comment.user.login;
-            } else if (context.eventName === 'pull_request_review') {
-              actor = context.payload.review.user.login;
-            } else {
-              actor = context.payload.issue.user.login;
-            }
+      # Fixed wording only: nothing from the comment goes into the reply or the script.
+      - name: Reply once per issue or PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          IS_PR: ${{ github.event.issue.pull_request != null || github.event.pull_request != null }}
+        run: |
+          set -euo pipefail
+          MARKER='<!-- claude-chat-retired -->'
+          SEEN=$(gh api "repos/$REPO/issues/$NUMBER/comments?per_page=100" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- claude-chat-retired -->"))) | .id')
+          if [ -n "$SEEN" ]; then
+            echo "Already replied on #$NUMBER."
+            exit 0
+          fi
+          BODY="$MARKER
+          \`@claude\` no longer runs an agent in this repository.
 
-            // Always allow whitelisted bots
-            const allowedBots = ['github-copilot[bot]'];
-            if (allowedBots.includes(actor)) {
-              core.setOutput('has_permission', 'true');
-              return;
-            }
+          **To make a change,** use your own coding agent (Claude Code, Codex, Cursor, GitHub Copilot, Pulumi Neo, or another) on a checkout of the branch. [\`AGENTS.md\`](https://github.com/$REPO/blob/master/AGENTS.md) has this repository's instructions for agents."
+          if [ "$IS_PR" = "true" ]; then
+            BODY="$BODY
 
-            try {
-              const { data: permissionData } = await github.rest.repos.getCollaboratorPermissionLevel({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                username: actor,
-              });
-
-              const permission = permissionData.permission;
-              const hasPermission = ['write', 'maintain', 'admin'].includes(permission);
-              core.setOutput('has_permission', hasPermission.toString());
-
-              if (!hasPermission) {
-                core.info(`User ${actor} has '${permission}' permission, which is insufficient. Skipping.`);
-              }
-            } catch (error) {
-              core.info(`Failed to check permissions for ${actor}: ${error.message}. Skipping.`);
-              core.setOutput('has_permission', 'false');
-            }
-
-      - name: Checkout repository
-        if: steps.check_permission.outputs.has_permission == 'true'
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-
-      - name: Run Claude Code
-        if: steps.check_permission.outputs.has_permission == 'true'
-        uses: anthropics/claude-code-action@v1
-        with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          **For a review of this pull request,** write a comment that mentions \`@pulumi-eon\`, then \`/review ultra\`."
+          fi
+          gh api "repos/$REPO/issues/$NUMBER/comments" -f body="$BODY" > /dev/null

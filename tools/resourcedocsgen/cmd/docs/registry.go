@@ -127,7 +127,7 @@ func genResourceDocsForPackageFromRegistryMetadata(
 		}
 	}
 
-	pulPkg, genctx, err := getPulumiPackageFromSchema(docsOutDir, mainSpec)
+	_, genctx, err := getPulumiPackageFromSchema(docsOutDir, mainSpec)
 	if err != nil {
 		return errors.Wrap(err, "generating package from schema file")
 	}
@@ -145,8 +145,10 @@ func genResourceDocsForPackageFromRegistryMetadata(
 		}
 	}
 
+	// Name the navigation file after the listed package, not the schema's own
+	// name: every package writes to the same folder.
 	slog.Info("Generating the package tree JSON file...")
-	if err := generatePackageTree(packageTreeJSONOutDir, pulPkg.Name, genctx); err != nil {
+	if err := generatePackageTree(packageTreeJSONOutDir, metadata.Name, genctx); err != nil {
 		return errors.Wrap(err, "generating package tree")
 	}
 

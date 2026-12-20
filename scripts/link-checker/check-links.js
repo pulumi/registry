@@ -1,5 +1,5 @@
 const { HtmlUrlChecker } = require("broken-link-checker");
-const Sitemapper = require("sitemapper");
+const Sitemapper = require("sitemapper").default;
 const fs = require("fs");
 const sitemap = new Sitemapper();
 

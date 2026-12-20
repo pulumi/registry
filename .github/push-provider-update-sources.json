@@ -1,0 +1,14 @@
+[
+  {
+    "sender": "pulumi/terraform-to-pulumi-registry-pipeline",
+    "packages": "*",
+    "schemaPrefix": "https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/",
+    "indexPrefix": "https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/"
+  },
+  {
+    "sender": "pulumi/pulumi-hcl",
+    "packages": ["hcl"],
+    "schemaPrefix": "https://raw.githubusercontent.com/pulumi/pulumi-hcl/",
+    "indexPrefix": "https://raw.githubusercontent.com/pulumi/pulumi-hcl/"
+  }
+]

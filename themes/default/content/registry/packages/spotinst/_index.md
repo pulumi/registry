@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-spotinst/v3.139.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-spotinst/v3.141.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-spotinst/blob/v3.139.0/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-spotinst/blob/v3.141.0/docs/_index.md
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Spotinst Provider
 meta_desc: Provides an overview on how to configure the Pulumi Spotinst provider.
@@ -15,7 +15,7 @@ The Spotinst provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/spotinst`](https://www.npmjs.com/package/@pulumi/spotinst)
 * Python: [`pulumi-spotinst`](https://pypi.org/project/pulumi-spotinst/)
 * Go: [`github.com/pulumi/pulumi-spotinst/sdk/v3/go/spotinst`](https://github.com/pulumi/pulumi-spotinst)
-* .NET: [`Pulumi.Spotinst`](https://www.nuget.org/packages/Pulumi.Spotinst)
+* .NET: [`Pulumi.SpotInst`](https://www.nuget.org/packages/Pulumi.SpotInst)
 * Java: [`com.pulumi/spotinst`](https://central.sonatype.com/artifact/com.pulumi/spotinst)
 
 ## Overview
@@ -27,20 +27,13 @@ with the proper credentials before it can be used.
 Use the navigation to the left to read about the available resources.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    spotinst:account:
-        value: 'TODO: "${var.spotinst_account}"'
-    spotinst:token:
-        value: 'TODO: "${var.spotinst_token}"'
-
+```bash
+pulumi config set spotinst:token <spotinst_token>
+pulumi config set spotinst:account <spotinst_account>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as spotinst from "@pulumi/spotinst";
@@ -51,18 +44,6 @@ const foo = new spotinst.aws.Elastigroup("foo", {});
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    spotinst:account:
-        value: 'TODO: "${var.spotinst_account}"'
-    spotinst:token:
-        value: 'TODO: "${var.spotinst_token}"'
-
-```
-
 ```python
 import pulumi
 import pulumi_spotinst as spotinst
@@ -73,18 +54,6 @@ foo = spotinst.aws.Elastigroup("foo")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    spotinst:account:
-        value: 'TODO: "${var.spotinst_account}"'
-    spotinst:token:
-        value: 'TODO: "${var.spotinst_token}"'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -102,18 +71,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    spotinst:account:
-        value: 'TODO: "${var.spotinst_account}"'
-    spotinst:token:
-        value: 'TODO: "${var.spotinst_token}"'
-
-```
-
 ```go
 package main
 
@@ -137,18 +94,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    spotinst:account:
-        value: 'TODO: "${var.spotinst_account}"'
-    spotinst:token:
-        value: 'TODO: "${var.spotinst_token}"'
-
-```
-
-```yaml
 resources:
   # Create an Elastigroup
   foo:
@@ -157,18 +102,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    spotinst:account:
-        value: 'TODO: "${var.spotinst_account}"'
-    spotinst:token:
-        value: 'TODO: "${var.spotinst_token}"'
-
-```
-
 ```java
 package generated_program;
 
@@ -234,16 +167,9 @@ Credentials will be set given the following precedence:
 
 The credentials can be merge in the chain by enabling the `MergeCredentialsChain` feature flag.
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    spotinst:account:
-        value: 'TODO: "${var.spotinst_account}"'
-    spotinst:featureFlags:
-        value: MergeCredentialsChain=true
-
+```bash
+pulumi config set spotinst:account <spotinst_account>
+pulumi config set spotinst:featureFlags MergeCredentialsChain=true
 ```
 
 Please note that if you omit the Spotinst account, resources will be created using the default account for your organization.

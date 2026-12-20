@@ -9,7 +9,7 @@ name: restapi
 package_status: ga
 publisher: mastercard
 repo_url: https://github.com/mastercard/terraform-provider-restapi
-schema_file_url: https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/mastercard/restapi/3.0.0/schema.json
+schema_file_url: https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/mastercard/restapi/3.0.1/schema.json
 title: restapi
-updated_on: 1772235343
-version: 3.0.0
+updated_on: 1797291324
+version: 3.0.1

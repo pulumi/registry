@@ -25,6 +25,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -48,6 +49,10 @@ var featuredPackages = []string{
 	"azure-native",
 	"gcp",
 	"kubernetes",
+	"cloudflare",
+	"terraform-provider",
+	"pulumiservice",
+	"delivery",
 }
 
 func PackageMetadataCmd(client HTTPDoer) *cobra.Command {
@@ -125,11 +130,15 @@ func packageMetadataFromURLsCmd(client HTTPDoer, metadataDir, packageDocsDir *st
 			return errors.WithMessage(err, "unable to read remote schema file")
 		}
 
+		if err := validateNameAndVersion(mainSpec, providerName); err != nil {
+			return err
+		}
+
 		if skip, err := skipDelistedPackage(cmd, metadataDir, mainSpec.Name, mainSpec.Version); err != nil || skip {
 			return err
 		}
 
-		err = writePackageMetadata(mainSpec, providerName, schemaFileURL, metadataDir, time.Now(), nil)
+		err = writePackageMetadata(mainSpec, schemaFileURL, metadataDir, time.Now(), nil)
 		if err != nil {
 			return err
 		}
@@ -213,6 +222,10 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 		metadataDir := *metadataDir
 		packageDocsDir := *packageDocsDir
 
+		if err := validateVersion(version); err != nil {
+			return err
+		}
+
 		publishedDate := time.Now()
 		// try and get the version release data using the github releases API
 		if pd, ok, err := inferPublishDate(client, repoSlug, version); err != nil {
@@ -233,6 +246,10 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 
 		contract.Assertf(version != "", "version is a required field")
 		mainSpec.Version = version
+
+		if err := validateNameAndVersion(mainSpec, providerName); err != nil {
+			return err
+		}
 
 		if skip, err := skipDelistedPackage(cmd, metadataDir, mainSpec.Name, version); err != nil || skip {
 			return err
@@ -255,7 +272,7 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 			mainSpec.Publisher = publisher
 		}
 
-		err = writePackageMetadata(mainSpec, providerName, schemaURL, metadataDir, publishedDate, &repoSlug)
+		err = writePackageMetadata(mainSpec, schemaURL, metadataDir, publishedDate, &repoSlug)
 		if err != nil {
 			return errors.Wrap(err, "generating package metadata")
 		}
@@ -291,7 +308,10 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 				continue
 			}
 
-			content = normalizeDocs(content)
+			content, err = filterFrontMatter(normalizeDocs(content), url)
+			if err != nil {
+				return err
+			}
 
 			frontmatter := []byte(`---
 # WARNING: this file was fetched from ` + url + `
@@ -303,12 +323,7 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 			}
 			frontmatter = append(frontmatter, []byte(`edit_url: `+editURL+"\n")...)
 
-			if rest, ok := bytes.CutPrefix(bytes.TrimLeft(content, "\n\t\r "), []byte("---\n")); ok {
-				content = append(frontmatter, rest...)
-			} else {
-				return fmt.Errorf(`expected file %s to start with YAML front-matter ("---\n"), found leading %q`,
-					url, strings.Split(string(content), "\n")[0])
-			}
+			content = append(frontmatter, bytes.TrimPrefix(content, []byte("---\n"))...)
 
 			if err := pkg.EmitFile(packageDocsDir, remoteFile.name, content); err != nil {
 				return errors.Wrapf(err, "writing %s file", remoteFile.name)
@@ -321,30 +336,47 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 	return cmd
 }
 
+var packageNamePattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+// Callers must run validateNameAndVersion before writing metadata.
+func validateNameAndVersion(spec *schema.PackageSpec, providerName string) error {
+	contract.Assertf(providerName != "", "providerName is required, and should never be empty")
+
+	var errs []error
+	if !packageNamePattern.MatchString(spec.Name) {
+		errs = append(errs, fmt.Errorf(
+			"package name %q must be lowercase letters, digits and single hyphens", spec.Name))
+	}
+	if spec.Name != providerName && !legacyNameRuleException(spec.Name, providerName) {
+		errs = append(errs, fmt.Errorf(
+			"--providerName doesn't match the schema name: %q != %q", providerName, spec.Name))
+	}
+	if spec.Version == "" {
+		errs = append(errs, fmt.Errorf("schema for %q has no version", spec.Name))
+	} else {
+		errs = append(errs, validateVersion(spec.Version))
+	}
+	return stderrors.Join(errs...)
+}
+
+func validateVersion(version string) error {
+	if _, err := semver.Parse(strings.TrimPrefix(version, "v")); err != nil {
+		return fmt.Errorf("version %q is not valid semver: %w", version, err)
+	}
+	return nil
+}
+
 func writePackageMetadata(
-	spec *schema.PackageSpec, providerName, schemaURL, metadataDir string, updatedOn time.Time, repoSlug *repoSlug,
+	spec *schema.PackageSpec, schemaURL, metadataDir string, updatedOn time.Time, repoSlug *repoSlug,
 ) error {
-	// Validate the schema for usage.
+	// Validate the rest of the schema for usage. Callers have already run
+	// validateNameAndVersion.
 	//
 	// A schema is valid if:
-	// - spec.Name is non-empty (and it matches providerName)
-	// - spec.Version is non-empty, and valid semver
 	// - spec.Keywords is valid
 	// - spec.Publisher is non-empty
 
 	var validationErrors []error
-
-	if spec.Name != providerName && !legacyNameRuleException(spec.Name, providerName) {
-		validationErrors = append(validationErrors, fmt.Errorf(
-			"--providerName doesn't match the schema name: %q != %q", providerName, spec.Name))
-	}
-	contract.Assertf(providerName != "", "providerName is required, and should never be empty")
-
-	if spec.Version == "" {
-		validationErrors = append(validationErrors, fmt.Errorf("schema for %q has no version", spec.Name))
-	} else if _, err := semver.Parse(strings.TrimPrefix(spec.Version, "v")); err != nil {
-		validationErrors = append(validationErrors, fmt.Errorf("version %q is not valid semver: %w", spec.Version, err))
-	}
 
 	category, err := getPackageCategory(spec)
 	if err != nil {
@@ -716,13 +748,12 @@ func readDocsFile(client HTTPDoer, url string) ([]byte, error) {
 		return nil, err
 	}
 
-	content = normalizeDocs(content)
-
-	rest, ok := bytes.CutPrefix(bytes.TrimLeft(content, "\n\t\r "), []byte("---\n"))
-	if !ok {
-		return nil, fmt.Errorf(`expected file %s to start with YAML front-matter ("---\n"), found leading %q`,
-			url, strings.Split(string(content), "\n")[0])
+	content, err = filterFrontMatter(normalizeDocs(content), url)
+	if err != nil {
+		return nil, err
 	}
+
+	rest := bytes.TrimPrefix(content, []byte("---\n"))
 
 	if strings.HasPrefix(url, "https://raw.githubusercontent.com/") {
 		editURL := computeEditURLFromGitHubUserContentURL(url)

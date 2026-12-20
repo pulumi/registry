@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-dnsimple/v5.3.3/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-dnsimple/v5.3.4/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-dnsimple/blob/v5.3.3/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-dnsimple/blob/v5.3.4/docs/_index.md
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: DNSimple Provider
 meta_desc: Provides an overview on how to configure the Pulumi DNSimple provider.
@@ -15,13 +15,11 @@ The DNSimple provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/dnsimple`](https://www.npmjs.com/package/@pulumi/dnsimple)
 * Python: [`pulumi-dnsimple`](https://pypi.org/project/pulumi-dnsimple/)
 * Go: [`github.com/pulumi/pulumi-dnsimple/sdk/v5/go/dnsimple`](https://github.com/pulumi/pulumi-dnsimple)
-* .NET: [`Pulumi.Dnsimple`](https://www.nuget.org/packages/Pulumi.Dnsimple)
+* .NET: [`Pulumi.DNSimple`](https://www.nuget.org/packages/Pulumi.DNSimple)
 * Java: [`com.pulumi/dnsimple`](https://central.sonatype.com/artifact/com.pulumi/dnsimple)
 
 ## Overview
 
----
-## page_title: "Provider: DNSimple"
 The DNSimple provider allows you to manage DNS records, domains, certificates, and other DNSimple resources using Pulumi.
 
 This provider enables you to treat your DNS and domain infrastructure as code, making it easier to version, review, and manage your DNSimple resources alongside your other infrastructure.
@@ -33,16 +31,9 @@ The provider requires authentication credentials to interact with the DNSimple A
 2. **Environment variables** (recommended for CI/CD and production)
 ### Using Provider Configuration
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    dnsimple:account:
-        value: 'TODO: var.dnsimple_account'
-    dnsimple:token:
-        value: 'TODO: var.dnsimple_token'
-
+```bash
+pulumi config set --secret dnsimple:token <dnsimple_token>
+pulumi config set dnsimple:account <dnsimple_account>
 ```
 ### Using Environment Variables
 
@@ -56,20 +47,13 @@ See the Configuration Reference section below for all configuration options.
 
 Configure the provider:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    dnsimple:account:
-        value: 'TODO: var.dnsimple_account'
-    dnsimple:token:
-        value: 'TODO: var.dnsimple_token'
-
+```bash
+pulumi config set --secret dnsimple:token <dnsimple_token>
+pulumi config set dnsimple:account <dnsimple_account>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 
@@ -82,18 +66,6 @@ const dnsimpleAccount = config.require("dnsimpleAccount");
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    dnsimple:account:
-        value: 'TODO: var.dnsimple_account'
-    dnsimple:token:
-        value: 'TODO: var.dnsimple_token'
-
-```
-
 ```python
 import pulumi
 
@@ -106,18 +78,6 @@ dnsimple_account = config.require("dnsimpleAccount")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    dnsimple:account:
-        value: 'TODO: var.dnsimple_account'
-    dnsimple:token:
-        value: 'TODO: var.dnsimple_token'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -136,18 +96,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    dnsimple:account:
-        value: 'TODO: var.dnsimple_account'
-    dnsimple:token:
-        value: 'TODO: var.dnsimple_token'
-
-```
-
 ```go
 package main
 
@@ -171,18 +119,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    dnsimple:account:
-        value: 'TODO: var.dnsimple_account'
-    dnsimple:token:
-        value: 'TODO: var.dnsimple_token'
-
-```
-
-```yaml
 configuration:
   dnsimpleToken:
     type: string
@@ -192,18 +128,6 @@ configuration:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    dnsimple:account:
-        value: 'TODO: var.dnsimple_account'
-    dnsimple:token:
-        value: 'TODO: var.dnsimple_token'
-
-```
-
 ```java
 package generated_program;
 

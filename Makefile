@@ -37,7 +37,7 @@ lint-resourcedocsgen:
 	cd tools/resourcedocsgen/ && golangci-lint run --config ../../.golangci.yml
 
 .PHONY: test
-test: test-infra test-preview-comment test-theme
+test: test-infra test-preview-comment test-publish-agent-branch test-unpack-preview-site test-list-buckets test-theme
 	cd ./tools/resourcedocsgen && go test ./...
 
 .PHONY: test-infra
@@ -55,6 +55,21 @@ test-theme:
 .PHONY: test-preview-comment
 test-preview-comment:
 	./scripts/ci/test-preview-comment.sh
+
+# Covers the archive checks the PR preview deploy job runs before it unpacks the built site.
+.PHONY: test-unpack-preview-site
+test-unpack-preview-site:
+	./scripts/ci/test-unpack-preview-site.sh
+
+# Covers which buckets scripts/ci/list-buckets.sh reports as deletable. Offline: aws and curl are stubbed.
+.PHONY: test-list-buckets
+test-list-buckets:
+	./scripts/ci/test-list-buckets.sh
+
+# Covers the checks the check-links workflow applies before pushing the agent's branch.
+.PHONY: test-publish-agent-branch
+test-publish-agent-branch:
+	node --test scripts/ci/publish-agent-branch.test.js
 
 .PHONY: build
 build: build-assets
@@ -75,7 +90,8 @@ _ := $(shell if ! [ -x ${HELPMAKEGO} ]; then \
 	fi \
 )
 
-DOCSGEN_SRC_HASH := $(shell find tools/resourcedocsgen -name '*.go' -o -name '*.tmpl' -o -name 'go.sum' | sort | xargs sha256sum | sha256sum | cut -d' ' -f1)
+# clean-site runs on Hugo's output, so its sources don't change the generated docs.
+DOCSGEN_SRC_HASH := $(shell find tools/resourcedocsgen \( -name '*.go' -o -name '*.tmpl' -o -name 'go.sum' \) -not -path '*/pkg/pagehtml/*' -not -name 'clean_site*.go' | sort | xargs sha256sum | sha256sum | cut -d' ' -f1)
 
 bin/resourcedocsgen: $(shell ${HELPMAKEGO} tools/resourcedocsgen)
 	go build -C tools/resourcedocsgen -ldflags "-X github.com/pulumi/registry/tools/resourcedocsgen/cmd/docs.sourceHash=$(DOCSGEN_SRC_HASH)" -o ../../bin ./...
@@ -116,8 +132,14 @@ api-docs/%: .make/content/registry/packages/$$*/api-docs ;
 serve:
 	${HUGO_SERVE}
 
+# pull-request.yml runs the build in a job with no credentials, then ci-pull-request with
+# them on the public/ the build produced.
+.PHONY: ci-pull-request-build
+ci-pull-request-build: ensure
+	./scripts/ci/pull-request-build.sh
+
 .PHONY: ci-pull-request
-ci-pull-request: ensure
+ci-pull-request:
 	./scripts/ci/pull-request.sh
 
 .PHONY: ci-pull-request-closed
@@ -128,9 +150,9 @@ ci-pull-request-closed:
 ci-scheduled:
 	./scripts/ci/scheduled.sh
 
-.PHONY: ci_push
-ci_push:: ensure
-	./scripts/ci/push.sh
+.PHONY: ci-build-site
+ci-build-site: ensure
+	./scripts/ci/build-site.sh
 
 .PHONY: serve-assets
 serve-assets:

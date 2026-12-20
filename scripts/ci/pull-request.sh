@@ -2,20 +2,24 @@
 
 set -o errexit -o pipefail
 
+# Publishes a PR preview from the site scripts/ci/pull-request-build.sh already built into
+# public/.
+
 missing=()
-for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY PULUMI_ACCESS_TOKEN; do
+for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
     [ -n "${!name:-}" ] || missing+=("${name}")
 done
 if [ ${#missing[@]} -gt 0 ]; then
-    echo "Cannot build a preview: ${missing[*]} not set."
-    echo "The calling workflow needs id-token: write, a pulumi/auth-actions step that feeds"
-    echo "pulumi/esc-action, ESC_ACTION_ENVIRONMENT=pulumi/github-secrets/pulumi-registry,"
-    echo "and an OIDC role for AWS."
+    echo "Cannot deploy a preview: ${missing[*]} not set."
+    echo "The calling job needs id-token: write and an OIDC role for AWS."
+    exit 1
+fi
+
+if [ ! -d public ]; then
+    echo "No built site in public/. Run 'make ci-pull-request-build' first."
     exit 1
 fi
 
 aws sts get-caller-identity
 
-./scripts/ci/validate-packages.sh
-./scripts/ci/build.sh preview
 ./scripts/ci/sync.sh preview

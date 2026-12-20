@@ -51,3 +51,5 @@ __pycache__/
 /.broken-links.json
 /.broken-links-pr.txt
 /.broken-links-report.md
+/.broken-links-pr.md
+/.handoff/

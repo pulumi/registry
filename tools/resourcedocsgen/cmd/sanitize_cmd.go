@@ -26,7 +26,7 @@ import (
 // normalizeDocs applies the content repairs resourcedocsgen performs on every
 // docs file it writes: end-of-line normalization and malformed Hugo shortcode
 // delimiter repair. It is lenient and idempotent and never fails on content
-// shape, so callers on `set -e` paths can apply it unconditionally.
+// shape.
 func normalizeDocs(content []byte) []byte {
 	content = bytes.ReplaceAll(content, []byte("\r\n"), []byte("\n"))
 	return sanitizeShortcodeDelimiters(content)
@@ -38,15 +38,19 @@ func normalizeDocs(content []byte) []byte {
 // raw curl straight into the Hugo content tree, so it never passes through
 // readDocsFile's repair. Piping that file through this command applies the
 // identical repair, so a malformed delimiter from any docs source is fixed
-// once, in one place, rather than re-implemented per consumer.
+// once, in one place, rather than re-implemented per consumer. It also applies
+// filterFrontMatter, as the fetch commands do, so it fails on a page whose front
+// matter can't be read.
 func SanitizeDocsCmd() *cobra.Command {
 	var inPlace bool
 	cmd := &cobra.Command{
 		Use:   "sanitize-docs [file]",
-		Short: "Repair malformed Hugo shortcode delimiters in a docs file",
-		Long: "Read a docs file (or stdin) and repair malformed Hugo shortcode opening " +
-			"delimiters (\"{{ <\" / \"{{ %\"), which otherwise abort the Hugo site build. " +
-			"Writes the result to stdout, or back to the file with --in-place.",
+		Short: "Repair a fetched docs file before Hugo reads it",
+		Long: "Read a docs file (or stdin), repair malformed Hugo shortcode opening " +
+			"delimiters (\"{{ <\" / \"{{ %\"), which otherwise abort the Hugo site build, " +
+			"and keep only the front matter keys a fetched page may set. " +
+			"Writes the result to stdout, or back to the file with --in-place. " +
+			"Fails, writing nothing, if the front matter can't be read.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if inPlace && len(args) != 1 {
@@ -66,7 +70,14 @@ func SanitizeDocsCmd() *cobra.Command {
 				return err
 			}
 
-			output := normalizeDocs(input)
+			source := "stdin"
+			if len(args) == 1 {
+				source = args[0]
+			}
+			output, err := filterFrontMatter(normalizeDocs(input), source)
+			if err != nil {
+				return err
+			}
 
 			if inPlace {
 				return os.WriteFile(args[0], output, 0o600)

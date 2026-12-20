@@ -9,6 +9,20 @@ const SELECTOR = '[data-component="pulumi-ai-menu"]';
 const TRIGGER_SELECTOR = '[data-role="trigger"]';
 const DROPDOWN_SELECTOR = '[data-role="dropdown"]';
 
+const neoUrl = (prompt: string): string => {
+    const url = new URL("/neo", "https://app.pulumi.com");
+    url.searchParams.set("prompt", prompt);
+    url.searchParams.set("prefer_signup", "true");
+    return url.href;
+};
+
+// The links have no href until the menu opens, so that crawlers do not find the URLs.
+const setItemLinks = (items: HTMLElement[]) => {
+    items.forEach((item) => {
+        item.setAttribute("href", neoUrl(item.dataset.neoPrompt));
+    });
+};
+
 const collectMenus = (): MenuElements[] => {
     return Array.from(document.querySelectorAll<HTMLElement>(SELECTOR))
         .map((root) => {
@@ -36,6 +50,7 @@ const closeMenu = ({ root, trigger, dropdown }: MenuElements) => {
 };
 
 const openMenu = ({ root, trigger, dropdown, items }: MenuElements) => {
+    setItemLinks(items);
     root.classList.add("is-open");
     trigger.setAttribute("aria-expanded", "true");
     dropdown.removeAttribute("hidden");

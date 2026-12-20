@@ -1,7 +1,6 @@
 ---
-# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/philips-software/hsdp/1.4.0/index.md
+# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/philips-software/hsdp/1.4.5/index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Hsdp Provider
 meta_desc: Provides an overview on how to configure the Pulumi Hsdp provider.
 layout: package
@@ -292,6 +291,6 @@ In addition to generic provider arguments (e.g. alias and version), the followin
 * `mdmUrl` - (Optional) The base URL of the MDM service. Auto-discovered from region and environment.
 * `sharedKey` - (Optional) The shared key as provided by HSDP. Actions which require API signing will not work if this value is missing.
 * `secretKey` - (Optional) The secret key as provided by HSDP. Actions which require API signing will not work if this value is missing.
-* `retryMax` - (Optional) Integer, when > 0 will use a retry-able HTTP client and retry requests when applicable.
+* `retryMax` - (Optional) Integer, maximum number of retries for API requests that hit a rate limit (HTTP 429) or a transient server error, with exponential backoff (honoring the `Retry-After` header when present). Defaults to `4`. Set to `0` to disable retries.
 * `debugLog` - (Optional) If set to a path, when debug is enabled outputs details to this file
 * `debugStderr` - (Optional) If set to true sends debug logs to `stderr`

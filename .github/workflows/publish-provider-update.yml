@@ -1,4 +1,5 @@
 permissions: write-all # Equivalent to default permissions plus id-token: write
+cache-mode: none
 env:
   # The path within the Pulumi provider repo to the schema file.
   PROVIDER_SCHEMA_PATH: ${{ github.event.client_payload.schema-path }}
@@ -61,7 +62,9 @@ jobs:
         uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
-      - run: printf "Unknown event type '%s'\n" "${{ github.event.action}}"
+      - env:
+          EVENT_TYPE: ${{ github.event.action }}
+        run: printf "Unknown event type '%s'\n" "$EVENT_TYPE"
       - name: fail
         run: exit 1
 
@@ -82,11 +85,11 @@ jobs:
         uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
-      - run: echo "Building ${{ env.PROVIDER_SHORT_NAME }} docs @ ${{ env.PROVIDER_VERSION }}"
+      - run: echo "Building $PROVIDER_SHORT_NAME docs @ $PROVIDER_VERSION"
       - name: checkout registry repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: tools/resourcedocsgen/go.mod
           cache-dependency-path: tools/resourcedocsgen/go.sum
@@ -95,10 +98,10 @@ jobs:
       - name: Generate Package Metadata
         run: >-
           ./tools/resourcedocsgen/resourcedocsgen metadata from-github
-          --providerName=${{ env.PROVIDER_SHORT_NAME }}
-          --repoSlug pulumi/pulumi-${{ env.PROVIDER_SHORT_NAME }}
-          --schemaFile="${{ env.PROVIDER_SCHEMA_PATH }}"
-          --version="${{ env.PROVIDER_VERSION }}"
+          --providerName="$PROVIDER_SHORT_NAME"
+          --repoSlug="pulumi/pulumi-$PROVIDER_SHORT_NAME"
+          --schemaFile="$PROVIDER_SCHEMA_PATH"
+          --version="$PROVIDER_VERSION"
           --publisher Pulumi
       - name: git status
         run: git status && git diff
@@ -134,17 +137,38 @@ jobs:
                 exit 1
             fi
           }
-          PROVIDER_VERSION="${{ env.PROVIDER_VERSION }}"         should_not_set PROVIDER_VERSION
-          PROVIDER_SCHEMA_PATH="${{ env.PROVIDER_SCHEMA_PATH }}" should_not_set PROVIDER_SCHEMA_PATH
+          should_not_set PROVIDER_VERSION
+          should_not_set PROVIDER_SCHEMA_PATH
+      - name: checkout registry repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the sender may publish this package from these URLs
+        env:
+          SOURCES: .github/push-provider-update-sources.json
+        run: |
+          if jq --exit-status --arg name "$PROVIDER_SHORT_NAME" \
+              --arg schema "$PROVIDER_SCHEMA_URL" --arg index "$PROVIDER_INDEX_URL" '
+                any(.[]; . as $s
+                  | ($s.packages == "*" or ($s.packages | index($name)) != null)
+                  and ($schema | startswith($s.schemaPrefix))
+                  and ($index | startswith($s.indexPrefix)))
+              ' "$SOURCES" > /dev/null; then
+            exit 0
+          fi
+          printf 'No entry in %s lets %q be published from schema-url %q and index-url %q\n' \
+            "$SOURCES" "$PROVIDER_SHORT_NAME" "$PROVIDER_SCHEMA_URL" "$PROVIDER_INDEX_URL"
+          exit 1
       - name: Fetch upstream schema
         run: |
-          curl "${{ env.PROVIDER_SCHEMA_URL }}" > ${{ runner.temp }}/schema.json
-          echo "PROVIDER_VERSION=$(jq .version --raw-output --exit-status ${{ runner.temp }}/schema.json)" >> "$GITHUB_ENV"
-      - run: echo "Building ${{ env.PROVIDER_SHORT_NAME }} docs @ ${{ env.PROVIDER_VERSION }}"
-      - name: checkout registry repo
-        uses: actions/checkout@v7
+          curl -- "$PROVIDER_SCHEMA_URL" > "$RUNNER_TEMP/schema.json"
+          version=$(jq .version --raw-output --exit-status "$RUNNER_TEMP/schema.json")
+          if ! [[ "$version" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]; then
+            printf 'Schema version is not valid semver: %q\n' "$version"
+            exit 1
+          fi
+          echo "PROVIDER_VERSION=$version" >> "$GITHUB_ENV"
+      - run: echo "Building $PROVIDER_SHORT_NAME docs @ $PROVIDER_VERSION"
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: tools/resourcedocsgen/go.mod
           cache-dependency-path: tools/resourcedocsgen/go.sum
@@ -167,9 +191,9 @@ jobs:
       - name: Generate Package Metadata
         run: >-
           ./tools/resourcedocsgen/resourcedocsgen metadata from-urls
-          --providerName  "${{ env.PROVIDER_SHORT_NAME }}"
-          --schemaFileURL "${{ env.PROVIDER_SCHEMA_URL }}"
-          --indexFileURL  "${{ env.PROVIDER_INDEX_URL  }}"
+          --providerName  "$PROVIDER_SHORT_NAME"
+          --schemaFileURL "$PROVIDER_SCHEMA_URL"
+          --indexFileURL  "$PROVIDER_INDEX_URL"
       - name: git status
         run: git status && git diff
       - name: Create registry PR
@@ -204,11 +228,11 @@ jobs:
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"
-          SLACK_MESSAGE: "provider docs build failure in pulumi/registry repo :meow_sad:"
+          SLACK_MESSAGE: "provider docs build failure in pulumi/registry repo"
           SLACK_USERNAME: registrybot
           SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png

@@ -14,18 +14,81 @@ on:
         type: boolean
         default: false
 permissions:
-  id-token: write # This is required for requesting the JWT
   contents: read
 jobs:
-  publish:
-    name: Publish
+  tools:
+    cache-mode: none
+    name: Build tools
     # A dispatch can pick any branch; only run master's reviewed publish code with production credentials.
     if: github.ref == 'refs/heads/master'
-    env:
-      GOPATH: ${{ github.workspace }}/go
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      checksums: ${{ steps.build.outputs.checksums }}
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build registry-mirror tools
+        id: build
+        uses: ./.github/actions/build-mirror-tools
+        with:
+          tools: registry-mirror-discover registry-mirror-publish
+
+  plan:
+    cache-mode: none
+    name: Plan
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history needed to diff against the commit before the push
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+
+      - name: Work out which packages to publish
+        run: |
+          read -ra specs <<< "$SPECS"
+          uv run --with pyyaml scripts/ci/publish_to_registry.py \
+            --plan-out "$RUNNER_TEMP/publish-plan.json" \
+            ${specs:+--specs "${specs[@]}"} ${BASE_SHA:+--base "$BASE_SHA"}
+        env:
+          SPECS: ${{ inputs.specs }}
+          # A push can carry several commits (e.g. a merge queue batch); diff all of them, not just HEAD~1.
+          BASE_SHA: ${{ github.event.before }}
+
+      - name: Upload the publish plan
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publish-plan
+          path: ${{ runner.temp }}/publish-plan.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  publish:
+    cache-mode: none
+    name: Publish
+    # Runs when the tools or plan job failed too, so the primary step fails and the legacy fallback takes over.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.tools.result != 'skipped' }}
+    needs: [tools, plan]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Authenticate to Pulumi Cloud
         id: pulumi-auth
@@ -42,47 +105,51 @@ jobs:
           environment: pulumi/github-secrets/pulumi-registry
           export-environment-variables: false
       - name: Check out branch
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
+          persist-credentials: false
           # Full history needed for registry-mirror-discover to find package versions
           fetch-depth: 0
 
-      - name: Install Go
-        uses: actions/setup-go@v7
-        id: setup-go
+      - name: Download registry-mirror tools
+        # A failed tool build still has to reach the legacy fallback below.
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          go-version-file: tools/resourcedocsgen/go.mod
-          cache-dependency-path: tools/resourcedocsgen/go.sum
+          name: registry-mirror-tools
+          path: bin
 
-      - name: Configure git for private Go modules
-        run: git config --global url."https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools".insteadOf "https://github.com/pulumi/registry-mirror-tools"
+      - name: Check the registry-mirror tools against the checksums from the tools job
+        continue-on-error: true
+        run: |
+          mkdir -p bin && cd bin
+          if ! sha256sum --check --strict <<< "$CHECKSUMS"; then
+            rm -f registry-mirror-*
+            exit 1
+          fi
+          chmod +x registry-mirror-*
+        env:
+          CHECKSUMS: ${{ needs.tools.outputs.checksums }}
 
-      - name: Get registry-mirror-discover version
-        id: mirror-version
-        run: echo "hash=$(grep 'REGISTRY_MIRROR_TOOLS_COMMIT=' scripts/generate-versioned-docs.sh | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache registry-mirror binaries
-        uses: actions/cache@v6
+      - name: Download the publish plan
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: |
-            bin/registry-mirror-discover
-            bin/registry-mirror-publish
-          key: registry-mirror-tools-${{ steps.mirror-version.outputs.hash }}-go${{ steps.setup-go.outputs.go-version }}
+          name: publish-plan
+          path: ${{ runner.temp }}
 
       - name: Install Pulumi CLI for the legacy fallback
-        uses: pulumi/actions@96c7761824268174e0d2a4e8c7d75671eebd24a7 # v7
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7
 
-      - name: Install uv for publish
-        uses: astral-sh/setup-uv@v7
+      - name: Install uv for the legacy fallback
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+
       - name: Publish to registry (primary)
         id: mirror-publish
         continue-on-error: true
-        run: uv run --with pyyaml scripts/ci/publish_to_registry.py ${DRY_RUN:+--dry-run} ${SPECS:+--specs $SPECS} ${BASE_SHA:+--base $BASE_SHA}
+        run: |
+          python3 scripts/ci/publish_to_registry.py --plan-in "$RUNNER_TEMP/publish-plan.json" ${DRY_RUN:+--dry-run}
         env:
-          SPECS: ${{ inputs.specs }}
-          # A push can carry several commits (e.g. a merge queue batch); diff all of them, not just HEAD~1.
-          BASE_SHA: ${{ github.event.before }}
           DRY_RUN: ${{ inputs.dry-run && 'true' || '' }}
           PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
           PULUMI_API_URL: https://api.pulumi.com
@@ -99,7 +166,7 @@ jobs:
 
       - name: Notify on publish failure
         if: steps.mirror-publish.outcome == 'failure' && steps.legacy-publish.outcome != 'success' && !inputs.dry-run
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"
@@ -115,11 +182,11 @@ jobs:
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png
 
   notify:
-    if: always() && (needs.publish.result == 'failure' || needs.publish.result == 'cancelled')
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     name: Send slack notification
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [publish]
+    needs: [tools, plan, publish]
     permissions:
       id-token: write
     steps:
@@ -138,11 +205,11 @@ jobs:
           environment: pulumi/github-secrets/pulumi-registry
           export-environment-variables: false
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"
-          SLACK_MESSAGE: "Registry publish job failed for ${{ github.sha }}; package versions from this commit may be missing from the registry API :meow_sad:"
+          SLACK_MESSAGE: "Registry publish job failed for ${{ github.sha }}; package versions from this commit may be missing from the registry API"
           SLACK_USERNAME: registrybot
           SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png

@@ -4,20 +4,241 @@ on:
     branches:
       - master
 permissions:
-  id-token: write # This is required for requesting the JWT
   contents: read # This is required for actions/checkout
 concurrency:
   group: registry-production-deploy
   cancel-in-progress: false
 jobs:
+  prepare:
+    name: Prepare
+    cache-mode: none
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      run-attempt: ${{ github.run_attempt }}
+      algolia-app-id: ${{ vars.ALGOLIA_APP_ID }}
+      algolia-app-search-key: ${{ vars.ALGOLIA_APP_SEARCH_KEY }}
+      deployment-environment: ${{ vars.DEPLOYMENT_ENVIRONMENT }}
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A re-run of an older commit can take the pending concurrency slot, so deploy the tip.
+          ref: master
+
+      - name: Record the commit every later job builds and deploys
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build registry-mirror tools
+        uses: ./.github/actions/build-mirror-tools
+        with:
+          tools: registry-mirror-discover
+
   build:
+    # Builds from scratch, then saves its Yarn, Go and generated-docs caches for pull request previews to start from.
+    cache-mode: write-only
     name: Build
+    needs: [prepare]
     env:
       GOPATH: ${{ github.workspace }}/go
     runs-on: pulumi-service-ubuntu-24.04-16core
     timeout-minutes: 90
-    environment: production
     steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.sha }}
+          # Full history needed for registry-mirror-discover to find package versions
+          fetch-depth: 0
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.0"
+          cache: 'yarn'
+          cache-dependency-path: |
+            yarn.lock
+            infrastructure/yarn.lock
+            themes/default/yarn.lock
+            themes/default/theme/yarn.lock
+            themes/default/theme/stencil/yarn.lock
+
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tools/resourcedocsgen/go.mod
+          cache-dependency-path: tools/resourcedocsgen/go.sum
+
+      - name: Install Hugo
+        uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
+        with:
+          hugo-version: "0.169.0"
+          extended: true
+
+      - name: Download registry-mirror tools
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: registry-mirror-tools
+          path: bin
+
+      - name: Build the site
+        run: |
+          chmod +x bin/registry-mirror-*
+          make ci-build-site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALGOLIA_APP_ID: ${{ needs.prepare.outputs.algolia-app-id }}
+          ALGOLIA_APP_SEARCH_KEY: ${{ needs.prepare.outputs.algolia-app-search-key }}
+          DEPLOYMENT_ENVIRONMENT: ${{ needs.prepare.outputs.deployment-environment }}
+          NODE_OPTIONS: "--max_old_space_size=8192"
+
+      - name: Save generated docs for pull request previews
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/schemas
+            .cache/versioned-docs
+            .cache/api-docs
+          key: docs-cache-${{ github.run_id }}
+
+      - name: Pack the built site
+        run: ./scripts/ci/package-site.sh "$RUNNER_TEMP/site.tar.zst"
+
+      - name: Upload the built site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}/site.tar.zst
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+          retention-days: 1
+
+  upload:
+    name: Upload
+    cache-mode: none
+    needs: [prepare, build]
+    runs-on: pulumi-service-ubuntu-24.04-16core
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      url: ${{ steps.bucket.outputs.url }}
+      metadata: ${{ steps.bucket.outputs.metadata }}
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.0"
+
+      - name: Download the built site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}
+
+      - name: Unpack the built site
+        run: ./scripts/ci/unpack-site.sh "$RUNNER_TEMP/site.tar.zst"
+
+      - name: Install s5cmd for fast S3 uploads
+        run: |
+          S5CMD_VERSION="2.3.0"
+          S5CMD_SHA256="de0fdbfa3aceae55e069ba81a0fc17b2026567637603734a387b2fca06c299b4"
+          curl -fsSL -o /tmp/s5cmd.tar.gz "https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_Linux-64bit.tar.gz"
+          echo "${S5CMD_SHA256}  /tmp/s5cmd.tar.gz" | sha256sum --check --strict
+          sudo tar -xz -C /usr/local/bin s5cmd < /tmp/s5cmd.tar.gz
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
+          role-session-name: docs-deploy
+          aws-region: us-west-2
+
+      - name: Upload to a new origin bucket
+        run: ./scripts/ci/upload.sh
+        env:
+          DEPLOYMENT_ENVIRONMENT: ${{ vars.DEPLOYMENT_ENVIRONMENT }}
+
+      - name: Read the bucket metadata
+        id: bucket
+        run: |
+          echo "url=$(jq -r .url origin-bucket-metadata.json)" >> "$GITHUB_OUTPUT"
+          echo "metadata=$(jq -c . origin-bucket-metadata.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Archive bucket metadata
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: origin-bucket-metadata
+          path: origin-bucket-metadata.json
+          if-no-files-found: error
+          overwrite: true
+
+  smoke-test:
+    name: Smoke test
+    cache-mode: none
+    needs: [prepare, upload]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.0"
+
+      - name: Yarn Install
+        uses: ./.github/actions/yarn-install
+
+      - name: Run browser tests
+        run: ./scripts/run-browser-tests.sh "$SITE_URL" "site.cy.js,structured-data.cy.js"
+        env:
+          SITE_URL: ${{ needs.upload.outputs.url }}
+
+  release:
+    name: Release
+    cache-mode: none
+    needs: [prepare, upload, smoke-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Stop a re-run that would release an older commit
+        # "Re-run failed jobs" keeps an earlier attempt's prepare job, so its commit can be behind master.
+        if: needs.prepare.outputs.run-attempt != github.run_attempt
+        run: |
+          tip="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/master | cut -f1)"
+          if [[ "$tip" != "$SHA" ]]; then
+            echo "::error::master is at ${tip:-unknown}, but this run built $SHA. Re-run all jobs to deploy the tip."
+            exit 1
+          fi
+        env:
+          SHA: ${{ needs.prepare.outputs.sha }}
+
       - name: Authenticate to Pulumi Cloud
         id: pulumi-auth
         uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
@@ -33,106 +254,47 @@ jobs:
           environment: pulumi/github-secrets/pulumi-registry
           export-environment-variables: false
       - name: Check out branch
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
-          # A re-run of an older commit can take the pending concurrency slot, so deploy the tip.
-          ref: master
-          # Full history needed for registry-mirror-discover to find package versions
-          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.sha }}
 
       - name: Install Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.1"
-          cache: 'yarn'
-          cache-dependency-path: |
-            yarn.lock
-            infrastructure/yarn.lock
-            themes/default/yarn.lock
-            themes/default/theme/yarn.lock
-            themes/default/theme/stencil/yarn.lock
+          node-version: "26.15.0"
 
-      - name: Install Go
-        uses: actions/setup-go@v7
-        id: setup-go
-        with:
-          go-version-file: tools/resourcedocsgen/go.mod
-          cache-dependency-path: tools/resourcedocsgen/go.sum
+      - name: Install Pulumi CLI
+        uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7
 
-      - name: Install Hugo
-        uses: peaceiris/actions-hugo@v3
-        with:
-          hugo-version: "0.169.0"
-          extended: true
+      - name: Install the infrastructure program's dependencies
+        run: yarn --cwd infrastructure install --frozen-lockfile --ignore-scripts --network-timeout 300000
+
+      - name: Write the bucket metadata from the upload job's output
+        run: jq . <<< "$METADATA" > origin-bucket-metadata.json
+        env:
+          METADATA: ${{ needs.upload.outputs.metadata }}
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::388588623842:role/ContinuousDelivery
           role-session-name: docs-deploy
-          role-duration-seconds: 7200
           aws-region: us-west-2
 
-      - name: Install s5cmd for fast S3 uploads
-        run: |
-          S5CMD_VERSION="2.3.0"
-          S5CMD_SHA256="de0fdbfa3aceae55e069ba81a0fc17b2026567637603734a387b2fca06c299b4"
-          curl -fsSL -o /tmp/s5cmd.tar.gz "https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_Linux-64bit.tar.gz"
-          echo "${S5CMD_SHA256}  /tmp/s5cmd.tar.gz" | sha256sum --check --strict
-          sudo tar -xz -C /usr/local/bin s5cmd < /tmp/s5cmd.tar.gz
-
-      - name: Install Pulumi CLI
-        uses: pulumi/actions@96c7761824268174e0d2a4e8c7d75671eebd24a7 # v7
-
-      - name: Configure git for private Go modules
-        run: git config --global url."https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools".insteadOf "https://github.com/pulumi/registry-mirror-tools"
-
-      - name: Cache provider schemas and generated docs
-        uses: actions/cache@v6
-        with:
-          path: |
-            .cache/schemas
-            .cache/versioned-docs
-            .cache/api-docs
-          key: docs-cache-${{ github.run_id }}
-          restore-keys: docs-cache-
-
-      - name: Get registry-mirror-discover version
-        id: mirror-version
-        run: echo "hash=$(grep 'REGISTRY_MIRROR_TOOLS_COMMIT=' scripts/generate-versioned-docs.sh | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache registry-mirror-discover binary
-        uses: actions/cache@v6
-        with:
-          path: bin/registry-mirror-discover
-          key: registry-mirror-discover-${{ steps.mirror-version.outputs.hash }}-go${{ steps.setup-go.outputs.go-version }}
-
-      - name: Build and deploy
-        run: make ci_push
+      - name: Point the site at the new bucket
+        run: ./scripts/ci/release.sh
         env:
           PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ALGOLIA_APP_ID: ${{ vars.ALGOLIA_APP_ID }}
-          ALGOLIA_APP_SEARCH_KEY: ${{ vars.ALGOLIA_APP_SEARCH_KEY }}
-          ALGOLIA_APP_ADMIN_KEY: ${{  steps.esc-secrets.outputs.ALGOLIA_APP_ADMIN_KEY }}
           PULUMI_STACK_NAME: ${{ vars.PULUMI_STACK_NAME }}
           PULUMI_DOCS_STACK_NAME: ${{ vars.PULUMI_DOCS_STACK_NAME }}
-          DEPLOYMENT_ENVIRONMENT: ${{ vars.DEPLOYMENT_ENVIRONMENT }}
-          NODE_OPTIONS: "--max_old_space_size=8192"
-
-      - name: Archive bucket metadata
-        uses: actions/upload-artifact@v7
-        with:
-          name: origin-bucket-metadata
-          path: origin-bucket-metadata.json
 
   notify:
     if: failure()
     name: Send slack notification
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [build]
+    needs: [prepare, build, upload, smoke-test, release]
     permissions:
       id-token: write
     steps:
@@ -151,11 +313,11 @@ jobs:
           environment: pulumi/github-secrets/pulumi-registry
           export-environment-variables: false
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0
+        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"
-          SLACK_MESSAGE: "build and deploy failure in pulumi/registry repo :meow_sad:"
+          SLACK_MESSAGE: "build and deploy failure in pulumi/registry repo"
           SLACK_USERNAME: registrybot
           SLACK_WEBHOOK: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
           SLACK_ICON: https://www.pulumi.com/logos/brand/avatar-on-white.png

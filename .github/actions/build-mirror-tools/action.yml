@@ -1,0 +1,68 @@
+name: Build registry-mirror tools
+description: >-
+  Build the named registry-mirror-tools commands at the pinned commit and upload them as the
+  `registry-mirror-tools` artifact, for jobs that run the tools without access to the private
+  module. Needs `id-token: write` and a checkout.
+
+inputs:
+  tools:
+    description: Space-separated command names, e.g. "registry-mirror-discover registry-mirror-publish".
+    required: true
+
+outputs:
+  checksums:
+    description: "`sha256sum` lines for the built binaries, relative to bin/."
+    value: ${{ steps.checksums.outputs.checksums }}
+
+runs:
+  using: composite
+  steps:
+    - name: Authenticate to Pulumi Cloud
+      id: pulumi-auth
+      uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
+      with:
+        organization: pulumi
+        requested-token-type: urn:pulumi:token-type:access_token:organization
+        export-environment-variables: false
+    - name: Fetch secrets from ESC
+      id: esc-secrets
+      uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
+      with:
+        pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
+        environment: pulumi/github-secrets/pulumi-registry
+        export-environment-variables: false
+
+    - name: Install Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: tools/resourcedocsgen/go.mod
+        cache: false
+
+    - name: Build registry-mirror tools
+      shell: bash
+      run: ./scripts/ci/install-mirror-tools.sh $TOOLS
+      env:
+        TOOLS: ${{ inputs.tools }}
+        GIT_CONFIG_COUNT: "1"
+        GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
+        GIT_CONFIG_VALUE_0: https://github.com/pulumi/registry-mirror-tools
+
+    - name: Record checksums
+      id: checksums
+      shell: bash
+      working-directory: bin
+      run: |
+        {
+          echo "checksums<<EOF"
+          sha256sum registry-mirror-*
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Upload registry-mirror tools
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: registry-mirror-tools
+        path: bin/registry-mirror-*
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 1

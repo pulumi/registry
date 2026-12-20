@@ -7,8 +7,14 @@ import os
 import subprocess
 import sys
 import traceback
+import urllib.error
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
+import yaml
+
+import bot_update
 import comment_commands
 import fact_sheet
 import github_api
@@ -90,9 +96,10 @@ def _check(args: argparse.Namespace) -> int:
         _write_verdict(out, "nothing")
         return 0
     resourcedocsgen.ensure_built()
+    owners = _publisher_owners_at(_merge_base(args.diff))
     manifests = []
     for index, entry in enumerate(entries):
-        manifest = verify_entry.verify(entry)
+        manifest = verify_entry.verify(entry, owners)
         _write_sheet(out, f"{index:03d}.factsheet.md", fact_sheet.render(manifest))
         manifests.append(manifest)
     _write_verdict(out, verdict_for(manifests))
@@ -114,8 +121,11 @@ def run_preview(args: argparse.Namespace) -> int:
         if tag is None:
             print(f"no published release for {entry.repoSlug}; skipping its preview metadata")
             continue
-        resourcedocsgen.generate_metadata(entry.repoSlug, entry.schemaFile, tag,
-                                          _schema_name(entry, tag))
+        name = _schema_name(entry, tag)
+        if not models.PACKAGE_NAME.fullmatch(name):
+            print(f"{entry.repoSlug} names its package {name[:80]!r}; skipping its preview metadata")
+            continue
+        resourcedocsgen.generate_metadata(entry.repoSlug, entry.schemaFile, tag, name)
     return 0
 
 
@@ -149,17 +159,84 @@ def _changed_package_yamls(base_ref: str) -> list[Path]:
             if f.endswith(".yaml") and Path(f).parent == PACKAGE_YAML_DIR]
 
 
+AUTOMATION_ACCOUNTS = {"pulumi-bot"}
+
+
+def is_automated(author: str) -> bool:
+    return not author or author in AUTOMATION_ACCOUNTS or author.endswith("[bot]")
+
+
+def _merge_base(base_ref: str) -> str:
+    return subprocess.run(["git", "merge-base", base_ref, "HEAD"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
+def _package_yamls_at(commit: str) -> list[dict[str, Any]]:
+    listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", commit, "--", str(PACKAGE_YAML_DIR)],
+                            capture_output=True, text=True, check=True).stdout.split()
+    return [data for path in listed if path.endswith(".yaml") and (data := _yaml_at(commit, Path(path)))]
+
+
+def _publisher_owners_at(commit: str) -> dict[str, set[str]]:
+    return verify_entry.publisher_owners(_package_yamls_at(commit), verify_entry._load_publisher_names())
+
+
+def _yaml_at(commit: str, path: Path) -> dict[str, Any] | None:
+    shown = subprocess.run(["git", "show", f"{commit}:{path}"], capture_output=True, text=True)
+    if shown.returncode != 0:
+        return None
+    loaded = yaml.safe_load(shown.stdout)
+    return loaded if isinstance(loaded, dict) else {}
+
+
+REVIEW_VERDICTS = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
+WRITE_PERMISSIONS = {"admin", "maintain", "write"}
+
+
+def has_write_access(login: str) -> bool:
+    try:
+        permission = github_api.request(f"/repos/{github_api.repo()}/collaborators/{login}/permission")
+    except urllib.error.HTTPError as e:
+        print(f"cannot read the permission of {login}: {e}", file=sys.stderr)
+        return False
+    return (permission or {}).get("permission") in WRITE_PERMISSIONS
+
+
+def approvers(reviews: list[dict[str, Any]], head_sha: str,
+              can_write: Callable[[str], bool] = has_write_access) -> set[str]:
+    verdicts: dict[str, dict[str, Any]] = {}
+    for review in reviews:
+        login = (review.get("user") or {}).get("login")
+        if login and review.get("state") in REVIEW_VERDICTS:
+            verdicts[str(login)] = review
+    return {login for login, review in verdicts.items()
+            if review["state"] == "APPROVED" and review.get("commit_id") == head_sha
+            and not is_automated(login) and can_write(login)}
+
+
+def _load_reviews(path: str) -> list[dict[str, Any]]:
+    if not path:
+        return []
+    loaded = json.loads(Path(path).read_text())
+    return loaded if isinstance(loaded, list) else []
+
+
 def run_check_publish(args: argparse.Namespace) -> int:
     out = Path(args.out)
+    automated = is_automated(args.author)
+    approvals = len(approvers(_load_reviews(args.reviews), args.head_sha))
     changed = _changed_package_yamls(args.diff)
     if not changed:
         print("no package YAML changed in this PR")
         return 0
 
     repo_root = Path.cwd()
+    merge_base = _merge_base(args.diff)
+    owners = _publisher_owners_at(merge_base)
     failed = False
     for index, yaml_path in enumerate(sorted(changed)):
-        manifest = verify_entry.verify_package_yaml(yaml_path, repo_root)
+        before = _yaml_at(merge_base, yaml_path)
+        manifest = verify_entry.verify_package_yaml(yaml_path, repo_root, before, automated, approvals, owners)
         if manifest.delisted:
             print(f"{manifest.providerName} is delisted; nothing to check")
             continue
@@ -167,6 +244,17 @@ def run_check_publish(args: argparse.Namespace) -> int:
         if not manifest.green:
             failed = True
     return 1 if failed else 0
+
+
+def run_auto_approve_check(args: argparse.Namespace) -> int:
+    files = json.loads(Path(args.files).read_text())
+    refusal = bot_update.auto_approve_refusal(files if isinstance(files, list) else [])
+    if refusal:
+        print(f"Not approving: {refusal}.")
+        _write_step_summary(f"Left for a maintainer to approve: {refusal}.")
+        return 1
+    print("A version update of one existing package.")
+    return 0
 
 
 def main(argv: list[str]) -> int:
@@ -187,14 +275,25 @@ def main(argv: list[str]) -> int:
 
     check_publish = sub.add_parser("check-publish")
     check_publish.add_argument("--diff", metavar="BASEREF", required=True)
+    check_publish.add_argument("--author", default="", help="Login of the PR's author")
+    check_publish.add_argument("--reviews", default="", metavar="PATH", help="JSON array of the PR's reviews")
+    check_publish.add_argument("--head-sha", default="", help="Commit the reviews must approve")
     check_publish.add_argument("--out", default=".")
     check_publish.set_defaults(run=run_check_publish)
+
+    auto_approve = sub.add_parser("auto-approve-check")
+    auto_approve.add_argument("--files", metavar="PATH", required=True,
+                              help="JSON array of the PR's changed files, as the GitHub compare API lists them")
+    auto_approve.set_defaults(run=run_auto_approve_check)
 
     preview = sub.add_parser("preview")
     preview.add_argument("--pr", type=int, required=True)
     preview.set_defaults(run=run_preview)
 
-    sub.add_parser("report").set_defaults(run=lambda _: comment_commands.report())
+    report = sub.add_parser("report")
+    report.add_argument("--from", dest="handoff", default=".", metavar="DIR",
+                        help="Directory holding the check's fact-sheets and verdict")
+    report.set_defaults(run=lambda args: comment_commands.report(Path(args.handoff)))
     sub.add_parser("sweep").set_defaults(run=lambda _: comment_commands.sweep())
     sub.add_parser("check-command").set_defaults(run=lambda _: comment_commands.check_command())
     sub.add_parser("preview-command").set_defaults(run=lambda _: comment_commands.preview_command())

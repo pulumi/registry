@@ -42,7 +42,7 @@ function setTableOfContentsVisibility() {
     const docsTableOfContents = document.querySelector<HTMLElement>(".docs-toc-desktop");
     const docsMainNavToggleWrapper = document.querySelector(".docs-main-nav-toggle-wrapper");
     if (docsTableOfContents) {
-        if (window.innerWidth > 1024 && window.innerWidth <= 1280) {
+        if (window.innerWidth >= 1024 && window.innerWidth <= 1280) {
             docsTableOfContents.style.display = docsMainNavToggleWrapper?.classList.contains("docs-nav-show") ? "none" : "";
         } else if (window.innerWidth > 1280) {
             docsTableOfContents.style.display = "";

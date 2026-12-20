@@ -87,7 +87,7 @@ def _preview_reply(first_party: bool) -> tuple[str, str, str]:
     if first_party:
         return ("confused",
                 "ℹ️ This PR already builds a preview automatically, because its branch lives in this "
-                "repo. So `/preview` is not needed here; watch for the URL from the `Build and deploy "
+                "repo. So `/preview` is not needed here; watch for the URL from the `Deploy "
                 "preview` check. The command is for fork PRs, whose automatic preview is skipped for "
                 "lack of secrets.",
                 "false")
@@ -111,7 +111,11 @@ def _run_url() -> str:
 
 def preview_failed() -> int:
     pr = int(os.environ["PR"])
-    github_api.post_comment(pr, f"❌ The preview build failed. See the [run log]({_run_url()}) for details.")
+    if os.environ.get("DEPLOY_RESULT") == "success":
+        message = "❌ The preview is up, but its browser tests failed."
+    else:
+        message = "❌ The preview build failed."
+    github_api.post_comment(pr, f"{message} See the [run log]({_run_url()}) for details.")
     comment_id = os.environ.get("COMMENT_ID")
     if comment_id:
         github_api.add_reaction(comment_id, "-1")
@@ -166,12 +170,17 @@ def _verdict_notice(verdict: str, head: str, sheet_url: str) -> str:
     return " ".join(template.format(head=head, sheet=sheet, run=_run_url()).split())
 
 
-def report() -> int:
+def _handed_over(path: Path) -> bool:
+    return path.is_file() and not path.is_symlink()
+
+
+def report(handoff: Path = Path(".")) -> int:
     pr, head = int(os.environ["PR"]), os.environ.get("HEAD_SHA", "")
-    sheets = [f.read_text() for f in sorted(Path(".").glob("*.factsheet.md"))]
+    sheets = [f.read_text() for f in sorted(handoff.glob("*.factsheet.md")) if _handed_over(f)]
     sheet_url = _upsert_fact_sheet(pr, fact_sheet_body(sheets, head))
     print(f"posted fact-sheet to PR #{pr}")
 
-    verdict = Path(VERDICT_FILE).read_text().strip() if Path(VERDICT_FILE).exists() else ""
+    verdict_file = handoff / VERDICT_FILE
+    verdict = verdict_file.read_text().strip() if _handed_over(verdict_file) else ""
     github_api.post_comment(pr, _verdict_notice(verdict, head[:12], sheet_url))
     return 0

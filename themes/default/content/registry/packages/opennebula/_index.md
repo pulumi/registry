@@ -1,5 +1,5 @@
 ---
-# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/opennebula/opennebula/1.5.0/index.md
+# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/opennebula/opennebula/1.6.0/index.md
 # Do not edit by hand unless you're certain you know what you are doing!
 # *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Opennebula Provider
@@ -180,6 +180,7 @@ The configuration of the OpenNebula Provider can be set by the provider configur
 
 * `endpoint` - (Required) The URL of OpenNebula XML-RPC Endpoint API (for example, `http://example.com:2633/RPC2`).
 * `flowEndpoint` - (Optional) The OneFlow HTTP Endpoint API (for example, `http://example.com:2474`).
+* `oneksEndpoint` - (Optional) The OneKS API base URL, including `/api/v1` (for example, `http://example.com:10780/api/v1`). Required when using the OneKS resource or function. Uses the same credentials and TLS settings as the provider.
 * `username` - (Required) The OpenNebula username.
 * `password` - (Required) The Opennebula password matching the username.
 * `insecure` - (Optional) Allow insecure connexion (skip TLS verification).
@@ -192,6 +193,7 @@ The provider can also read the following environment variables if no value is se
 
 * `OPENNEBULA_ENDPOINT`
 * `OPENNEBULA_FLOW_ENDPOINT`
+* `OPENNEBULA_ONEKS_ENDPOINT`
 * `OPENNEBULA_USERNAME`
 * `OPENNEBULA_PASSWORD`
 * `OPENNEBULA_INSECURE`
@@ -333,6 +335,9 @@ public class App {
 pulumi up
 pulumi preview
 ```
+## Proxy support
+
+OpenNebula XML-RPC, OneFlow, and OneKS connections use `HTTP_PROXY` for HTTP endpoints and `HTTPS_PROXY` for HTTPS endpoints. Use `NO_PROXY` to bypass the proxy for specific hosts, domains, IP addresses, or CIDR ranges. Lowercase variants are also supported, and loopback endpoints bypass the proxy. Set these variables before starting Pulumi or OpenTofu.
 ## Using tags
 ### Resource tags
 

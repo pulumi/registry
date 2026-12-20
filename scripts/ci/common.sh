@@ -366,12 +366,12 @@ remove_param_for_commit() {
     return 1
 }
 
-# List the 100 most recent bucket in the current account, sorted descendingly by
-# CreationDate, matching the prefix we use to name website buckets. Supports an optional
+# List the 100 most recent buckets in the current account that match the prefix we use to
+# name website buckets, sorted descendingly by CreationDate. Supports an optional
 # suffix to filter by (e.g., "pr" or "push").
 get_recent_buckets() {
     aws s3api list-buckets \
-        --query "reverse(sort_by(Buckets,&CreationDate))[:100].{id:Name,date:CreationDate}|[?starts_with(id,'$(origin_bucket_prefix)-${1}')]" \
+        --query "reverse(sort_by(Buckets[?starts_with(Name,'$(origin_bucket_prefix)-${1}')],&CreationDate))[:100].{id:Name,date:CreationDate}" \
         --output json | jq -r '.[].id'
 }
 

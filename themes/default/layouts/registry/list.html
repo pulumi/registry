@@ -6,10 +6,8 @@
                 <nav class="main-nav">
                     {{ partial "docs/search-only.html" . }}
                     <div class="featured-packages">
-                        {{ $featuredPackages := slice }} {{ range
-                        site.Data.registry.packages }} {{ if .featured }} {{
-                        $featuredPackages = $featuredPackages | append . }} {{
-                        end }} {{ end }}
+                        {{ $featuredPackages := partial
+                        "registry/featured-packages.html" . }}
                         <h2 class="no-anchor featured-packages-heading">
                             Featured packages
                         </h2>
@@ -50,7 +48,9 @@
     <div class="docs-main-content-wrapper">
         <div class="docs-main-content registry-package-list">
             {{ if ne .RelPermalink "/registry/" }} {{ partial
-            "registry/breadcrumb.html" . }} {{ end }} {{ partial
+            "registry/breadcrumb.html" . }} {{ end }}
+            <h1 class="sr-only">{{ .Params.h1 | default .Title }}</h1>
+            {{ partial
             "registry/package-list.html" . }}
         </div>
     </div>

@@ -17,7 +17,7 @@ fi
 
 # Install registry-mirror-discover (pinned commit for stability).
 # Cache the built binary to avoid recompiling on every build.
-REGISTRY_MIRROR_TOOLS_COMMIT="dda1dfd85d540fab45a0d19060e963564d0b36aa"
+REGISTRY_MIRROR_TOOLS_COMMIT="6d4ee709a4b2aebc8ebd66872ef14a1e773da8c5"
 DISCOVER_BIN="$REPO_ROOT/bin/registry-mirror-discover"
 if [[ ! -x "$DISCOVER_BIN" ]]; then
     echo "Building registry-mirror-discover..."
@@ -107,8 +107,8 @@ derive_index_url() {
 
 mkdir -p "$CONTENT_DIR" "$STATIC_DIR/navs" "$PACKAGE_VERSIONS_DIR"
 
-# Persistent cache for versioned docs output. In CI, this directory is preserved between
-# runs by actions/cache. On cache hit, the sentinel-based skip logic avoids regenerating
+# Persistent cache for versioned docs output. Pull request previews restore this directory
+# from the Actions cache; production builds start without it. On cache hit, the sentinel-based skip logic avoids regenerating
 # unchanged packages entirely. The cache stores only versioned (@-suffixed) content.
 VERSIONED_DOCS_CACHE="$REPO_ROOT/.cache/versioned-docs"
 mkdir -p "$VERSIONED_DOCS_CACHE/content" "$VERSIONED_DOCS_CACHE/navs" "$VERSIONED_DOCS_CACHE/metadata"
@@ -289,8 +289,9 @@ process_package() {
             if ! curl -sfL "${CURL_NETWORK_OPTS[@]}" "$INDEX_URL" -o "$DOCS_OUT_DIR/_index.md" 2>/dev/null; then
                 echo "[$PACKAGE] Could not fetch _index.md from $INDEX_URL"
                 rm -f "$DOCS_OUT_DIR/_index.md"
-            else
-                "$RESOURCEDOCSGEN" sanitize-docs --in-place "$DOCS_OUT_DIR/_index.md"
+            elif ! "$RESOURCEDOCSGEN" sanitize-docs --in-place "$DOCS_OUT_DIR/_index.md"; then
+                echo "[$PACKAGE] Could not use _index.md from $INDEX_URL"
+                rm -f "$DOCS_OUT_DIR/_index.md"
             fi
         fi
 

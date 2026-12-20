@@ -1,8 +1,8 @@
 {{ define "header" }}
 ---
-title: "{{ .Title }}"
-title_tag: "{{ .TitleTag }}"
-meta_desc: "{{ .MetaDesc | htmlSafe }}"
+title: {{ yamlString .Title }}
+title_tag: {{ yamlString .TitleTag }}
+meta_desc: {{ yamlString .MetaDesc }}
 layout: api
 no_edit_this_page: true
 outputs:

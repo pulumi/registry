@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-f5bigip/v3.25.2/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-f5bigip/v3.26.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-f5bigip/blob/v3.25.2/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-f5bigip/blob/v3.26.0/docs/_index.md
 title: F5bigip Provider
 meta_desc: Provides an overview on how to configure the Pulumi F5bigip provider.
 layout: package
@@ -15,7 +14,7 @@ The F5bigip provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/f5bigip`](https://www.npmjs.com/package/@pulumi/f5bigip)
 * Python: [`pulumi-f5bigip`](https://pypi.org/project/pulumi-f5bigip/)
 * Go: [`github.com/pulumi/pulumi-f5bigip/sdk/v3/go/f5bigip`](https://github.com/pulumi/pulumi-f5bigip)
-* .NET: [`Pulumi.F5bigip`](https://www.nuget.org/packages/Pulumi.F5bigip)
+* .NET: [`Pulumi.F5BigIP`](https://www.nuget.org/packages/Pulumi.F5BigIP)
 * Java: [`com.pulumi/f5bigip`](https://central.sonatype.com/artifact/com.pulumi/f5bigip)
 
 ## Overview
@@ -29,22 +28,14 @@ This provider uses the iControlREST API. All the resources are validated with Bi
 > **NOTE** For AWAF resources, F5 BIG-IP version should be > v16.x , and ASM need to be provisioned.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    f5bigip:address:
-        value: 'TODO: var.hostname'
-    f5bigip:password:
-        value: 'TODO: var.password'
-    f5bigip:username:
-        value: 'TODO: var.username'
-
+```bash
+pulumi config set f5bigip:address <hostname>
+pulumi config set f5bigip:username <username>
+pulumi config set f5bigip:password <password>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 
@@ -56,20 +47,6 @@ const password = config.requireObject<any>("password");
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    f5bigip:address:
-        value: 'TODO: var.hostname'
-    f5bigip:password:
-        value: 'TODO: var.password'
-    f5bigip:username:
-        value: 'TODO: var.username'
-
-```
-
 ```python
 import pulumi
 
@@ -81,20 +58,6 @@ password = config.require_object("password")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    f5bigip:address:
-        value: 'TODO: var.hostname'
-    f5bigip:password:
-        value: 'TODO: var.password'
-    f5bigip:username:
-        value: 'TODO: var.username'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -112,20 +75,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    f5bigip:address:
-        value: 'TODO: var.hostname'
-    f5bigip:password:
-        value: 'TODO: var.password'
-    f5bigip:username:
-        value: 'TODO: var.username'
-
-```
-
 ```go
 package main
 
@@ -151,20 +100,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    f5bigip:address:
-        value: 'TODO: var.hostname'
-    f5bigip:password:
-        value: 'TODO: var.password'
-    f5bigip:username:
-        value: 'TODO: var.username'
-
-```
-
-```yaml
 configuration:
   hostname:
     type: object
@@ -176,20 +111,6 @@ configuration:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    f5bigip:address:
-        value: 'TODO: var.hostname'
-    f5bigip:password:
-        value: 'TODO: var.password'
-    f5bigip:username:
-        value: 'TODO: var.username'
-
-```
-
 ```java
 package generated_program;
 

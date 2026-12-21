@@ -110,6 +110,11 @@ log "API docs cache saved"
 # Apply fixes. See script for details.
 node ./scripts/apply-fixes.js
 
+# Hugo writes this value into the two markers around each package page's content, and
+# clean-site below finds the content by it. Page content can't contain a value made here.
+PACKAGE_CONTENT_BOUNDARY="$(openssl rand -hex 16)"
+export PACKAGE_CONTENT_BOUNDARY
+
 log "Running Hugo..."
 echo
 echo
@@ -134,6 +139,9 @@ case ${1} in
         exit 1
         ;;
 esac
+
+log "Checking the HTML of package pages..."
+bin/resourcedocsgen clean-site --enforce "${PACKAGE_HTML_ENFORCE:-community}"
 
 # Split the sitemap into multiple files if it exceeds the per-file URL limit.
 yarn run split-sitemap

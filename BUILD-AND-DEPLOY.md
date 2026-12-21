@@ -14,6 +14,7 @@ This document describes the build, test, and deployment system for the `pulumi/r
    - [4.2 Hugo Build](#42-hugo-build)
    - [4.3 resourcedocsgen Tool](#43-resourcedocsgen-tool)
    - [4.4 CI Build Script](#44-ci-build-script-scriptscibuildsh)
+     - [4.4.1 Package page HTML allowlist](#441-package-page-html-allowlist)
    - [4.5 Versioned Documentation](#45-versioned-documentation)
    - [4.7 Build Caching](#47-build-caching)
 5. [GitHub Actions Workflows](#github-actions-workflows)
@@ -399,7 +400,17 @@ This is the master build script for CI runs. It accepts one argument: `preview` 
 8. Runs Hugo with `--minify --buildFuture --templateMetrics`:
     - `preview` mode: sets `HUGO_BASEURL` to the S3 website URL and uses `-e preview`
     - `update` mode: uses `-e production`
-9. Runs `yarn run minify-css` to purge and minify CSS.
+9. Runs `bin/resourcedocsgen clean-site` over the rendered package pages (see section 4.4.1).
+10. Runs `yarn run minify-css` to purge and minify CSS.
+
+#### 4.4.1 Package page HTML allowlist
+
+Package pages are built from text the registry doesn't write: landing pages fetched from each package's repository, and the descriptions in each package's schema. `resourcedocsgen clean-site` runs on Hugo's output and limits the content of every page under `public/registry/packages/` to the HTML elements, attributes, class names, link schemes and inline styles listed in `tools/resourcedocsgen/pkg/pagehtml/clean.go`. An element that isn't listed is written as visible text, and an attribute that isn't listed is removed. Content whose tags would close an element of the page around it, or leave one of its own open, is rewritten with every element closed (`unbalanced tags` in the output). The step prints what it changed for each package. It never fails the build because of a page's content.
+
+- **Where the content is.** Every registry layout renders `.Content` through `layouts/partials/registry/package/content.html`, which writes an empty marker element before and after it. The markers carry `PACKAGE_CONTENT_BOUNDARY`, a random value `build.sh` makes for each build, which the partial reads with `getenv`. Don't pass it to Hugo as a site parameter: page content can read those with the `param` shortcode. A page has one content region, from its first start marker to its last end marker. Only what's between them is checked, so the site's own header, footer and scripts are left alone. A local `make serve` or `make build` sets no boundary, writes no markers and runs no check.
+- **Which packages.** By default (`--enforce community`) pages are rewritten for every package except those whose metadata YAML names Pulumi as publisher and a repository in the `pulumi` GitHub organization. Those are checked and reported, and left as they are. Set `PACKAGE_HTML_ENFORCE` to `all` or `none` to change that for one build.
+- **When you add markup.** If you change the API docs templates, a shortcode or a render hook so that it writes a new element, attribute or class name into page content, add it to the allowlist in `clean.go` and to the `generated` sample in `clean_test.go`. `TestCleanAllowsTheMarkupInTheDocsGoldenFiles` checks the allowlist against the golden files of the docs tests, so it fails when the templates start writing markup the allowlist doesn't cover. If you add a layout that renders page content, render it through the partial; `TestLayoutsRenderContentThroughTheMarkerPartial` fails otherwise.
+- **Reading the output.** A line such as `"example": 3 changes on 1 pages (rewritten)` followed by `2 x element <region>` means the page had `<region>` in its text, usually a placeholder that should be in a code span upstream. The output names elements and attributes and never prints values from a page.
 
 ### 4.5 Versioned documentation
 
@@ -519,7 +530,7 @@ All workflow files live in `.github/workflows/`.
 
 | File | Name | Trigger |
 |---|---|---|
-| `pull-request.yml` | Pull request | PR to `master`; `workflow_dispatch` (from `claude.yml`) |
+| `pull-request.yml` | Pull request | PR to `master`; `workflow_dispatch` |
 | `push.yml` | Build and deploy | Push to `master` |
 | `publish.yml` | Publish to registry | Push to `master` |
 | `testing-deploy.yml` | Build and deploy - test environment | `workflow_dispatch` |
@@ -540,7 +551,7 @@ All workflow files live in `.github/workflows/`.
 
 ### 5.1 `pull-request.yml` — PR Validation + Preview Deploy
 
-**Trigger**: Pull request to `master`, or `workflow_dispatch` with a `pr` input (sent by `claude.yml` after `@claude` pushes; see below)
+**Trigger**: Pull request to `master`, or `workflow_dispatch` with a `pr` input (see below)
 
 **ESC environment**: `github-secrets/pulumi-registry` (OIDC, no long-lived secrets exported automatically)
 
@@ -617,7 +628,7 @@ PR opened / committed
 
 **The `sentinel` job**: The sentinel job creates a GitHub status check called `"Sentinel"` only after all required jobs pass. This single required check simplifies branch protection rules. The sentinel job runs only for PRs from branches in this repository (condition: `github.event.pull_request.head.repo.full_name == github.repository`), or on a `workflow_dispatch` run.
 
-**Runs dispatched by `@claude`**: `claude.yml` passes the workflow `GITHUB_TOKEN` to `claude-code-action`, and a push made with that token doesn't start a `pull_request` run, so the required `Sentinel` check would never report. When Claude moves a same-repository PR's head, a separate `dispatch-ci` job in `claude.yml` (the only one with `actions: write`) runs `gh workflow run pull-request.yml --ref <branch> -f pr=<number>`. A dispatched run checks out the branch head rather than a merge commit, diffs against `origin/master`, and writes `Sentinel` on that head SHA. It also skips the `automation/tfgen-provider-docs` label check, which only the `pull_request` payload carries. A `dispatch-guard` job first checks that the `pr` input names an open, same-repository PR into `master` whose branch is the dispatched ref; if not, the preview, fact-sheet and `Sentinel` are skipped. A branch created before this trigger existed can't be dispatched, so `dispatch-ci` fails with a hint: merge `master` into the branch or push a commit.
+**Dispatched runs**: a push made with the workflow `GITHUB_TOKEN` doesn't start a `pull_request` run, so the required `Sentinel` check would never report on it. For such a push, run `gh workflow run pull-request.yml --ref <branch> -f pr=<number>`. A dispatched run checks out the branch head rather than a merge commit, diffs against `origin/master`, and writes `Sentinel` on that head SHA. It also skips the `automation/tfgen-provider-docs` label check, which only the `pull_request` payload carries. A `dispatch-guard` job first checks that the `pr` input names an open, same-repository PR into `master` whose branch is the dispatched ref; if not, the preview, fact-sheet and `Sentinel` are skipped. A branch created before this trigger existed can't be dispatched: merge `master` into the branch or push a commit first.
 
 **Key environment variables in `preview-build`**:
 
@@ -1197,6 +1208,8 @@ ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false  # (or a specific mapping)
 | `SLACK_ACCESS_TOKEN` | ESC | link check, cleanup | Slack Web API token for posting messages |
 | `SLACK_WEBHOOK_URL` | ESC | notify jobs | Slack incoming webhook for failure alerts |
 | `ASSET_BUNDLE_ID` | `build.sh` (computed) | Hugo templates | Unique suffix for CSS/JS cache-busting |
+| `PACKAGE_CONTENT_BOUNDARY` | `build.sh` (random per build) | Hugo templates (`getenv`), `clean-site` | Value of the markers around package page content (section 4.4.1) |
+| `PACKAGE_HTML_ENFORCE` | Optional | `build.sh` | `community` (default), `all` or `none`: which packages' pages `clean-site` rewrites |
 | `CSS_BUNDLE` / `JS_BUNDLE` | `build.sh` (computed) | Hugo templates | Paths to versioned asset bundles |
 
 ### 9.3 Tool Version Matrix

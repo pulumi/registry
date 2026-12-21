@@ -1,7 +1,6 @@
 #!/bin/bash
 # Builds the named registry-mirror-tools commands into bin/ at the commit pinned in
-# scripts/generate-versioned-docs.sh. The workflow step that runs this passes the
-# credentials for the private module through GIT_CONFIG_* variables.
+# scripts/generate-versioned-docs.sh.
 #
 # Usage: scripts/ci/install-mirror-tools.sh registry-mirror-discover [registry-mirror-publish]
 
@@ -25,7 +24,6 @@ trap 'rm -rf "$GO_TMP"' EXIT
 
 for tool in "$@"; do
     echo "Building ${tool}@${COMMIT}..."
-    GOBIN="$REPO_ROOT/bin" GOPRIVATE=github.com/pulumi/registry-mirror-tools \
-        GOMODCACHE="$GO_TMP/mod" GOCACHE="$GO_TMP/build" GOFLAGS=-modcacherw \
+    GOBIN="$REPO_ROOT/bin" GOMODCACHE="$GO_TMP/mod" GOCACHE="$GO_TMP/build" GOFLAGS=-modcacherw \
         go install "github.com/pulumi/registry-mirror-tools/cmd/${tool}@${COMMIT}"
 done

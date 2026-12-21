@@ -24,7 +24,6 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-REGISTRY_MIRROR_TOOLS_COMMIT = "6d4ee709a4b2aebc8ebd66872ef14a1e773da8c5"
 PUBLISHER_NAMES_RELPATH = "tools/resourcedocsgen/pkg/publishers/publisher-names.json"
 SPEC_PATTERN = re.compile(r"[a-z0-9-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+@[A-Za-z0-9._+-]+")
 
@@ -35,6 +34,7 @@ class Config:
     initial_backoff: int = 10
     max_backoff: int = 30
     dry_run: bool = False
+    build_tools: bool = True
 
 
 def commit_exists(repo_root: Path, rev: str) -> bool:
@@ -159,28 +159,21 @@ def build_specs(changed_files: list[str], repo_root: Path) -> tuple[list[str], l
     return specs, errors
 
 
-def ensure_tools_installed(repo_root: Path) -> tuple[Path, Path]:
-    """Install registry-mirror-tools if not present."""
-    bin_dir = repo_root / "bin"
-    bin_dir.mkdir(exist_ok=True)
+def ensure_tools_installed(repo_root: Path, build: bool = True) -> tuple[Path, Path]:
+    """Return the registry-mirror-tools binaries in bin/, building them at the pinned commit if allowed.
 
-    discover_bin = bin_dir / "registry-mirror-discover"
-    publish_bin = bin_dir / "registry-mirror-publish"
-
-    env = os.environ.copy()
-    env["GOBIN"] = str(bin_dir)
-    env["GOPRIVATE"] = "github.com/pulumi"
-
-    for tool, bin_path in [("registry-mirror-discover", discover_bin),
-                           ("registry-mirror-publish", publish_bin)]:
-        if not bin_path.exists():
-            print(f"Installing {tool}...")
-            subprocess.run(
-                ["go", "install",
-                 f"github.com/pulumi/registry-mirror-tools/cmd/{tool}@{REGISTRY_MIRROR_TOOLS_COMMIT}"],
-                env=env,
-                check=True,
-            )
+    Raises FileNotFoundError when a binary is missing and building is not allowed.
+    """
+    discover_bin = repo_root / "bin" / "registry-mirror-discover"
+    publish_bin = repo_root / "bin" / "registry-mirror-publish"
+    if not (discover_bin.exists() and publish_bin.exists()):
+        if not build:
+            raise FileNotFoundError(f"registry-mirror-tools binaries not found in {repo_root / 'bin'}")
+        subprocess.run(
+            [str(repo_root / "scripts" / "ci" / "install-mirror-tools.sh"),
+             "registry-mirror-discover", "registry-mirror-publish"],
+            check=True,
+        )
 
     return discover_bin, publish_bin
 
@@ -227,7 +220,11 @@ def publish_with_retry(specs: list[str], config: Config) -> bool:
 
     Assumes specs is non-empty. Returns True on success, False on failure.
     """
-    discover_bin, publish_bin = ensure_tools_installed(config.repo_root)
+    try:
+        discover_bin, publish_bin = ensure_tools_installed(config.repo_root, build=config.build_tools)
+    except FileNotFoundError as e:
+        print(f"Error: {e}")
+        return False
 
     print("Packages to publish:")
     for spec in specs:
@@ -353,6 +350,7 @@ def main() -> int:
         repo_root=args.repo_root.resolve(),
         max_retries=args.max_retries,
         dry_run=args.dry_run,
+        build_tools=not args.plan_in,
     )
 
     errors = []

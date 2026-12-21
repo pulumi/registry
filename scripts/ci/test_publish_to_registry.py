@@ -13,6 +13,7 @@ from publish_to_registry import (
     SpecResult,
     build_package_spec,
     build_specs,
+    ensure_tools_installed,
     get_changed_packages,
     load_publishers,
     main,
@@ -429,6 +430,61 @@ class TestBuildSpecs(unittest.TestCase):
             "pulumi/pulumi/gcp@7.0.0",
         ])
         self.assertEqual(errors, ["missing version"])
+
+
+class TestEnsureToolsInstalled(unittest.TestCase):
+    def setUp(self):
+        self.repo_root = Path(tempfile.mkdtemp())
+        (self.repo_root / "bin").mkdir()
+
+    def touch(self, name):
+        (self.repo_root / "bin" / name).write_text("")
+
+    @patch("publish_to_registry.subprocess.run")
+    def test_uses_the_binaries_in_bin_without_building(self, mock_run):
+        self.touch("registry-mirror-discover")
+        self.touch("registry-mirror-publish")
+
+        discover, publish = ensure_tools_installed(self.repo_root)
+
+        mock_run.assert_not_called()
+        self.assertEqual(discover, self.repo_root / "bin" / "registry-mirror-discover")
+        self.assertEqual(publish, self.repo_root / "bin" / "registry-mirror-publish")
+
+    @patch("publish_to_registry.subprocess.run")
+    def test_builds_both_tools_with_the_install_script_when_one_is_missing(self, mock_run):
+        self.touch("registry-mirror-discover")
+
+        ensure_tools_installed(self.repo_root)
+
+        mock_run.assert_called_once_with(
+            [str(self.repo_root / "scripts" / "ci" / "install-mirror-tools.sh"),
+             "registry-mirror-discover", "registry-mirror-publish"],
+            check=True,
+        )
+
+    @patch("publish_to_registry.subprocess.run")
+    def test_refuses_to_build_when_building_is_off(self, mock_run):
+        self.touch("registry-mirror-publish")
+
+        with self.assertRaises(FileNotFoundError):
+            ensure_tools_installed(self.repo_root, build=False)
+
+        mock_run.assert_not_called()
+
+    @patch.dict("os.environ", {"PULUMI_API_URL": "https://api.example.com"})
+    @patch("publish_to_registry.publish_specs")
+    @patch("publish_to_registry.subprocess.run")
+    def test_publishing_a_plan_fails_instead_of_building_missing_tools(self, mock_run, mock_publish):
+        plan = self.repo_root / "plan.json"
+        write_plan(plan, ["pulumi/pulumi/aws@6.50.0"], [])
+
+        argv = ["publish_to_registry.py", "--plan-in", str(plan), "--repo-root", str(self.repo_root)]
+        with patch("sys.argv", argv):
+            self.assertEqual(main(), 1)
+
+        mock_run.assert_not_called()
+        mock_publish.assert_not_called()
 
 
 class TestPublishWithRetry(unittest.TestCase):

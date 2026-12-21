@@ -23,8 +23,8 @@ concurrency:
   cancel-in-progress: true
 
 # Builds and deploys a preview the same way pull-request.yml does, in separate jobs: only
-# preview-mirror-tools and preview-deploy hold credentials, and neither installs dependencies
-# or builds the package.
+# preview-deploy holds credentials, and it neither installs dependencies nor builds the
+# package.
 jobs:
   ack:
     name: Acknowledge /preview
@@ -56,82 +56,10 @@ jobs:
           COMMENT_ID: ${{ github.event.comment.id }}
         run: python3 scripts/ci/community-package/cli.py preview-command
 
-  preview-mirror-tools:
-    name: Build registry-mirror-discover
-    needs: ack
-    if: ${{ !cancelled() && needs.ack.result == 'success' && needs.ack.outputs.should_build != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: testing
-      deployment: false
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      # Only the two files this job reads: the pinned commit and the Go version.
-      - name: Check out master
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts/generate-versioned-docs.sh
-            tools/resourcedocsgen/go.mod
-          sparse-checkout-cone-mode: false
-
-      - name: Read the pinned registry-mirror-tools commit
-        id: pin
-        run: |
-          commit="$(grep -oE '^REGISTRY_MIRROR_TOOLS_COMMIT="[0-9a-f]{40}"$' scripts/generate-versioned-docs.sh | cut -d'"' -f2)"
-          [ -n "$commit" ] || { echo "::error::no REGISTRY_MIRROR_TOOLS_COMMIT in scripts/generate-versioned-docs.sh" >&2; exit 1; }
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-
-      # No module or build cache: a job that holds credentials shouldn't restore files
-      # that other runs wrote.
-      - name: Install Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: tools/resourcedocsgen/go.mod
-          cache: false
-
-      - name: Authenticate to Pulumi Cloud
-        id: pulumi-auth
-        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
-        with:
-          organization: pulumi
-          requested-token-type: urn:pulumi:token-type:access_token:organization
-          export-environment-variables: false
-
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
-        with:
-          pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
-
-      # The token reaches git through this step's environment only, so it isn't written to
-      # ~/.gitconfig for later steps.
-      - name: Build registry-mirror-discover
-        env:
-          COMMIT: ${{ steps.pin.outputs.commit }}
-          GIT_CONFIG_COUNT: "1"
-          GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
-          GIT_CONFIG_VALUE_0: https://github.com/pulumi/registry-mirror-tools
-          GOPRIVATE: github.com/pulumi/registry-mirror-tools
-        run: GOBIN="$RUNNER_TEMP/bin" go install "github.com/pulumi/registry-mirror-tools/cmd/registry-mirror-discover@${COMMIT}"
-
-      - name: Upload registry-mirror-discover
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: registry-mirror-discover
-          path: ${{ runner.temp }}/bin/registry-mirror-discover
-          overwrite: true
-          retention-days: 1
-          if-no-files-found: error
-
   preview-build:
     name: Build preview
-    needs: preview-mirror-tools
-    if: ${{ !cancelled() && needs.preview-mirror-tools.result == 'success' }}
+    needs: ack
+    if: ${{ !cancelled() && needs.ack.result == 'success' && needs.ack.outputs.should_build != 'false' }}
     runs-on: pulumi-service-ubuntu-24.04-16core
     timeout-minutes: 45
     # For the Algolia search-only values, which the testing environment holds as variables.
@@ -181,14 +109,8 @@ jobs:
           hugo-version: "0.169.0"
           extended: true
 
-      - name: Download registry-mirror-discover
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: registry-mirror-discover
-          path: bin
-
-      - name: Make registry-mirror-discover executable
-        run: chmod +x bin/registry-mirror-discover
+      - name: Build registry-mirror-discover
+        run: ./scripts/ci/install-mirror-tools.sh registry-mirror-discover
 
       # Sets PREVIEW_PR and PREVIEW_HEAD_SHA, which name the preview bucket, for this job and
       # for preview-deploy.
@@ -366,7 +288,7 @@ jobs:
 
   report-failure:
     name: Report a build failure on the PR
-    needs: [ack, preview-mirror-tools, preview-build, preview-deploy, preview-test]
+    needs: [ack, preview-build, preview-deploy, preview-test]
     if: ${{ failure() && needs.ack.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

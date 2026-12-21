@@ -18,7 +18,6 @@ jobs:
     environment: testing
     permissions:
       contents: read
-      id-token: write
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
       algolia-app-id: ${{ vars.ALGOLIA_APP_ID }}

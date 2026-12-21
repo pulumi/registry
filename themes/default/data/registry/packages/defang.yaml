@@ -3,13 +3,14 @@
 category: Cloud
 component: false
 deprecated: true
-deprecation_reason: "It has been split into cloud-specific packages: defang-aws, defang-gcp, and defang-azure."
+deprecation_reason: "It has been split into cloud-specific packages: defang-aws, defang-gcp, defang-azure, and defang-scaleway."
 description: |-
-  This package has been split into three cloud-specific packages. Choose the one for your target cloud:
+  This package has been split into four cloud-specific packages. Choose the one for your target cloud:
 
   - [`defang-aws`](/registry/packages/defang-aws/): Deploy containerized services to AWS.
   - [`defang-gcp`](/registry/packages/defang-gcp/): Deploy containerized services to GCP.
   - [`defang-azure`](/registry/packages/defang-azure/): Deploy containerized services to Azure.
+  - [`defang-scaleway`](/registry/packages/defang-scaleway/): Deploy containerized services to Scaleway.
 featured: false
 keywords:
 - categoryinfrastructure

@@ -1,0 +1,140 @@
+name: Update package metadata
+
+on:
+  workflow_call:
+    inputs:
+      repoSlug:
+        type: string
+        required: true
+      schemaFile:
+        type: string
+        required: true
+      dry-run:
+        type: boolean
+        default: false
+
+permissions: {}
+cache-mode: none
+
+jobs:
+  generate:
+    name: Generate metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      REPO_SLUG: ${{ inputs.repoSlug }}
+      SCHEMA_FILE: ${{ inputs.schemaFile }}
+    outputs:
+      changed: ${{ steps.stage.outputs.changed }}
+      package: ${{ steps.package_at_version.outputs.name }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Read package name from its schema
+        id: package
+        # Read the name from the schema (its source of truth, and its
+        # <name>.yaml filename) rather than deriving it from the repo, so the
+        # several packages a single repo can publish get distinct update PRs.
+        run: |
+          package_name_from_schema=""
+          if [[ "$SCHEMA_FILE" == *.json ]]; then
+            package_name_from_schema=$(curl -fsSL "https://raw.githubusercontent.com/${REPO_SLUG}/HEAD/${SCHEMA_FILE}" \
+              | jq -r '.name // empty' 2>/dev/null || true)
+          fi
+          package_name_from_repo=""
+          if [[ "$REPO_SLUG" =~ (\/[^-]*-)(.*?$) ]]; then
+            package_name_from_repo="${BASH_REMATCH[2]}"
+          fi
+          package_name="${package_name_from_schema:-$package_name_from_repo}"
+          if [[ -z "$package_name" ]]; then
+            echo "Could not determine package name from schema or repoSlug."
+            exit 1
+          fi
+          echo "name=$package_name" >> "$GITHUB_OUTPUT"
+      - name: Check out registry repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download resourcedocsgen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: resourcedocsgen
+          path: tools/resourcedocsgen
+      - name: Restore the executable bit the artifact upload drops
+        run: chmod +x tools/resourcedocsgen/resourcedocsgen
+      - name: Check for a new version
+        id: version
+        run: |
+          max_attempts=3
+          for attempt in $(seq "$max_attempts"); do
+            if provider_version=$(./tools/resourcedocsgen/resourcedocsgen pkgversion --repoSlug "$REPO_SLUG"); then
+              {
+                echo 'PROVIDER_VERSION<<EOF'
+                echo "$provider_version"
+                echo 'EOF'
+              } >> "$GITHUB_ENV"
+              echo "version=$provider_version" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              sleep $((attempt * 5))
+            fi
+          done
+          echo "Could not check $REPO_SLUG for a new version after $max_attempts attempts."
+          exit 1
+      - name: Display new version
+        if: env.PROVIDER_VERSION
+        run: echo "$PROVIDER_VERSION"
+      - name: Read package name at the release version
+        # The read above resolves the name at HEAD, because the release
+        # version isn't known yet at that point. Re-read it here pinned
+        # to the exact ref the metadata command downloads — the release tag — so
+        # a provider that renamed its schema between its latest release and HEAD
+        # can't trigger a spurious providerName/schema-name mismatch. Falls back
+        # to the HEAD-derived name.
+        if: env.PROVIDER_VERSION
+        id: package_at_version
+        run: |
+          package_name=""
+          if [[ "$SCHEMA_FILE" == *.json ]]; then
+            package_name=$(curl -fsSL "https://raw.githubusercontent.com/${REPO_SLUG}/${PROVIDER_VERSION}/${SCHEMA_FILE}" \
+              | jq -r '.name // empty' 2>/dev/null || true)
+          fi
+          package_name="${package_name:-$FALLBACK_NAME}"
+          [[ "$package_name" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "The package name isn't a valid registry package name."; exit 1; }
+          echo "name=$package_name" >> "$GITHUB_OUTPUT"
+        env:
+          FALLBACK_NAME: ${{ steps.package.outputs.name }}
+      - name: Generate Package Metadata
+        if: env.PROVIDER_VERSION
+        run: >-
+          ./tools/resourcedocsgen/resourcedocsgen metadata from-github
+          --repoSlug     "$REPO_SLUG"
+          --schemaFile   "$SCHEMA_FILE"
+          --providerName "$PROVIDER_NAME"
+          --version      "$PROVIDER_VERSION"
+        env:
+          PROVIDER_NAME: ${{ steps.package_at_version.outputs.name }}
+      - name: Stage the generated files
+        if: env.PROVIDER_VERSION
+        id: stage
+        uses: ./.github/actions/stage-metadata-update
+        with:
+          artifact: metadata-update-${{ steps.package_at_version.outputs.name }}
+
+  publish:
+    name: Publish metadata
+    needs: generate
+    if: needs.generate.outputs.changed == 'true'
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/publish-package-metadata.yml
+    with:
+      artifact: metadata-update-${{ needs.generate.outputs.package }}
+      package: ${{ needs.generate.outputs.package }}
+      version: ${{ needs.generate.outputs.version }}
+      repoSlug: ${{ inputs.repoSlug }}
+      dry-run: ${{ inputs.dry-run }}

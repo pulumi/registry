@@ -1,0 +1,42 @@
+name: Stage generated package metadata
+description: Upload the files a generation step changed, so a later job can check and publish them.
+
+inputs:
+  artifact:
+    description: Name of the artifact to upload the changed files as.
+    required: true
+
+outputs:
+  changed:
+    description: "'true' when there were files to upload."
+    value: ${{ steps.stage.outputs.changed }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Copy the changed files
+      id: stage
+      shell: bash
+      env:
+        STAGE: ${{ runner.temp }}/metadata-update
+      run: |
+        mkdir -p "$STAGE"
+        git ls-files -z --modified --others --exclude-standard | while IFS= read -r -d '' file; do
+          if [ -f "$file" ]; then
+            cp --parents -- "$file" "$STAGE"
+          fi
+        done
+        git status --short
+        if [ -n "$(find "$STAGE" -type f -print -quit)" ]; then
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Upload the changed files
+      if: steps.stage.outputs.changed == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ runner.temp }}/metadata-update
+        retention-days: 1
+        if-no-files-found: error

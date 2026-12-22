@@ -1,5 +1,6 @@
-permissions: write-all # Equivalent to default permissions plus id-token: write
+permissions: {}
 cache-mode: none
+
 env:
   # The path within the Pulumi provider repo to the schema file.
   PROVIDER_SCHEMA_PATH: ${{ github.event.client_payload.schema-path }}
@@ -18,8 +19,6 @@ env:
   #
   # This URL must be durable, as it will be required available to build the registry.
   PROVIDER_INDEX_URL: ${{ github.event.client_payload.index-url }}
-  ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
-  ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: GITHUB_TOKEN=PULUMI_BOT_TOKEN
 
 name: provider docs build
 on:
@@ -49,19 +48,8 @@ jobs:
     if: ${{ github.event.action != 'resource-provider' && github.event.action != 'push-provider-update' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions: {}
     steps:
-      - name: Authenticate to Pulumi Cloud
-        id: pulumi-auth
-        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
-        with:
-          organization: pulumi
-          requested-token-type: urn:pulumi:token-type:access_token:organization
-          export-environment-variables: false
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
-        with:
-          pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
       - env:
           EVENT_TYPE: ${{ github.event.action }}
         run: printf "Unknown event type '%s'\n" "$EVENT_TYPE"
@@ -72,22 +60,14 @@ jobs:
     if: ${{ github.event.action == 'resource-provider' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - name: Authenticate to Pulumi Cloud
-        id: pulumi-auth
-        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
-        with:
-          organization: pulumi
-          requested-token-type: urn:pulumi:token-type:access_token:organization
-          export-environment-variables: false
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
-        with:
-          pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
       - run: echo "Building $PROVIDER_SHORT_NAME docs @ $PROVIDER_VERSION"
       - name: checkout registry repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -96,6 +76,8 @@ jobs:
       - name: Build resourcedocsgen
         run: go build -C tools/resourcedocsgen
       - name: Generate Package Metadata
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: >-
           ./tools/resourcedocsgen/resourcedocsgen metadata from-github
           --providerName="$PROVIDER_SHORT_NAME"
@@ -105,30 +87,33 @@ jobs:
           --publisher Pulumi
       - name: git status
         run: git status && git diff
-      - name: Create registry PR
-        uses: ./.github/actions/new-provider-version-pr
+      - name: Stage the generated files
+        id: stage
+        uses: ./.github/actions/stage-metadata-update
         with:
-          github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
-          provider_short_name: ${{ env.PROVIDER_SHORT_NAME }}
-          provider_version: ${{ env.PROVIDER_VERSION }}
+          artifact: provider-update-resource-provider
+    outputs:
+      changed: ${{ steps.stage.outputs.changed }}
+
+  publish-resource-provider-docs:
+    needs: build-resource-provider-docs
+    if: ${{ needs.build-resource-provider-docs.outputs.changed == 'true' }}
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/publish-package-metadata.yml
+    with:
+      artifact: provider-update-resource-provider
+      package: ${{ github.event.client_payload.project-shortname }}
+      version: ${{ github.event.client_payload.ref }}
 
   build-provider-docs:
     if: ${{ github.event.action == 'push-provider-update' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - name: Authenticate to Pulumi Cloud
-        id: pulumi-auth
-        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
-        with:
-          organization: pulumi
-          requested-token-type: urn:pulumi:token-type:access_token:organization
-          export-environment-variables: false
-      - name: Fetch secrets from ESC
-        id: esc-secrets
-        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
-        with:
-          pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
       - name: Validate Inputs
         run: |
           should_not_set() {
@@ -141,6 +126,8 @@ jobs:
           should_not_set PROVIDER_SCHEMA_PATH
       - name: checkout registry repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check the sender may publish this package from these URLs
         env:
           SOURCES: .github/push-provider-update-sources.json
@@ -158,6 +145,7 @@ jobs:
             "$SOURCES" "$PROVIDER_SHORT_NAME" "$PROVIDER_SCHEMA_URL" "$PROVIDER_INDEX_URL"
           exit 1
       - name: Fetch upstream schema
+        id: schema
         run: |
           curl -- "$PROVIDER_SCHEMA_URL" > "$RUNNER_TEMP/schema.json"
           version=$(jq .version --raw-output --exit-status "$RUNNER_TEMP/schema.json")
@@ -166,6 +154,7 @@ jobs:
             exit 1
           fi
           echo "PROVIDER_VERSION=$version" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: echo "Building $PROVIDER_SHORT_NAME docs @ $PROVIDER_VERSION"
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -189,6 +178,8 @@ jobs:
       - name: Build resourcedocsgen
         run: go build -C tools/resourcedocsgen
       - name: Generate Package Metadata
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: >-
           ./tools/resourcedocsgen/resourcedocsgen metadata from-urls
           --providerName  "$PROVIDER_SHORT_NAME"
@@ -196,12 +187,26 @@ jobs:
           --indexFileURL  "$PROVIDER_INDEX_URL"
       - name: git status
         run: git status && git diff
-      - name: Create registry PR
-        uses: ./.github/actions/new-provider-version-pr
+      - name: Stage the generated files
+        id: stage
+        uses: ./.github/actions/stage-metadata-update
         with:
-          github_token: ${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}
-          provider_short_name: ${{ env.PROVIDER_SHORT_NAME }}
-          provider_version: ${{ env.PROVIDER_VERSION }}
+          artifact: provider-update-push
+    outputs:
+      changed: ${{ steps.stage.outputs.changed }}
+      version: ${{ steps.schema.outputs.version }}
+
+  publish-provider-docs:
+    needs: build-provider-docs
+    if: ${{ needs.build-provider-docs.outputs.changed == 'true' }}
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/publish-package-metadata.yml
+    with:
+      artifact: provider-update-push
+      package: ${{ github.event.client_payload.project-shortname }}
+      version: ${{ needs.build-provider-docs.outputs.version }}
 
   notify:
     if: failure()
@@ -210,7 +215,9 @@ jobs:
     timeout-minutes: 5
     needs:
       - build-resource-provider-docs
+      - publish-resource-provider-docs
       - build-provider-docs
+      - publish-provider-docs
       - unknown-event-type
     permissions:
       id-token: write
@@ -227,6 +234,8 @@ jobs:
         uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
+          environment: pulumi/github-secrets/pulumi-registry
+          export-environment-variables: false
       - name: Slack Notification
         uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
         env:

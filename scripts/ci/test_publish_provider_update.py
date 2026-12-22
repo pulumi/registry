@@ -85,5 +85,18 @@ class PushProviderUpdateSourcesTest(unittest.TestCase):
         self.assertLess(check, names.index("Generate Package Metadata"))
 
 
+class JobSplitTests(unittest.TestCase):
+    def test_no_job_that_generates_metadata_holds_credentials(self) -> None:
+        for name in ("publish-provider-update.yml", "generate-package-metadata.yml", "update-package-metadata.yml"):
+            jobs = yaml.safe_load((ROOT / ".github/workflows" / name).read_text())["jobs"]
+            for job_name, job in jobs.items():
+                uses = [str(step.get("uses", "")) for step in job.get("steps", [])]
+                generates = any("resourcedocsgen metadata" in str(step.get("run", "")) for step in job.get("steps", []))
+                holds_secrets = any(u.startswith("pulumi/esc-action@") for u in uses)
+                if generates:
+                    self.assertFalse(holds_secrets, f"{name}: {job_name}")
+                    self.assertEqual(job["permissions"], {"contents": "read"}, f"{name}: {job_name}")
+
+
 if __name__ == "__main__":
     unittest.main()

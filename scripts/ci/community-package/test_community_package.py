@@ -1323,6 +1323,58 @@ class AutoApproveTests(unittest.TestCase):
         self.assertIn("endsWith(github.event.pull_request.head.ref, '/publish-metadata')", job_if)
 
 
+class UpdateFilesTests(unittest.TestCase):
+    def _refusal(self, files: list[str], package: str = "stripe", version: str = "v1.2.3") -> str | None:
+        with tempfile.TemporaryDirectory() as scratch:
+            for name in files:
+                path = Path(scratch) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("x")
+            return bot_update.update_refusal(Path(scratch), package, version)
+
+    def test_the_files_of_one_package_are_used(self) -> None:
+        self.assertIsNone(self._refusal([YAML, INDEX, INSTALL]))
+        self.assertIsNone(self._refusal([YAML]))
+
+    def test_a_new_package_is_used_and_left_for_review(self) -> None:
+        self.assertIsNone(self._refusal([YAML, INDEX]))
+
+    def test_any_other_file_is_refused(self) -> None:
+        for other in (".github/workflows/push.yml", "Makefile", "scripts/ci/build.sh",
+                      "themes/default/content/registry/packages/stripe/guides/x.md",
+                      "themes/default/data/registry/packages/Stripe.yaml"):
+            self.assertIsNotNone(self._refusal([YAML, other]), other)
+
+    def test_another_package_is_refused(self) -> None:
+        self.assertIsNotNone(self._refusal([YAML.replace("stripe", "aws")]))
+        self.assertIsNotNone(self._refusal([YAML, INDEX.replace("stripe", "aws")]))
+
+    def test_no_files_too_many_or_no_yaml_are_refused(self) -> None:
+        self.assertIsNotNone(self._refusal([]))
+        self.assertIsNotNone(self._refusal([INDEX]))
+        self.assertIsNotNone(self._refusal([YAML, INDEX, INSTALL, "themes/default/data/registry/packages/aws.yaml"]))
+
+    def test_a_package_name_or_version_that_is_not_one_is_refused(self) -> None:
+        self.assertIsNotNone(self._refusal([YAML], package="../stripe"))
+        self.assertIsNotNone(self._refusal([YAML], package="Stripe"))
+        self.assertIsNotNone(self._refusal([YAML], version="v1.2.3\nx"))
+        self.assertIsNotNone(self._refusal([YAML], version="main"))
+        self.assertIsNone(self._refusal([YAML], version="1.2.3-rc.1+build"))
+
+    def test_a_symlink_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / YAML
+            path.parent.mkdir(parents=True)
+            path.symlink_to("/etc/passwd")
+            self.assertIsNotNone(bot_update.update_refusal(Path(scratch), "stripe", "v1.2.3"))
+
+    def test_the_cli_exits_nonzero_on_a_refusal(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            (Path(scratch) / "Makefile").write_text("x")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(bot_update.main([scratch, "stripe", "v1.2.3"]), 1)
+
+
 class HasWriteAccessTests(unittest.TestCase):
     def _access(self, response: Any) -> bool:
         with patch.dict(os.environ, {"GITHUB_REPOSITORY": "pulumi/registry"}), \

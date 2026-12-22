@@ -6,6 +6,10 @@ on:
       - .github/workflows/community-package-*.yml
       - .github/workflows/auto-approve-for-auto-merge.yml
       - scripts/ci/community-package/**
+      - scripts/ci/requirements.in
+      - scripts/ci/requirements.txt
+      - scripts/ci/requirements-dev.in
+      - scripts/ci/requirements-dev.txt
 
 permissions:
   contents: read
@@ -21,6 +25,6 @@ jobs:
         working-directory: scripts/ci/community-package
       - name: Type-check
         run: |
-          pip install mypy types-PyYAML
+          pip install --require-hashes --requirement ../requirements-dev.txt
           mypy --strict *.py
         working-directory: scripts/ci/community-package

@@ -1,6 +1,9 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["github>pulumi/renovate-config//default.json5"],
+  "pip-compile": {
+    managerFilePatterns: ["/^scripts/ci/requirements(-dev)?\\.txt$/"],
+  },
   packageRules: [
     {
       matchManagers: ["github-actions"],
@@ -35,6 +38,13 @@
       groupSlug: "golangci-lint",
       dependencyDashboardApproval: false,
       automerge: true,
+    },
+    {
+      matchManagers: ["pip-compile"],
+      groupName: "CI Python dependencies",
+      groupSlug: "ci-python",
+      dependencyDashboardApproval: false,
+      automerge: false,
     },
     {
       matchManagers: ["gomod"],

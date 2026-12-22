@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 
-# Can be run without dependencies with
+# Run with the pinned dependencies installed:
 #
-#	uv run --with requests,pyyaml scripts/ci/push-registry.py
+#	pip install --require-hashes --requirement scripts/ci/requirements.txt
+#	python scripts/ci/push-registry.py
 
 import os
 import tempfile
@@ -113,6 +114,14 @@ for filename in os.listdir(yaml_db_path):
             else:
                 schema = json.loads(response.content)
 
+            schema_name = schema.get("name")
+            if schema_name != name:
+                warning(
+                    f'Schema name "{schema_name}" does not match package name "{name}" '
+                    f'for {package_version_name} ({schema_url}); not publishing'
+                )
+                has_failed = True
+                continue
 
             # We *correct* the version if it isn't present *or* if it disagrees with the
             # version that has been published in github.com/pulumi/registry.

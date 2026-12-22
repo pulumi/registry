@@ -97,7 +97,7 @@ The canonical tool versions are tracked in `mise.toml`:
 
 Go and Node.js are pinned to exact patch releases, in `mise.toml` and in every `setup-go` / `setup-node` step, since the eMudhra CA incident (#13055). Renovate opens a PR for each new Go or Node.js release, after its 3-day release-age delay, and merges it once CI passes, so security releases arrive without anyone bumping a pin by hand. The Go PR moves `mise.toml` and the `go` line in `tools/resourcedocsgen/go.mod` together, since `setup-go` reads that line; the Node.js PR moves `mise.toml` and every `node-version` input. The `registry-mirror-*` binary caches in `test-ci-scripts.yml` and the preview build are keyed on the resolved Go version, so they rebuild with it.
 
-Dependency updates come from Renovate only. Its configuration is `renovate.json5` at the repo root, which extends Pulumi's shared preset and adds this repo's rules on top. First-party Pulumi packages and security fixes open PRs and automerge on their own. Go, Node.js and golangci-lint open grouped PRs and automerge once CI passes, majors included. GitHub Actions and Hugo open grouped PRs without approval but are merged by a reviewer: Hugo is still 0.x and can change rendered output with only build warnings, so check the preview first. A weekly lockfile-maintenance PR also opens without approval and is merged by a reviewer: it refreshes every `yarn.lock` within the existing version ranges, which is how fixes for indirect npm dependencies arrive, since Renovate can't target those individually in Yarn 1 lockfiles. Every other update waits on the Dependency Dashboard ([#7525](https://github.com/pulumi/registry/issues/7525)) until someone approves it. Third-party actions are pinned to a commit SHA with the release in a trailing comment (`@<sha> # v7.0.1`), and Docker actions as `docker://<image>:<tag>@sha256:<digest>`; Renovate reads both forms and bumps the pins. Dependabot is only an alert feed, which Renovate reads: don't add a `.github/dependabot.yml` or turn on Dependabot security updates, since both open PRs that duplicate Renovate's and skip its approval and release-age rules.
+Dependency updates come from Renovate only. Its configuration is `renovate.json5` at the repo root, which extends Pulumi's shared preset and adds this repo's rules on top. First-party Pulumi packages and security fixes open PRs and automerge on their own. Go, Node.js and golangci-lint open grouped PRs and automerge once CI passes, majors included. GitHub Actions, Hugo and the CI Python locks in `scripts/ci` open grouped PRs without approval but are merged by a reviewer: Hugo is still 0.x and can change rendered output with only build warnings, so check the preview first. A weekly lockfile-maintenance PR also opens without approval and is merged by a reviewer: it refreshes every `yarn.lock` within the existing version ranges, which is how fixes for indirect npm dependencies arrive, since Renovate can't target those individually in Yarn 1 lockfiles. Every other update waits on the Dependency Dashboard ([#7525](https://github.com/pulumi/registry/issues/7525)) until someone approves it. Third-party actions are pinned to a commit SHA with the release in a trailing comment (`@<sha> # v7.0.1`), and Docker actions as `docker://<image>:<tag>@sha256:<digest>`; Renovate reads both forms and bumps the pins. Dependabot is only an alert feed, which Renovate reads: don't add a `.github/dependabot.yml` or turn on Dependabot security updates, since both open PRs that duplicate Renovate's and skip its approval and release-age rules.
 
 Install and manage all tools via [mise](https://mise.jdx.dev/):
 
@@ -574,7 +574,7 @@ PR opened / committed
         │       └── make lint-dark-logos
         │
         ├── test-live-publish
-        │       └── uv run publish_to_registry.py --validate-all
+        │       └── python publish_to_registry.py --validate-all
         │
         ├── test-provider-api-docs
         │       └── make ensure build-assets → make test_provider_api_docs
@@ -983,7 +983,7 @@ There are two publishers, a primary and a fallback.
 
 **Location**: `scripts/ci/publish_to_registry.py`
 
-**Runtime**: Python 3 (via `uv run --with pyyaml`; the `--plan-in` step needs only the standard library)
+**Runtime**: Python 3 (with the hash-locked `scripts/ci/requirements.txt` installed; the `--plan-in` step needs only the standard library)
 
 **Invoked**:
 
@@ -1001,7 +1001,7 @@ There are two publishers, a primary and a fallback.
 
 **Location**: `scripts/ci/push-registry.py`
 
-**Runtime**: Python 3 (via `uv run --with requests,pyyaml`)
+**Runtime**: Python 3 (with the hash-locked `scripts/ci/requirements.txt` installed)
 
 **Invoked**: only when the primary publisher fails on a `push` — `publish.yml`'s `Push to the Live Registry (legacy fallback)` step never runs for a manual dispatch. It is also `continue-on-error: true`; when the primary fails and the fallback doesn't succeed, a Slack notification goes to `#registry-ops` (except on a dry run), and the job-level `notify` alerts if the publish job fails, is cancelled or times out. Nothing runs it on a PR.
 

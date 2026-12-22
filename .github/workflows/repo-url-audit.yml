@@ -26,9 +26,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - name: Install Python dependencies
+        run: |
+          uv venv "$RUNNER_TEMP/ci-venv"
+          uv pip install --python "$RUNNER_TEMP/ci-venv/bin/python" --require-hashes --requirement scripts/ci/requirements.txt
       - name: Audit repo URLs and sync the tracking issue
         run: >-
-          uv run --with pyyaml --with requests scripts/ci/repo_url_audit.py
+          "$RUNNER_TEMP/ci-venv/bin/python" scripts/ci/repo_url_audit.py
           ${{ inputs.dry-run && '--dry-run' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}

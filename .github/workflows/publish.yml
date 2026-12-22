@@ -57,10 +57,15 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
 
+      - name: Install Python dependencies
+        run: |
+          uv venv "$RUNNER_TEMP/ci-venv"
+          uv pip install --python "$RUNNER_TEMP/ci-venv/bin/python" --require-hashes --requirement scripts/ci/requirements.txt
+
       - name: Work out which packages to publish
         run: |
           read -ra specs <<< "$SPECS"
-          uv run --with pyyaml scripts/ci/publish_to_registry.py \
+          "$RUNNER_TEMP/ci-venv/bin/python" scripts/ci/publish_to_registry.py \
             --plan-out "$RUNNER_TEMP/publish-plan.json" \
             ${specs:+--specs "${specs[@]}"} ${BASE_SHA:+--base "$BASE_SHA"}
         env:
@@ -90,6 +95,24 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history needed for registry-mirror-discover to find package versions
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+
+      - name: Install Python dependencies
+        id: python-deps
+        # The primary publish step needs only the standard library, so a failed install must not stop it.
+        continue-on-error: true
+        run: |
+          uv venv "$RUNNER_TEMP/ci-venv"
+          uv pip install --python "$RUNNER_TEMP/ci-venv/bin/python" --require-hashes --requirement scripts/ci/requirements.txt
+
       - name: Authenticate to Pulumi Cloud
         id: pulumi-auth
         uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
@@ -104,13 +127,6 @@ jobs:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
           environment: pulumi/github-secrets/pulumi-registry
           export-environment-variables: false
-      - name: Check out branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # Full history needed for registry-mirror-discover to find package versions
-          fetch-depth: 0
-
       - name: Download registry-mirror tools
         # A failed tool build still has to reach the legacy fallback below.
         continue-on-error: true
@@ -141,9 +157,6 @@ jobs:
       - name: Install Pulumi CLI for the legacy fallback
         uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7
 
-      - name: Install uv for the legacy fallback
-        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
-
       - name: Publish to registry (primary)
         id: mirror-publish
         continue-on-error: true
@@ -160,8 +173,14 @@ jobs:
         # It republishes every package's current YAML version, ignoring the requested specs.
         if: steps.mirror-publish.outcome == 'failure' && github.event_name == 'push'
         continue-on-error: true
-        run: uv run --with requests,pyyaml ./scripts/ci/push-registry.py
+        run: |
+          if [ "$PYTHON_DEPS" != "success" ]; then
+            echo "::error::The Python dependencies were not installed, so the legacy fallback cannot run"
+            exit 1
+          fi
+          "$RUNNER_TEMP/ci-venv/bin/python" ./scripts/ci/push-registry.py
         env:
+          PYTHON_DEPS: ${{ steps.python-deps.outcome }}
           PULUMI_ACCESS_TOKEN: ${{ steps.esc-secrets.outputs.PULUMI_ACCESS_TOKEN }}
 
       - name: Notify on publish failure

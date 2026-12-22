@@ -23,14 +23,16 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
-          sparse-checkout: scripts/ci/community-package
+          sparse-checkout: |
+            scripts/ci/community-package
+            scripts/ci/requirements.txt
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install pyyaml
+        run: pip install --require-hashes --requirement scripts/ci/requirements.txt
 
       - name: Check the files the PR changes
         id: check

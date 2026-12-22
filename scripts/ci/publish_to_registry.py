@@ -5,12 +5,15 @@ Publish changed packages to the Pulumi registry using registry-mirror-tools.
 Runs registry-mirror-discover and registry-mirror-publish with retry logic.
 Falls back to push-registry.py on failure.
 
+Install the pinned dependencies first:
+    uv pip install --require-hashes --requirement scripts/ci/requirements.txt
+
 Usage:
-    uv run --with pyyaml scripts/ci/publish_to_registry.py
-    uv run --with pyyaml scripts/ci/publish_to_registry.py --dry-run
+    python3 scripts/ci/publish_to_registry.py
+    python3 scripts/ci/publish_to_registry.py --dry-run
 
 publish.yml runs it in two steps, so the step that publishes needs only the standard library:
-    uv run --with pyyaml scripts/ci/publish_to_registry.py --plan-out plan.json
+    python3 scripts/ci/publish_to_registry.py --plan-out plan.json
     python3 scripts/ci/publish_to_registry.py --plan-in plan.json
 """
 

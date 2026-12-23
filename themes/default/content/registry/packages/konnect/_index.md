@@ -1,5 +1,5 @@
 ---
-# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/kong/konnect/3.32.0/index.md
+# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/kong/konnect/3.33.0/index.md
 # Do not edit by hand unless you're certain you know what you are doing!
 title: Konnect Provider
 meta_desc: Provides an overview on how to configure the Pulumi Konnect provider.

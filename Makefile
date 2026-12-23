@@ -99,7 +99,8 @@ bin/resourcedocsgen: $(shell ${HELPMAKEGO} tools/resourcedocsgen)
 # Set SKIP_VERSIONED_DOCS=1 to skip versioned docs generation (e.g. when running in a parallel CI job).
 # Set RESOURCEDOCSGEN_FAIL_ON_SKIP=1 to fail when any package's docs can't be generated, instead of skipping it.
 # A skipped package's docs are regenerated from the schema at RESOURCEDOCSGEN_DEPLOYED_SCHEMA_URL ({name} is the
-# package name), so it keeps the docs the live site has. Set it empty to turn that off.
+# package name), so it keeps the docs the live site has, and the version in its package YAML is set to match.
+# Set it empty to turn that off.
 RESOURCEDOCSGEN_DEPLOYED_SCHEMA_URL ?= https://www.pulumi.com/registry/packages/{name}/schema.json
 .PHONY: api-docs
 api-docs: bin/resourcedocsgen

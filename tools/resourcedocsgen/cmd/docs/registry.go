@@ -23,6 +23,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"runtime/debug"
 	"sort"
@@ -173,6 +174,27 @@ func generateDocsFromSchema(
 	}
 
 	return nil
+}
+
+var listedVersionLine = regexp.MustCompile(`(?m)^version:[ \t]*(["']?)(v?)[^"'\r\n]*["']?[ \t]*$`)
+
+// setListedVersion rewrites the top-level version in a package listing, keeping the
+// rest of the file and the old value's quoting and "v" prefix.
+func setListedVersion(metadataFilePath, version string) error {
+	if version == "" {
+		return errors.New("the deployed schema has no version")
+	}
+	b, err := os.ReadFile(metadataFilePath)
+	if err != nil {
+		return err
+	}
+	m := listedVersionLine.FindSubmatch(b)
+	if m == nil {
+		return errors.New("no top-level version line")
+	}
+	quote, prefix := string(m[1]), string(m[2])
+	line := []byte("version: " + quote + prefix + strings.TrimPrefix(version, "v") + quote)
+	return os.WriteFile(metadataFilePath, listedVersionLine.ReplaceAllLiteral(b, line), 0o600)
 }
 
 // fetchSchema reads the package's schema from the registry API, falling back to
@@ -385,11 +407,16 @@ func genResourceDocsForAllRegistryPackages(
 					"package", metadata.Name, "file", f.Name(), "err", bad.err)
 				entry := metadata.Name
 				if deployedSchemaURL != "" {
-					kerr := keepDeployedDocs(client, metadata, deployedSchemaURL,
+					version, kerr := keepDeployedDocs(client, metadata, deployedSchemaURL,
 						docsOutDir, basePackageTreeJSONOutDir, baseSchemasOutDir, baseLLMDocsOutDir)
 					if kerr == nil {
-						slog.Warn("Kept the package's deployed docs", "package", metadata.Name)
+						slog.Warn("Kept the package's deployed docs", "package", metadata.Name, "version", version)
 						entry += " (kept its deployed docs)"
+						// The page reads its version from the listing, so match it to the docs it shows.
+						if err := setListedVersion(metadataFilePath, version); err != nil {
+							slog.Error("Couldn't set the listed version to the deployed one",
+								"package", metadata.Name, "file", metadataFilePath, "err", err)
+						}
 					} else {
 						slog.Error("Couldn't keep the package's deployed docs", "package", metadata.Name, "err", kerr)
 						entry += " (no docs this build)"
@@ -467,7 +494,7 @@ const maxDeployedSchemaBytes = 512 << 20
 func keepDeployedDocs(
 	client HTTPDoer, metadata pkg.PackageMeta, deployedSchemaURL string,
 	docsOutDir, packageTreeJSONOutDir, schemasOutDir, cliDocsOutDir string,
-) (err error) {
+) (version string, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("panic generating docs for %q from its deployed schema: %v", metadata.Name, r)
@@ -476,28 +503,37 @@ func keepDeployedDocs(
 	schemaURL := strings.ReplaceAll(deployedSchemaURL, "{name}", url.PathEscape(metadata.Name))
 	req, err := http.NewRequest(http.MethodGet, schemaURL, nil)
 	if err != nil {
-		return err
+		return "", err
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("fetching %s: %w", schemaURL, err)
+		return "", fmt.Errorf("fetching %s: %w", schemaURL, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("fetching %s: %s", schemaURL, resp.Status)
+		return "", fmt.Errorf("fetching %s: %s", schemaURL, resp.Status)
 	}
 	schemaBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxDeployedSchemaBytes+1))
 	if err != nil {
-		return fmt.Errorf("reading %s: %w", schemaURL, err)
+		return "", fmt.Errorf("reading %s: %w", schemaURL, err)
 	}
 	if len(schemaBytes) > maxDeployedSchemaBytes {
-		return fmt.Errorf("%s is larger than %d bytes", schemaURL, maxDeployedSchemaBytes)
+		return "", fmt.Errorf("%s is larger than %d bytes", schemaURL, maxDeployedSchemaBytes)
 	}
 	// The site serves the schema as it was listed, which can be YAML.
 	yamlFormat := !json.Valid(schemaBytes)
-	return generateDocsFromSchema(
+	var spec struct {
+		Version string `json:"version"`
+	}
+	if err := yaml.Unmarshal(schemaBytes, &spec); err != nil {
+		return "", fmt.Errorf("reading the version of %s: %w", schemaURL, err)
+	}
+	if err := generateDocsFromSchema(
 		metadata, schemaBytes, yamlFormat, docsOutDir, packageTreeJSONOutDir, schemasOutDir, cliDocsOutDir,
-	)
+	); err != nil {
+		return "", err
+	}
+	return spec.Version, nil
 }
 
 // reportSkippedPackages lists the packages the build skipped, as a GitHub Actions

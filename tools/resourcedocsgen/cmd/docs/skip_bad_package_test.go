@@ -211,7 +211,7 @@ func TestSkippedPackageKeepsItsDeployedDocs(t *testing.T) {
 	registryDir := t.TempDir()
 	writeListing(t, registryDir, "dup")
 	docsOutDir, navOutDir, schemasOutDir := t.TempDir(), t.TempDir(), t.TempDir()
-	deployed := strings.ReplaceAll(goodSchema, "good", "dup")
+	deployed := strings.ReplaceAll(strings.ReplaceAll(goodSchema, "good", "dup"), "1.0.0", "0.9.0")
 	client := deployedClient{
 		panickingClient: panickingClient{schemas: map[string]string{"dup": duplicatePageSchema}},
 		deployed:        map[string]string{"dup": deployed},
@@ -226,6 +226,32 @@ func TestSkippedPackageKeepsItsDeployedDocs(t *testing.T) {
 	assert.Equal(t, deployed, string(b))
 	_, err = os.Stat(filepath.Join(docsOutDir, "dup", "api-docs", sentinelFileName))
 	assert.True(t, os.IsNotExist(err), "the deployed docs must not be cached as fresh")
+	listing, err := os.ReadFile(
+		filepath.Join(registryDir, "themes", "default", "data", "registry", "packages", "dup.yaml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(listing), "\nversion: v0.9.0\n")
+	assert.Contains(t, string(listing), "schema_file_url: https://schemas.example.com/dup/v1.0.0/schema.json")
+}
+
+func TestSetListedVersion(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ before, after string }{
+		{"version: v2.0.0", "version: v1.9.0"},
+		{"version: 2.0.0", "version: 1.9.0"},
+		{`version: "v2.0.0"`, `version: "v1.9.0"`},
+		{"version: '2.0.0'", "version: '1.9.0'"},
+	} {
+		f := filepath.Join(t.TempDir(), "pkg.yaml")
+		util.WriteFile(t, f, "name: pkg\n"+tc.before+"\nlanguages:\n  version: keep\n")
+		require.NoError(t, setListedVersion(f, "v1.9.0"))
+		b, err := os.ReadFile(f)
+		require.NoError(t, err)
+		assert.Equal(t, "name: pkg\n"+tc.after+"\nlanguages:\n  version: keep\n", string(b), tc.before)
+	}
+	f := filepath.Join(t.TempDir(), "pkg.yaml")
+	util.WriteFile(t, f, "name: pkg\n")
+	assert.Error(t, setListedVersion(f, "1.0.0"))
+	assert.Error(t, setListedVersion(f, ""))
 }
 
 func TestKeptPackageStillFailsOnSkip(t *testing.T) {

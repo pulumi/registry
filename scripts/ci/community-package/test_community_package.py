@@ -1537,7 +1537,7 @@ class AutoApproveTests(unittest.TestCase):
 
     def test_a_page_that_adds_html_or_a_shortcode_is_left_for_a_person(self) -> None:
         for added in ('<script src="https://example.com/x.js"></script>', "<!-- note -->", "++<b>x</b>",
-                      "</div>", '{{< notes type="info" >}}', "{{% notes %}}", "text <img src=x>"):
+                      "</div>", '{{< youtube id="x" >}}', "{{% details %}}", "text <img src=x>"):
             patch = f"@@ -1,1 +1,2 @@\n Intro\n+{added}"
             for page in (INDEX, INSTALL):
                 refusal = self.refusal([_file(YAML), _file(page, patch=patch)])
@@ -1546,6 +1546,27 @@ class AutoApproveTests(unittest.TestCase):
     def test_html_on_removed_or_unchanged_lines_is_fine(self) -> None:
         patch = "@@ -1,2 +1,2 @@\n <div>kept</div>\n-<b>old</b>\n+Plain text, 1 < 2 and {{ not a shortcode }}"
         self.assertIsNone(self.refusal([_file(YAML), _file(INDEX, patch=patch)]))
+
+    def test_allowed_shortcodes_and_tags_that_are_not_html_elements_are_not_markup(self) -> None:
+        for added in ('{{< chooser language "typescript,python,go" >}}', "{{% choosable language go %}}",
+                      "{{% /choosable %}} {{% choosable language java %}}", "{{< /chooser >}}",
+                      '{{% notes type="warning" %}}', '{{< notes "info" >}}', "{{% /notes %}}", "{{< install-node >}}",
+                      '{{% configure-gcp type="google-native" %}}', 'See {{< relref "/docs/iac/" >}}.',
+                      "pulumi config set datadog:orgUuid <datadog_org_uuid>", "audience `datadog/<org_uuid>`",
+                      "static Task<int> Main() =>", "Output<string>", "</int>"):
+            patch = f"@@ -1,1 +1,2 @@\n Intro\n+{added}"
+            self.assertIsNone(self.refusal([_file(YAML), _file(INDEX, patch=patch)]), added)
+
+    def test_other_shortcodes_parameters_and_placeholders_with_attributes_are_left_for_a_person(self) -> None:
+        for added in ('{{< chooser language "go" mode >}}', "{{% choosable os linux %}}",
+                      '{{% choosable language "go %}}', '{{< chooser language "go" >}}<b>', "{{< youtube >}}",
+                      '{{< notes type="x" >}}', '{{< install-node "x" >}}', '{{< relref "javascript:x" >}}',
+                      "{{< /notes x >}}",
+                      "<org_uuid onmouseover=x>", "<<org_uuid>script>", "Task<script>", "Foo<IMG>",
+                      "<pulumi-chooser>", "<a-b_c>", "<int x>"):
+            patch = f"@@ -1,1 +1,2 @@\n Intro\n+{added}"
+            refusal = self.refusal([_file(YAML), _file(INDEX, patch=patch)])
+            self.assertIn("adds HTML or a Hugo shortcode", str(refusal), added)
 
     def test_a_page_without_a_diff_is_left_for_a_person(self) -> None:
         page = _file(INDEX)
@@ -1889,7 +1910,7 @@ class PageRefusalTests(unittest.TestCase):
     def test_unsafe_body_lines_are_left_for_a_person(self) -> None:
         for line in ("[x](javascript:alert(1))", "[x]( JavaScript:alert(1))", "[x](javascript&#58;alert(1))",
                      "![i](data:text/html;base64,AAAA)", "[ref]: vbscript:x", "[x](<javascript:x>)",
-                     "<div>", "{{< notes >}}", "see javascript:void(0)"):
+                     "<div>", "{{< youtube >}}", "see javascript:void(0)"):
             self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=line + "\n"))), line)
 
     def test_safe_links_and_existing_markup_pass(self) -> None:
@@ -1898,6 +1919,15 @@ class PageRefusalTests(unittest.TestCase):
         old = _page("v1.2.3", body="<br>\n")
         self.assertIsNone(self.refusal(old, _page(body="<br>\n")))
         self.assertIsNotNone(self.refusal(old, _page(body="<br>\n<br>\n")))
+
+    def test_new_allowed_shortcodes_and_placeholders_pass(self) -> None:
+        body = ('{{< chooser language "typescript,go" >}}\n{{% choosable language typescript %}}\n'
+                "```bash\npulumi config set datadog:orgUuid <datadog_org_uuid>\n```\n{{% /choosable %}}\n"
+                "{{% choosable language go %}}\nUse `<org_uuid>`.\n{{% /choosable %}}\n{{< /chooser >}}\n"
+                '{{% notes type="info" %}}\nSee [the guide]({{< relref "/docs/iac/" >}}).\n{{% /notes %}}\n'
+                "```yaml\nendpoints: ${esConnection.endpoints}\nfirst: ${nodes[0].name}\n```\n"
+                "```csharp\nstatic Task<int> Main() => Deployment.RunAsync<MyStack>();\n```\n")
+        self.assertIsNone(self.refusal(_page("v1.2.3"), _page(body=body)))
 
     def test_removing_a_fence_that_exposes_markup_is_left_for_a_person(self) -> None:
         unfenced = _page().replace("```html\n", "").replace("```\n", "")
@@ -1970,6 +2000,11 @@ class PageRefusalTests(unittest.TestCase):
                 page = "---\ntitle: x\nlayout: " + layout + "\n---\nhi\n"
                 self.assertIsNotNone(bot_update.page_refusal("x/_index.md", None, page))
 
+    def test_an_attribute_block_after_an_interpolation_is_left_for_a_person(self) -> None:
+        for body in ("## H ${x}{.cls}\n", "## H ${x} {onclick=alert(1)}\n", "## H ${a=1}\n"):
+            with self.subTest(body=body):
+                self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
+
     def test_a_later_attribute_in_a_block_is_left_for_a_person(self) -> None:
         for body in ("## H {a:b=1 onclick=alert(1)}\n", "## H {a:b .x}\n", "## H {a:b #x} ##\n"):
             with self.subTest(body=body):
@@ -1980,6 +2015,14 @@ class PageRefusalTests(unittest.TestCase):
         old = _page("v1.2.3", body="```\n" + line + "\n```\n")
         new = _page(body=("{{< chooser language \"go,python\" >}}\n```\n" + line + "\n```\n"
                           "{{% choosable language go %}}\nx\n{{% /choosable %}}\n{{< /chooser >}}\n"))
+        self.assertIn("adds HTML", str(self.refusal(old, new)))
+
+    def test_a_fence_moved_out_of_a_tab_into_the_raw_chooser_is_left_for_a_person(self) -> None:
+        fence = "```\n<script>x</script>\n```\n"
+        tab, chooser, close = "{{% choosable language go %}}\n", '{{< chooser language "go" >}}\n', \
+            "{{% /choosable %}}\n{{< /chooser >}}\n"
+        old = _page("v1.2.3", body=chooser + tab + fence + close)
+        new = _page(body=chooser + fence + tab + close)
         self.assertIn("adds HTML", str(self.refusal(old, new)))
 
     def test_a_fence_inside_a_markdown_shortcode_inside_a_raw_one_is_still_code(self) -> None:

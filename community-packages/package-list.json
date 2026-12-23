@@ -413,6 +413,10 @@
       "schemaFile": "packages/nixos-vps-provider/schema.json"
     },
     {
+      "repoSlug": "xtian/pulumi-chatto",
+      "schemaFile": "schema.json"
+    },
+    {
       "repoSlug": "noderings/pulumi-noderings",
       "schemaFile": "provider/cmd/pulumi-resource-noderings/schema.json"
     }

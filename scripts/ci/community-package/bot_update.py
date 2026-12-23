@@ -17,6 +17,48 @@ PACKAGE_PAGE = re.compile(r"themes/default/content/registry/packages/(?P<name>[a
 MAX_FILES = 3
 # Raw HTML (tags, comments, doctype) or a Hugo shortcode in an added page line.
 PAGE_MARKUP = re.compile(r"<[A-Za-z!/?]|\{\{[<%]")
+LANGUAGES = re.compile(r'language\s+("?)[a-z,]+\1')
+NO_PARAMS = re.compile("")
+SHORTCODE_PARAMS = {
+    "chooser": LANGUAGES,
+    "choosable": LANGUAGES,
+    "notes": re.compile(r'((type=)?"(info|note|tip|success|warning|error|danger)")?'),
+    "configure-gcp": re.compile(r'(type="[a-z-]+")?'),
+    "relref": re.compile(r'"[A-Za-z0-9/._#-]+"'),
+    **dict.fromkeys(("cli-note", "install-node", "install-python", "install-go", "install-dotnet", "install-yaml",
+                     "install-java", "aws-resource-note", "aws-js-prereqs", "aws-eks-prereqs", "azure-aks-prereqs",
+                     "multilang-tutorial-prereqs", "summary", "cleanup", "github-buttons"), NO_PARAMS),
+}
+BARE_TAG = re.compile(r"</?(?P<name>[A-Za-z][A-Za-z0-9_]*)>")
+HTML_ELEMENTS = frozenset("""
+    a abbr acronym address applet area article aside audio b base basefont bdi bdo bgsound big blink blockquote body
+    br button canvas caption center cite code col colgroup data datalist dd del details dfn dialog dir div dl dt em
+    embed fencedframe fieldset figcaption figure font footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup
+    hr html i iframe image img input ins isindex kbd keygen label legend li link listing main map mark marquee math
+    menu menuitem meta meter multicol nav nextid nobr noembed noframes noscript object ol optgroup option output p
+    param picture plaintext portal pre progress q rb rp rt rtc ruby s samp script search section select
+    selectedcontent slot small source spacer span strike strong style sub summary sup svg table tbody td template
+    textarea tfoot th thead time title tr track tt u ul var video wbr xmp
+""".split())
+INTERPOLATION = re.compile(r"\$\{[A-Za-z_][\w.]*(\[\d+\][\w.]*)*\}")
+
+
+def _allowed_shortcode(tag: re.Match[str]) -> bool:
+    params = SHORTCODE_PARAMS.get(tag["name"])
+    if params is None:
+        return False
+    rest = tag["rest"].strip()
+    return not rest if tag["close"] else bool(params.fullmatch(rest))
+
+
+def _without_allowed_markup(line: str) -> str:
+    line = SHORTCODE_TAG.sub(lambda tag: "" if _allowed_shortcode(tag) else tag[0], line)
+    line = BARE_TAG.sub(lambda tag: tag[0] if tag["name"].lower() in HTML_ELEMENTS else "", line)
+    return INTERPOLATION.sub("", line)
+
+
+def _adds_markup(line: str) -> bool:
+    return bool(PAGE_MARKUP.search(_without_allowed_markup(line)))
 
 
 def _refusal_for(change: dict[str, Any]) -> tuple[str | None, str | None]:
@@ -67,7 +109,7 @@ def _page_markup_refusal(change: dict[str, Any]) -> str | None:
     if not isinstance(patch, str):
         return f"GitHub didn't return the diff of `{filename}`, so its new lines couldn't be checked"
     for line in patch.split("\n"):
-        if line.startswith("+") and PAGE_MARKUP.search(line):
+        if line.startswith("+") and _adds_markup(line):
             return f"`{filename}` adds HTML or a Hugo shortcode"
     return None
 
@@ -118,6 +160,7 @@ def _front_matter(text: str) -> dict[Any, Any] | None:
 
 
 def _unsafe_line(line: str) -> bool:
+    line = _without_allowed_markup(line)
     if PAGE_MARKUP.search(line) or SCRIPT_SCHEME.search(line) or CHARACTER_REFERENCE.search(line):
         return True
     if ANY_SCRIPT_SCHEME.search(line.replace("\\", "")) or ATTRIBUTE_BLOCK.search(line):
@@ -157,7 +200,7 @@ def _unsafe_destinations(body: str) -> list[str]:
 
 
 SHORTCODE = re.compile(r"\{\{[<%]")
-SHORTCODE_TAG = re.compile(r"\{\{(?P<delim>[<%])\s*(?P<close>/)?\s*(?P<name>[\w./-]+)(?P<rest>.*?)(?P=delim)\}\}")
+SHORTCODE_TAG = re.compile(r"\{\{(?:(?P<raw><)|%)\s*(?P<close>/)?\s*(?P<name>[\w./-]+)(?P<rest>.*?)(?(raw)>|%)\}\}")
 
 
 def _segments(lines: list[str]) -> list[tuple[int, int]]:
@@ -188,7 +231,7 @@ def _raw_lines(lines: list[str]) -> set[int]:
                 if m["name"] in names:
                     del stack[len(names) - 1 - names[::-1].index(m["name"]):]
             elif m["name"] in closed and not m["rest"].rstrip().endswith("/"):
-                stack.append((m["name"], m["delim"]))
+                stack.append((m["name"], "<" if m["raw"] else "%"))
     return raw
 
 

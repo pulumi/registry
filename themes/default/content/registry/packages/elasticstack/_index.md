@@ -1,7 +1,6 @@
 ---
-# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/elastic/elasticstack/0.17.0/index.md
+# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/elastic/elasticstack/0.18.1/index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
 title: Elasticstack Provider
 meta_desc: Provides an overview on how to configure the Pulumi Elasticstack provider.
 layout: package
@@ -32,6 +31,301 @@ The following methods are supported:
 * Static credentials
 * Environment variables
 * Each `elasticsearch` resource supports an `elasticsearchConnection` block, allowing use of the same provider to configure many different clusters at the same time
+
+A resource-level `elasticsearchConnection` or `kibanaConnection` block **replaces**, rather than merges with, the provider-level `elasticsearch` or `kibana` (and `fleet`) block for that resource. Nothing is inherited from the provider-level block, so the connection block must be complete: its own `endpoints` plus credentials. A block that only sets, for example, `headers` fails with a "client not configured" error.
+
+Environment variables (for example `ELASTICSEARCH_ENDPOINTS`, `ELASTICSEARCH_USERNAME` and `KIBANA_ENDPOINT`) **override** the corresponding fields of a connection block when set, rather than acting only as a fallback (`ELASTICSEARCH_BEARER_TOKEN`, `ELASTICSEARCH_ES_CLIENT_AUTHENTICATION` and `ELASTICSEARCH_CA_FINGERPRINT` do so only when non-empty). A connection block is therefore only self-contained when the matching environment variables are unset. `KIBANA_ENDPOINT` yields to the URL configured in `kibanaConnection` only when `TF_ELASTICSTACK_PREFER_CONFIGURED_KIBANA_ENDPOINT` is set to `true`.
+
+To avoid repeating the same values across resources, share them with a Pulumi `locals` block. Per-resource settings, such as an `es-security-runas-user` header, can be added on top of the shared values:
+
+{{< chooser language "typescript,python,go,csharp,java,yaml" >}}
+{{% choosable language typescript %}}
+```typescript
+import * as pulumi from "@pulumi/pulumi";
+import * as elasticstack from "@pulumi/elasticstack";
+
+const config = new pulumi.Config();
+const elasticsearchPassword = config.require("elasticsearchPassword");
+const esConnection = {
+    endpoints: ["https://my-cluster.example.com:9200"],
+    username: "elastic",
+    password: elasticsearchPassword,
+};
+const example = new elasticstack.ElasticsearchSecurityRole("example", {
+    name: "example",
+    clusters: ["monitor"],
+    elasticsearchConnections: [{
+        endpoints: esConnection.endpoints,
+        username: esConnection.username,
+        password: esConnection.password,
+    }],
+});
+// Add per-resource settings, such as a run-as header, on top of the shared values.
+const exampleElasticsearchSecurityApiKey = new elasticstack.ElasticsearchSecurityApiKey("example", {
+    name: "example",
+    elasticsearchConnections: [{
+        endpoints: esConnection.endpoints,
+        username: esConnection.username,
+        password: esConnection.password,
+        headers: {
+            "es-security-runas-user": "example-user",
+        },
+    }],
+});
+```
+{{% /choosable %}}
+{{% choosable language python %}}
+```python
+import pulumi
+import pulumi_elasticstack as elasticstack
+
+config = pulumi.Config()
+elasticsearch_password = config.require("elasticsearchPassword")
+es_connection = {
+    "endpoints": ["https://my-cluster.example.com:9200"],
+    "username": "elastic",
+    "password": elasticsearch_password,
+}
+example = elasticstack.ElasticsearchSecurityRole("example",
+    name="example",
+    clusters=["monitor"],
+    elasticsearch_connections=[{
+        "endpoints": es_connection["endpoints"],
+        "username": es_connection["username"],
+        "password": es_connection["password"],
+    }])
+# Add per-resource settings, such as a run-as header, on top of the shared values.
+example_elasticsearch_security_api_key = elasticstack.ElasticsearchSecurityApiKey("example",
+    name="example",
+    elasticsearch_connections=[{
+        "endpoints": es_connection["endpoints"],
+        "username": es_connection["username"],
+        "password": es_connection["password"],
+        "headers": {
+            "es-security-runas-user": "example-user",
+        },
+    }])
+```
+{{% /choosable %}}
+{{% choosable language csharp %}}
+```csharp
+using System.Collections.Generic;
+using System.Linq;
+using Pulumi;
+using Elasticstack = Pulumi.Elasticstack;
+
+return await Deployment.RunAsync(() =>
+{
+    var config = new Config();
+    var elasticsearchPassword = config.Require("elasticsearchPassword");
+    var esConnection =
+    {
+        { "endpoints", new[]
+        {
+            "https://my-cluster.example.com:9200",
+        } },
+        { "username", "elastic" },
+        { "password", elasticsearchPassword },
+    };
+
+    var example = new Elasticstack.ElasticsearchSecurityRole("example", new()
+    {
+        Name = "example",
+        Clusters = new[]
+        {
+            "monitor",
+        },
+        ElasticsearchConnections = new[]
+        {
+            new Elasticstack.Inputs.ElasticsearchSecurityRoleElasticsearchConnectionArgs
+            {
+                Endpoints = esConnection.Endpoints,
+                Username = esConnection.Username,
+                Password = esConnection.Password,
+            },
+        },
+    });
+
+    // Add per-resource settings, such as a run-as header, on top of the shared values.
+    var exampleElasticsearchSecurityApiKey = new Elasticstack.ElasticsearchSecurityApiKey("example", new()
+    {
+        Name = "example",
+        ElasticsearchConnections = new[]
+        {
+            new Elasticstack.Inputs.ElasticsearchSecurityApiKeyElasticsearchConnectionArgs
+            {
+                Endpoints = esConnection.Endpoints,
+                Username = esConnection.Username,
+                Password = esConnection.Password,
+                Headers =
+                {
+                    { "es-security-runas-user", "example-user" },
+                },
+            },
+        },
+    });
+
+});
+
+```
+{{% /choosable %}}
+{{% choosable language go %}}
+```go
+package main
+
+import (
+	"github.com/pulumi/pulumi-pulumi-provider/sdks/go/elasticstack/elasticstack"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi/config"
+)
+
+func main() {
+	pulumi.Run(func(ctx *pulumi.Context) error {
+		cfg := config.New(ctx, "")
+		elasticsearchPassword := cfg.Require("elasticsearchPassword")
+		esConnection := map[string]interface{}{
+			"endpoints": []string{
+				"https://my-cluster.example.com:9200",
+			},
+			"username": "elastic",
+			"password": elasticsearchPassword,
+		}
+		_, err := elasticstack.NewElasticsearchSecurityRole(ctx, "example", &elasticstack.ElasticsearchSecurityRoleArgs{
+			Name: pulumi.String("example"),
+			Clusters: pulumi.StringArray{
+				pulumi.String("monitor"),
+			},
+			ElasticsearchConnections: elasticstack.ElasticsearchSecurityRoleElasticsearchConnectionArray{
+				&elasticstack.ElasticsearchSecurityRoleElasticsearchConnectionArgs{
+					Endpoints: esConnection.Endpoints,
+					Username:  pulumi.String(esConnection.Username),
+					Password:  pulumi.String(esConnection.Password),
+				},
+			},
+		})
+		if err != nil {
+			return err
+		}
+		// Add per-resource settings, such as a run-as header, on top of the shared values.
+		_, err = elasticstack.NewElasticsearchSecurityApiKey(ctx, "example", &elasticstack.ElasticsearchSecurityApiKeyArgs{
+			Name: pulumi.String("example"),
+			ElasticsearchConnections: elasticstack.ElasticsearchSecurityApiKeyElasticsearchConnectionArray{
+				&elasticstack.ElasticsearchSecurityApiKeyElasticsearchConnectionArgs{
+					Endpoints: esConnection.Endpoints,
+					Username:  pulumi.String(esConnection.Username),
+					Password:  pulumi.String(esConnection.Password),
+					Headers: pulumi.StringMap{
+						"es-security-runas-user": pulumi.String("example-user"),
+					},
+				},
+			},
+		})
+		if err != nil {
+			return err
+		}
+		return nil
+	})
+}
+```
+{{% /choosable %}}
+{{% choosable language yaml %}}
+```yaml
+configuration:
+  # A resource-level elasticsearch_connection block replaces the provider-level
+  # elasticsearch block, so it must be complete. Share the values with locals.
+  elasticsearchPassword:
+    type: string
+resources:
+  example:
+    type: elasticstack:ElasticsearchSecurityRole
+    properties:
+      name: example
+      clusters:
+        - monitor
+      elasticsearchConnections:
+        - endpoints: ${esConnection.endpoints}
+          username: ${esConnection.username}
+          password: ${esConnection.password}
+  # Add per-resource settings, such as a run-as header, on top of the shared values.
+  exampleElasticsearchSecurityApiKey:
+    type: elasticstack:ElasticsearchSecurityApiKey
+    name: example
+    properties:
+      name: example
+      elasticsearchConnections:
+        - endpoints: ${esConnection.endpoints}
+          username: ${esConnection.username}
+          password: ${esConnection.password}
+          headers:
+            es-security-runas-user: example-user
+variables:
+  esConnection:
+    endpoints:
+      - https://my-cluster.example.com:9200
+    username: elastic
+    password: ${elasticsearchPassword}
+```
+{{% /choosable %}}
+{{% choosable language java %}}
+```java
+package generated_program;
+
+import com.pulumi.Context;
+import com.pulumi.Pulumi;
+import com.pulumi.core.Output;
+import com.pulumi.elasticstack.ElasticsearchSecurityRole;
+import com.pulumi.elasticstack.ElasticsearchSecurityRoleArgs;
+import com.pulumi.elasticstack.inputs.ElasticsearchSecurityRoleElasticsearchConnectionArgs;
+import com.pulumi.elasticstack.ElasticsearchSecurityApiKey;
+import com.pulumi.elasticstack.ElasticsearchSecurityApiKeyArgs;
+import com.pulumi.elasticstack.inputs.ElasticsearchSecurityApiKeyElasticsearchConnectionArgs;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+public class App {
+    public static void main(String[] args) {
+        Pulumi.run(App::stack);
+    }
+
+    public static void stack(Context ctx) {
+        final var config = ctx.config();
+        final var elasticsearchPassword = config.get("elasticsearchPassword");
+        final var esConnection = Map.ofEntries(
+            Map.entry("endpoints", List.of("https://my-cluster.example.com:9200")),
+            Map.entry("username", "elastic"),
+            Map.entry("password", elasticsearchPassword)
+        );
+
+        var example = new ElasticsearchSecurityRole("example", ElasticsearchSecurityRoleArgs.builder()
+            .name("example")
+            .clusters("monitor")
+            .elasticsearchConnections(ElasticsearchSecurityRoleElasticsearchConnectionArgs.builder()
+                .endpoints(esConnection.endpoints())
+                .username(esConnection.username())
+                .password(esConnection.password())
+                .build())
+            .build());
+
+        // Add per-resource settings, such as a run-as header, on top of the shared values.
+        var exampleElasticsearchSecurityApiKey = new ElasticsearchSecurityApiKey("exampleElasticsearchSecurityApiKey", ElasticsearchSecurityApiKeyArgs.builder()
+            .name("example")
+            .elasticsearchConnections(ElasticsearchSecurityApiKeyElasticsearchConnectionArgs.builder()
+                .endpoints(esConnection.endpoints())
+                .username(esConnection.username())
+                .password(esConnection.password())
+                .headers(Map.of("es-security-runas-user", "example-user"))
+                .build())
+            .build());
+
+    }
+}
+```
+{{% /choosable %}}
+{{< /chooser >}}
 ### Static credentials
 #### Elasticsearch
 
@@ -193,7 +487,7 @@ Kibana resources will re-use any Elasticsearch credentials specified, these may 
 - `KIBANA_API_KEY` - An Elasticsearch API key to use instead of `KIBANA_USERNAME` and `KIBANA_PASSWORD`
 - `KIBANA_BEARER_TOKEN` - A bearer token to use for Kibana authorization header
 
-Fleet resources will re-use any Kibana or Elasticsearch credentials specified, these may be overridden with the following variables:
+Fleet resources will re-use any Kibana or Elasticsearch credentials specified, and send the Kibana `headers` on Fleet requests unless an explicit Fleet endpoint (`fleet.endpoint` or `FLEET_ENDPOINT`) is set. Configuring `fleet.headers` replaces the inherited headers (it does not merge), and `{}` sends none. Credentials may be overridden with the following variables:
 - `FLEET_USERNAME` - The username to use for Fleet authentication
 - `FLEET_PASSWORD` - The password to use for Fleet authentication
 - `FLEET_ENDPOINT` - The Kibana host to connect to. ** Note the Fleet API is hosted within Kibana. This must be a Kibana HTTP host **
@@ -353,6 +647,7 @@ Optional:
 - `bearerToken` (String, Sensitive) Bearer Token to use for authentication to Fleet.
 - `caCerts` (List of String) A list of paths to CA certificates to validate the certificate presented by the Fleet server.
 - `endpoint` (String, Sensitive) The Fleet server where the pulumi provider will point to, this must include the http(s) schema and port number.
+- `headers` (Map of String, Sensitive) A map of headers to be sent with each request to Fleet. Fleet inherits `kibana.headers` unless an explicit Fleet endpoint (`fleet.endpoint` or `FLEET_ENDPOINT`) is set. When configured, `fleet.headers` replaces the inherited set rather than merging with it, and `{}` sends no custom headers. Credentials are still inherited when an explicit endpoint is set. Kibana API calls made by Fleet resources use `kibana.headers` only. Custom header values may appear in provider debug logs: Authorization is masked, but arbitrary custom proxy-token headers are not generally redacted.
 - `insecure` (Boolean) Disable TLS certificate validation
 - `password` (String, Sensitive) Password to use for API authentication to Fleet.
 - `username` (String) Username to use for API authentication to Fleet.

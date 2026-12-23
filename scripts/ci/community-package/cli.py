@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
+import re
 import subprocess
 import sys
 import traceback
@@ -246,14 +248,80 @@ def run_check_publish(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
-def run_auto_approve_check(args: argparse.Namespace) -> int:
+COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
+# A refusal can quote a file name from the PR; keep it on one line so it can't start a workflow command.
+CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _package_yaml_at(path: str, ref: str) -> str:
+    return github_api.file_content_at(github_api.repo(), path, ref)
+
+
+def _tag_commit(slug: str, tag: str) -> str | None:
+    try:
+        return github_api.commit_sha_for_tag(slug, tag)
+    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as e:
+        print(f"cannot look up tag {tag}: {type(e).__name__}", file=sys.stderr)
+        return None
+
+
+def _auto_approve_refusal(files: list[dict[str, Any]], before_ref: str, after_ref: str,
+                          load: Callable[[str, str], str], tag_commit: bot_update.TagCommit) -> str | None:
+    if refusal := bot_update.auto_approve_refusal(files):
+        return refusal
+    if not (COMMIT_SHA.fullmatch(before_ref) and COMMIT_SHA.fullmatch(after_ref)):
+        return "the check wasn't given the commits to compare"
+    path = bot_update.package_yaml_path(files)
+    assert path is not None
+    try:
+        before_text, after_text = load(path, before_ref), load(path, after_ref)
+        before, after = yaml.safe_load(before_text), yaml.safe_load(after_text)
+    except (OSError, ValueError, yaml.YAMLError, KeyError, http.client.HTTPException) as e:
+        print(f"cannot read {path}: {type(e).__name__}", file=sys.stderr)
+        return "the package's YAML couldn't be read at both commits"
+    if refusal := (bot_update.field_refusal(before, after, tag_commit)
+                   or bot_update.line_refusal(before_text, after_text)):
+        return refusal
+    for page, added in bot_update.page_paths(files):
+        try:
+            page_before = None if added else load(page, before_ref)
+            page_after = load(page, after_ref)
+        except (OSError, ValueError, KeyError, http.client.HTTPException) as e:
+            print(f"cannot read {page}: {type(e).__name__}", file=sys.stderr)
+            return f"`{page}` couldn't be read at both commits"
+        try:
+            refusal = bot_update.page_refusal(page, page_before, page_after)
+        except ImportError:
+            return "the Markdown parser the landing page check needs isn't installed"
+        if refusal:
+            return refusal
+    return None
+
+
+def run_auto_approve_check(args: argparse.Namespace,
+                           load: Callable[[str, str], str] = _package_yaml_at,
+                           tag_commit: bot_update.TagCommit = _tag_commit) -> int:
     files = json.loads(Path(args.files).read_text())
-    refusal = bot_update.auto_approve_refusal(files if isinstance(files, list) else [])
+    refusal = _auto_approve_refusal(files if isinstance(files, list) else [], args.before, args.after, load,
+                                    tag_commit)
     if refusal:
+        refusal = CONTROL_CHARS.sub(" ", refusal)
         print(f"Not approving: {refusal}.")
         _write_step_summary(f"Left for a maintainer to approve: {refusal}.")
         return 1
     print("A version update of one existing package.")
+    return 0
+
+
+def run_bot_update_pr(args: argparse.Namespace) -> int:
+    found = bot_update.bot_pull_request(json.loads(Path(args.pulls).read_text()), args.head_sha, github_api.repo())
+    if isinstance(found, str):
+        print(f"Not approving: {found}.", file=sys.stderr)
+        _write_step_summary(f"Not approved: {found}.")
+        return 1
+    number, base_sha = found
+    print(f"pr={number}")
+    print(f"base={base_sha}")
     return 0
 
 
@@ -284,7 +352,16 @@ def main(argv: list[str]) -> int:
     auto_approve = sub.add_parser("auto-approve-check")
     auto_approve.add_argument("--files", metavar="PATH", required=True,
                               help="JSON array of the PR's changed files, as the GitHub compare API lists them")
+    auto_approve.add_argument("--before", metavar="SHA", required=True,
+                              help="Commit the PR branched from (the compare API's merge base)")
+    auto_approve.add_argument("--after", metavar="SHA", required=True, help="The PR's head commit")
     auto_approve.set_defaults(run=run_auto_approve_check)
+
+    bot_pr = sub.add_parser("bot-update-pr")
+    bot_pr.add_argument("--pulls", metavar="PATH", required=True,
+                        help="JSON array of open pull requests, as the GitHub pulls API lists them")
+    bot_pr.add_argument("--head-sha", required=True, help="The commit the first check passed")
+    bot_pr.set_defaults(run=run_bot_update_pr)
 
     preview = sub.add_parser("preview")
     preview.add_argument("--pr", type=int, required=True)

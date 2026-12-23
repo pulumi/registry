@@ -1,0 +1,82 @@
+name: Approve bot update
+
+# Approves a pulumi-bot package update once "Pull request" has passed. workflow_run runs master's copy of this
+# file, and nothing from the PR branch is checked out or run.
+on:
+  workflow_run:
+    workflows: ["Pull request"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'pulumi-bot' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      endsWith(github.event.workflow_run.head_branch, '/publish-metadata')
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
+      approve: ${{ steps.check.outputs.approve }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: scripts/ci/community-package
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --require-hashes --only-binary=":all:" -r scripts/ci/community-package/auto-approve-requirements.txt
+
+      - name: Find the pull request at the checked commit
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base=master \
+            -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" > "$RUNNER_TEMP/pulls.json"
+          python3 scripts/ci/community-package/cli.py bot-update-pr --pulls "$RUNNER_TEMP/pulls.json" \
+            --head-sha "$HEAD_SHA" > "$RUNNER_TEMP/pr.txt"
+          cat "$RUNNER_TEMP/pr.txt" >> "$GITHUB_OUTPUT"
+
+      # Uses master's copy of the check, so the PR can't change it.
+      - name: Check the files and fields the PR changes
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: scripts/ci/community-package/auto-approve-check.sh master "$HEAD_SHA"
+
+      - name: Hold for a maintainer
+        if: steps.check.outputs.approve != 'true'
+        run: |
+          echo "::error::Not auto-approved: master's check refused this update. The job summary or the check step's log says why."
+          exit 1
+
+  approve:
+    needs: verify
+    if: needs.verify.outputs.approve == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      id-token: write
+    steps:
+      - name: Approve the commit that was checked
+        uses: pulumi/engineering-system/actions/approve-pr@bea8342c89fa582fa92776a71a76d46304e7c4a4624701fac43229f42f962343 # v1.2.0
+        with:
+          pull-request: ${{ needs.verify.outputs.pr }}
+          commit: ${{ github.event.workflow_run.head_sha }}

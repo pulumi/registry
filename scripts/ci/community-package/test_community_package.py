@@ -1241,13 +1241,254 @@ class ApproversTests(unittest.TestCase):
         self.assertEqual(cli.approvers(reviews, "head", _writers("github-actions[bot]", "pulumi-bot")), set())
 
 
-def _file(filename: str, status: str = "modified") -> dict[str, Any]:
-    return {"filename": filename, "status": status}
+def _file(filename: str, status: str = "modified", patch: str | None = None) -> dict[str, Any]:
+    if patch is None:
+        patch = "@@ -1,2 +1,2 @@\n title: Stripe\n-version: 1.0.0\n+version: 1.1.0"
+    return {"filename": filename, "status": status, "patch": patch}
 
 
 YAML = "themes/default/data/registry/packages/stripe.yaml"
 INDEX = "themes/default/content/registry/packages/stripe/_index.md"
 INSTALL = "themes/default/content/registry/packages/stripe/installation-configuration.md"
+
+
+BEFORE_SHA = "a" * 40
+AFTER_SHA = "b" * 40
+STRIPE_BEFORE: dict[str, Any] = {
+    "category": "Cloud", "name": "stripe", "publisher": "Stripe",
+    "repo_url": "https://github.com/stripe/pulumi-stripe",
+    "schema_file_url": "https://raw.githubusercontent.com/stripe/pulumi-stripe/v1.2.3/provider/schema.json",
+    "title": "Stripe", "updated_on": 1797261388, "version": "v1.2.3",
+}
+STRIPE_AFTER: dict[str, Any] = {
+    **STRIPE_BEFORE,
+    "schema_file_url": "https://raw.githubusercontent.com/stripe/pulumi-stripe/v1.2.4/provider/schema.json",
+    "updated_on": 1797289585, "version": "v1.2.4",
+}
+
+
+HCL_SHA = "4e7929fc48a7155ea7f9c387b04b268f4c7b7c50"
+HCL_URL = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/{}/registry/schema.json"
+HCL_BEFORE: dict[str, Any] = {"version": "0.20.5", "schema_file_url": HCL_URL.format("a" * 40),
+                              "updated_on": 1797261388}
+HCL_AFTER: dict[str, Any] = {"version": "0.20.6", "schema_file_url": HCL_URL.format(HCL_SHA),
+                             "updated_on": 1797289585}
+
+
+def _yaml_text(fields: dict[str, Any]) -> str:
+    return yaml.safe_dump(fields, sort_keys=False, width=1000)
+
+
+class FieldRefusalTests(unittest.TestCase):
+    refusal = staticmethod(bot_update.field_refusal)
+
+    def test_a_version_update_passes(self) -> None:
+        self.assertIsNone(self.refusal(STRIPE_BEFORE, STRIPE_AFTER))
+
+    def test_a_bridged_provider_update_passes(self) -> None:
+        url = "https://djoiyj6oj2oxz.cloudfront.net/schemas/registry.opentofu.org/dell/powerscale/{}/schema.json"
+        before = {"name": "powerscale", "version": "1.8.3", "schema_file_url": url.format("1.8.3"),
+                  "updated_on": 1790681724}
+        after = {**before, "version": "1.8.4", "schema_file_url": url.format("1.8.4"), "updated_on": 1797291325}
+        self.assertIsNone(self.refusal(before, after))
+
+    def test_a_schema_url_pinned_to_the_tagged_commit_passes(self) -> None:
+        lookups: list[tuple[str, str]] = []
+
+        def tag_commit(slug: str, tag: str) -> str | None:
+            lookups.append((slug, tag))
+            return HCL_SHA
+
+        self.assertIsNone(self.refusal(HCL_BEFORE, HCL_AFTER, tag_commit))
+        self.assertEqual(lookups, [("pulumi/pulumi-hcl", "sdk/go/v0.20.6")])
+        lookups.clear()
+        self.assertIsNone(self.refusal(HCL_BEFORE, {**HCL_AFTER, "version": "v0.20.6"}, tag_commit))
+        self.assertEqual(lookups, [("pulumi/pulumi-hcl", "sdk/go/v0.20.6")])
+
+    def test_a_commit_that_isnt_the_tagged_one_is_left_for_a_person(self) -> None:
+        refusal = "the commit `schema_file_url` is pinned to isn't the one tagged `sdk/go/v0.20.6`"
+        for tag_commit in (lambda slug, tag: "c" * 40, lambda slug, tag: None, None):
+            self.assertEqual(self.refusal(HCL_BEFORE, HCL_AFTER, tag_commit), refusal)
+
+    def test_a_commit_pin_may_not_move_repository_or_sit_elsewhere(self) -> None:
+        def tagged(slug: str, tag: str) -> str | None:
+            return HCL_SHA
+
+        for old, new in (("/pulumi/pulumi-hcl/", "/evil/pulumi-hcl/"), ("/pulumi/pulumi-hcl/", "/pulumi/other/")):
+            after = {**HCL_AFTER, "schema_file_url": HCL_AFTER["schema_file_url"].replace(old, new)}
+            self.assertEqual(self.refusal(HCL_BEFORE, after, tagged),
+                             "`schema_file_url` moved to a different repository", new)
+        versioned_repo = "https://raw.githubusercontent.com/pulumi/pulumi-hcl-{}/{}/schema.json"
+        before = {**HCL_BEFORE, "schema_file_url": versioned_repo.format("0.20.5", "a" * 40)}
+        after = {**HCL_AFTER, "schema_file_url": versioned_repo.format("0.20.6", HCL_SHA)}
+        self.assertEqual(self.refusal(before, after, tagged), "`schema_file_url` moved to a different repository")
+        url = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/main/{}/schema.json"
+        before = {**HCL_BEFORE, "schema_file_url": url.format("a" * 40)}
+        after = {**HCL_AFTER, "schema_file_url": url.format(HCL_SHA)}
+        self.assertEqual(self.refusal(before, after, tagged),
+                         "`schema_file_url` changed more than the version in its path")
+        other_host = "https://example.com/pulumi/pulumi-hcl/{}/schema.json"
+        before = {**HCL_BEFORE, "schema_file_url": other_host.format("a" * 40)}
+        after = {**HCL_AFTER, "schema_file_url": other_host.format(HCL_SHA)}
+        self.assertEqual(self.refusal(before, after, tagged),
+                         "`schema_file_url` changed more than the version in its path")
+
+    def test_a_timestamp_only_refresh_passes(self) -> None:
+        self.assertIsNone(self.refusal(STRIPE_BEFORE, {**STRIPE_BEFORE, "updated_on": 1797300000}))
+
+    def test_prerelease_and_build_versions_pass(self) -> None:
+        for version in ("1.2.4-alpha.1", "v1.2.4-rc.2+build.7", "2.0.0"):
+            after = {**STRIPE_AFTER, "version": version,
+                     "schema_file_url": STRIPE_BEFORE["schema_file_url"].replace("v1.2.3", version)}
+            self.assertIsNone(self.refusal(STRIPE_BEFORE, after), version)
+
+    def test_an_older_or_unchanged_version_is_left_for_a_person(self) -> None:
+        for version, refusal in (("v1.2.2", "older"), ("v0.9.9", "older"), ("v1.2.3-rc.1", "older"),
+                                 ("1.2.3", "without a new version number")):
+            after = {**STRIPE_AFTER, "version": version,
+                     "schema_file_url": STRIPE_BEFORE["schema_file_url"].replace("v1.2.3", version)}
+            self.assertIn(refusal, str(self.refusal(STRIPE_BEFORE, after)), version)
+        prerelease = {**STRIPE_BEFORE, "version": "v1.2.3-rc.1"}
+        self.assertIsNone(self.refusal(prerelease, {**prerelease, "version": "v1.2.3"}))
+
+    def test_prereleases_are_ordered_by_their_identifiers(self) -> None:
+        for before, after, older in (("v1.2.3-rc.2", "v1.2.3-rc.1", True), ("v1.2.3-rc.9", "v1.2.3-rc.10", False),
+                                     ("v1.2.3-beta", "v1.2.3-alpha", True), ("v1.2.3-alpha", "v1.2.3-alpha.1", False),
+                                     ("v1.2.3-alpha.beta", "v1.2.3-alpha.1", True), ("v1.2.3-rc.1", "v1.2.3-rc.2", False)):
+            refusal = self.refusal({**STRIPE_BEFORE, "version": before}, {**STRIPE_BEFORE, "version": after})
+            self.assertEqual("older" in str(refusal), older, (before, after, refusal))
+
+    def test_an_updated_on_in_the_future_is_left_for_a_person(self) -> None:
+        now = 1797289585.0
+        self.assertIsNone(bot_update.field_refusal(STRIPE_BEFORE, STRIPE_AFTER, now=now))
+        far = {**STRIPE_AFTER, "updated_on": int(now) + 30 * 24 * 60 * 60}
+        self.assertEqual(bot_update.field_refusal(STRIPE_BEFORE, far, now=now), "`updated_on` is in the future")
+
+    def test_updated_on_must_be_a_plain_epoch_line(self) -> None:
+        before = _yaml_text(STRIPE_BEFORE)
+        good = _yaml_text(STRIPE_AFTER)
+        self.assertIsNone(bot_update.line_refusal(before, good))
+        for form in ("1:30:00", "0x6b2c5a71", "1_797_289_585", "17972895850000"):
+            self.assertIsNotNone(bot_update.line_refusal(before, good.replace("1797289585", form)), form)
+
+    def test_any_other_field_is_left_for_a_person(self) -> None:
+        for name, value in (("publisher", "Someone Else"), ("repo_url", "https://github.com/x/y"),
+                            ("description", "new words"), ("package_status", "ga"), ("name", "stripe2"),
+                            ("logo_url", "https://example.com/a.svg")):
+            refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, name: value})
+            self.assertIn(f"`{name}`", str(refusal), name)
+
+    def test_an_added_or_removed_field_is_left_for_a_person(self) -> None:
+        self.assertIn("`keywords`", str(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "keywords": ["x"]})))
+        removed = {k: v for k, v in STRIPE_AFTER.items() if k != "category"}
+        self.assertIn("`category`", str(self.refusal(STRIPE_BEFORE, removed)))
+
+    def test_an_odd_field_name_is_not_echoed(self) -> None:
+        refusal = str(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "a`b @team": 1}))
+        self.assertIn("unusual name", refusal)
+        self.assertNotIn("@team", refusal)
+
+    def test_a_version_that_is_not_semver_is_left_for_a_person(self) -> None:
+        for version in ("1.2.4;id", "1.2.4 ", "$(id)", "`id`", "1.2.4\n", "'1.2.4'", "1.2", "latest", "01.2.3", ""):
+            after = {**STRIPE_AFTER, "version": version}
+            self.assertIn("semantic version", str(self.refusal(STRIPE_BEFORE, after)), repr(version))
+        self.assertIsNotNone(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "version": 1.2}))
+
+    def test_a_schema_url_with_a_segment_added_or_dropped_is_left_for_a_person(self) -> None:
+        moved = STRIPE_AFTER["schema_file_url"]
+        for url in (moved + "/extra", moved.rsplit("/", 1)[0]):
+            refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "schema_file_url": url})
+            self.assertEqual(refusal, "`schema_file_url` moved to a different host or path", url)
+
+    def test_a_commit_sha_may_only_be_swapped_for_another(self) -> None:
+        url = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/{}/registry/schema.json"
+        before = {"version": "0.20.5", "schema_file_url": url.format("a" * 40), "updated_on": 1}
+        for segment in ("main", "0.20.6x"):
+            after = {"version": "0.20.6", "schema_file_url": url.format(segment), "updated_on": 2}
+            self.assertEqual(self.refusal(before, after),
+                             "`schema_file_url` changed more than the version in its path", segment)
+        before_tag = {**before, "schema_file_url": url.format("main")}
+        after_sha = {"version": "0.20.6", "schema_file_url": url.format("b" * 40), "updated_on": 2}
+        self.assertEqual(self.refusal(before_tag, after_sha),
+                         "`schema_file_url` changed more than the version in its path")
+
+    def test_a_schema_url_change_without_a_new_version_is_left_for_a_person(self) -> None:
+        url = "https://raw.githubusercontent.com/pulumi/pulumi-hcl/{}/registry/schema.json"
+        before = {"version": "0.20.5", "schema_file_url": url.format("a" * 40), "updated_on": 1}
+        after = {**before, "schema_file_url": url.format("b" * 40), "updated_on": 2}
+        self.assertEqual(self.refusal(before, after), "`schema_file_url` changed without a new `version`")
+
+    def test_a_change_of_type_or_an_added_null_counts_as_a_change(self) -> None:
+        for before_value, after_value in ((False, 0), (True, 1), (1, 1.0)):
+            before = {**STRIPE_BEFORE, "featured": before_value}
+            after = {**STRIPE_AFTER, "featured": after_value}
+            self.assertIn("`featured`", str(self.refusal(before, after)), (before_value, after_value))
+        self.assertIn("`featured`", str(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "featured": None})))
+
+    def test_a_schema_url_that_moves_is_left_for_a_person(self) -> None:
+        base = STRIPE_BEFORE["schema_file_url"]
+        for url in (base.replace("raw.githubusercontent.com", "evil.example.com").replace("v1.2.3", "v1.2.4"),
+                    base.replace("stripe/pulumi-stripe", "stripe/pulumi-stripe2").replace("v1.2.3", "v1.2.4"),
+                    base.replace("/stripe/pulumi-stripe/", "/evil/pulumi-stripe/").replace("v1.2.3", "v1.2.4"),
+                    base.replace("v1.2.3", "v1.2.4").replace("schema.json", "other.json"),
+                    base.replace("v1.2.3", "v1.2.4") + "?x=1",
+                    base.replace("v1.2.3", "v1.2.4").replace("https://", "http://"),
+                    base.replace("v1.2.3", "v1.2.4").replace("provider/", "provider/extra/")):
+            self.assertIsNotNone(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "schema_file_url": url}), url)
+
+    def test_a_schema_url_added_or_not_text_is_left_for_a_person(self) -> None:
+        before = {k: v for k, v in STRIPE_BEFORE.items() if k != "schema_file_url"}
+        self.assertIsNotNone(self.refusal(before, STRIPE_AFTER))
+        self.assertIsNotNone(self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "schema_file_url": ["x"]}))
+
+    def test_a_bad_timestamp_is_left_for_a_person(self) -> None:
+        for stamp in ("1797289585", True, None, 1797289585.0):
+            refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "updated_on": stamp})
+            self.assertEqual(refusal, "`updated_on` isn't a timestamp", stamp)
+        refusal = self.refusal(STRIPE_BEFORE, {**STRIPE_AFTER, "updated_on": 1797000000})
+        self.assertEqual(refusal, "`updated_on` moved backwards")
+
+    def test_unreadable_yaml_is_left_for_a_person(self) -> None:
+        self.assertIsNotNone(self.refusal(None, STRIPE_AFTER))
+        self.assertIsNotNone(self.refusal(STRIPE_BEFORE, "version: 1"))
+
+
+class LineRefusalTests(unittest.TestCase):
+    refusal = staticmethod(bot_update.line_refusal)
+    BEFORE = ("name: stripe\ntitle: Stripe\npublisher: Stripe\n"
+              "schema_file_url: https://raw.githubusercontent.com/stripe/pulumi-stripe/v1.2.3/provider/schema.json\n"
+              "updated_on: 1797261388\nversion: v1.2.3\n")
+    AFTER = BEFORE.replace("v1.2.3", "v1.2.4").replace("1797261388", "1797289585")
+
+    def test_a_version_update_passes(self) -> None:
+        self.assertIsNone(self.refusal(self.BEFORE, self.AFTER))
+        self.assertIsNone(self.refusal(self.BEFORE, self.BEFORE.replace("1797261388", "1797300000")))
+
+    def test_any_other_line_change_is_left_for_a_person(self) -> None:
+        refusal = "a line other than `version`, `schema_file_url` or `updated_on` changed"
+        for after in (self.AFTER.replace("title: Stripe", "title: Stripe "),
+                      self.AFTER + "# note\n",
+                      self.AFTER.replace("name: stripe\n", ""),
+                      self.AFTER.replace("name: stripe\n", "name: stripe\n  version: v9.9.9\n"),
+                      self.AFTER.replace("title: Stripe\n", "title: Stripe\r\n")):
+            self.assertEqual(self.refusal(self.BEFORE, after), refusal, after)
+
+    def test_a_version_line_that_isnt_one_plain_line_is_left_for_a_person(self) -> None:
+        refusal = "`version`, `schema_file_url` or `updated_on` isn't a single plain line"
+        for line in ('version: "v1.2.4"', "version: v1.2.4 # x", "version: &v v1.2.4", "version: !!str v1.2.4",
+                     "version: |", "version:", "version:  v1.2.4", "version: v1.2.4\nversion: v1.2.4",
+                     "version: [v1.2.4]", "version: -v1.2.4", "version: v1.2.4\r"):
+            after = self.AFTER.replace("version: v1.2.4", line)
+            self.assertEqual(self.refusal(self.BEFORE, after), refusal, line)
+
+    def test_a_before_text_that_isnt_plain_is_left_for_a_person(self) -> None:
+        before = self.BEFORE.replace("version: v1.2.3", 'version: "v1.2.3"')
+        self.assertEqual(self.refusal(before, self.AFTER),
+                         "a line other than `version`, `schema_file_url` or `updated_on` changed")
+
+    def test_an_added_version_line_passes(self) -> None:
+        before = self.BEFORE.replace("updated_on: 1797261388\n", "")
+        self.assertIsNone(self.refusal(before, self.AFTER))
 
 
 class AutoApproveTests(unittest.TestCase):
@@ -1294,33 +1535,523 @@ class AutoApproveTests(unittest.TestCase):
         self.assertIsNotNone(self.refusal([]))
         self.assertIsNotNone(self.refusal([_file(YAML), _file(INDEX), _file(INSTALL), _file(INDEX)]))
 
-    def test_the_cli_exits_nonzero_on_a_refusal(self) -> None:
-        with tempfile.TemporaryDirectory() as scratch:
-            files = Path(scratch) / "files.json"
-            files.write_text(json.dumps([_file(YAML), _file(".github/workflows/push.yml")]))
-            with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(cli.main(["auto-approve-check", "--files", str(files)]), 1)
-            files.write_text(json.dumps([_file(YAML), _file(INDEX)]))
-            with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(cli.main(["auto-approve-check", "--files", str(files)]), 0)
+    def test_a_page_that_adds_html_or_a_shortcode_is_left_for_a_person(self) -> None:
+        for added in ('<script src="https://example.com/x.js"></script>', "<!-- note -->", "++<b>x</b>",
+                      "</div>", '{{< notes type="info" >}}', "{{% notes %}}", "text <img src=x>"):
+            patch = f"@@ -1,1 +1,2 @@\n Intro\n+{added}"
+            for page in (INDEX, INSTALL):
+                refusal = self.refusal([_file(YAML), _file(page, patch=patch)])
+                self.assertIn("adds HTML or a Hugo shortcode", str(refusal), added)
 
-    def test_the_workflow_checks_files_from_the_base_branch_before_approving(self) -> None:
-        workflow = yaml.safe_load((Path(__file__).resolve().parents[3]
-                                   / ".github/workflows/auto-approve-for-auto-merge.yml").read_text())
-        steps = workflow["jobs"]["auto-approve"]["steps"]
+    def test_html_on_removed_or_unchanged_lines_is_fine(self) -> None:
+        patch = "@@ -1,2 +1,2 @@\n <div>kept</div>\n-<b>old</b>\n+Plain text, 1 < 2 and {{ not a shortcode }}"
+        self.assertIsNone(self.refusal([_file(YAML), _file(INDEX, patch=patch)]))
+
+    def test_a_page_without_a_diff_is_left_for_a_person(self) -> None:
+        page = _file(INDEX)
+        del page["patch"]
+        self.assertIn("didn't return the diff", str(self.refusal([_file(YAML), page])))
+
+    def _run(self, files: list[dict[str, Any]], after: dict[str, Any] | str | None = None,
+             before_ref: str = BEFORE_SHA, after_ref: str = AFTER_SHA,
+             pages: dict[tuple[str, str], str] | None = None) -> tuple[int, list[tuple[str, str]]]:
+        loads: list[tuple[str, str]] = []
+        pages = pages or {}
+
+        def load(path: str, ref: str) -> str:
+            loads.append((path, ref))
+            if path.endswith(".md"):
+                return pages.get((path, ref), _page(version="v1.2.3" if ref == BEFORE_SHA else "v1.2.4"))
+            if ref == BEFORE_SHA:
+                return _yaml_text(STRIPE_BEFORE)
+            return after if isinstance(after, str) else _yaml_text(after or STRIPE_AFTER)
+
+        def no_lookup(slug: str, tag: str) -> str | None:
+            raise AssertionError("no tag lookup expected")
+
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps(files))
+            args = argparse.Namespace(files=str(listed), before=before_ref, after=after_ref)
+            with contextlib.redirect_stdout(io.StringIO()):
+                return cli.run_auto_approve_check(args, load=load, tag_commit=no_lookup), loads
+
+    def test_the_cli_runs_the_field_check(self) -> None:
+        url = str(STRIPE_AFTER["schema_file_url"])
+        for after in ({**STRIPE_AFTER, "schema_file_url": url.replace("raw.githubusercontent.com", "example.com")},
+                      {**STRIPE_AFTER, "version": "latest"}):
+            self.assertEqual(self._run([_file(YAML)], after)[0], 1, after)
+
+    def test_the_cli_checks_a_pinned_commit_against_its_tag(self) -> None:
+        def load(path: str, ref: str) -> str:
+            return _yaml_text(HCL_BEFORE if ref == BEFORE_SHA else HCL_AFTER)
+
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML)]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            for tagged, expected in ((HCL_SHA, 0), ("c" * 40, 1), (None, 1)):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = cli.run_auto_approve_check(args, load=load, tag_commit=lambda slug, tag: tagged)
+                self.assertEqual(code, expected, tagged)
+
+    def test_the_cli_exits_nonzero_on_a_refusal(self) -> None:
+        self.assertEqual(self._run([_file(YAML), _file(".github/workflows/push.yml")])[0], 1)
+        code, loads = self._run([_file(YAML), _file(INDEX)])
+        self.assertEqual(code, 0)
+        self.assertEqual(loads, [(YAML, BEFORE_SHA), (YAML, AFTER_SHA), (INDEX, BEFORE_SHA), (INDEX, AFTER_SHA)])
+
+    def test_a_missing_markdown_parser_is_a_refusal(self) -> None:
+        with patch.dict(sys.modules, {"markdown_it": None}):
+            self.assertEqual(self._run([_file(YAML), _file(INDEX)])[0], 1)
+
+    def test_the_cli_runs_the_page_check(self) -> None:
+        redirected = _page(version="v1.2.4", extra="redirect_to: https://example.com/\n")
+        self.assertEqual(self._run([_file(YAML), _file(INDEX)], pages={(INDEX, AFTER_SHA): redirected})[0], 1)
+        added = [_file(YAML), _file(INSTALL, status="added")]
+        code, loads = self._run(added, pages={(INSTALL, AFTER_SHA): _page(fence="")})
+        self.assertEqual(code, 0)
+        self.assertNotIn((INSTALL, BEFORE_SHA), loads)
+
+    def test_the_cli_refuses_a_field_change_the_file_list_allows(self) -> None:
+        self.assertEqual(self._run([_file(YAML), _file(INDEX)], {**STRIPE_AFTER, "publisher": "someone"})[0], 1)
+        self.assertEqual(self._run([_file(YAML), _file(INDEX)], {**STRIPE_AFTER, "version": "1.2.4;id"})[0], 1)
+
+    def test_the_cli_refuses_a_text_change_the_parsed_fields_hide(self) -> None:
+        after = _yaml_text(STRIPE_AFTER)
+        self.assertEqual(self._run([_file(YAML)], after)[0], 0)
+        for changed in (after + "# a comment\n", after.replace("version: v1.2.4", "version: v1.2.3\nversion: v1.2.4"),
+                        after.replace("version: v1.2.4", "version: 'v1.2.4'")):
+            self.assertEqual(self._run([_file(YAML)], changed)[0], 1, changed)
+
+    def test_the_cli_refuses_without_commits_to_compare(self) -> None:
+        code, loads = self._run([_file(YAML), _file(INDEX)], before_ref="")
+        self.assertEqual(code, 1)
+        self.assertEqual(loads, [])
+        code, loads = self._run([_file(YAML), _file(INDEX)], after_ref="HEAD")
+        self.assertEqual(code, 1)
+        self.assertEqual(loads, [])
+
+    def test_the_cli_keeps_a_refusal_on_one_line(self) -> None:
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML), _file("x\n::set-output name=approve::true")]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(cli.run_auto_approve_check(args), 1)
+        self.assertEqual(len(out.getvalue().splitlines()), 1)
+        self.assertNotIn("\n::", out.getvalue())
+
+    def test_the_cli_does_not_echo_a_parser_error(self) -> None:
+        def unparseable(path: str, ref: str) -> str:
+            return "version: [\n\t::set-output name=approve::true\n"
+
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML)]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                self.assertEqual(cli.run_auto_approve_check(args, load=unparseable), 1)
+        self.assertNotIn("set-output", err.getvalue())
+
+    def test_the_cli_refuses_when_a_read_is_cut_short(self) -> None:
+        def cut_short(path: str, ref: str) -> str:
+            raise http.client.IncompleteRead(b"")
+
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML)]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cli.run_auto_approve_check(args, load=cut_short), 1)
+
+    def test_the_cli_refuses_when_the_yaml_cannot_be_read(self) -> None:
+        def unreadable(path: str, ref: str) -> str:
+            raise urllib.error.URLError("down")
+
+        with tempfile.TemporaryDirectory() as scratch:
+            listed = Path(scratch) / "files.json"
+            listed.write_text(json.dumps([_file(YAML)]))
+            args = argparse.Namespace(files=str(listed), before=BEFORE_SHA, after=AFTER_SHA)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cli.run_auto_approve_check(args, load=unreadable), 1)
+
+    def _run_script(self, gh_exit: int = 0, check_exit: int = 0,
+                    commits: list[dict[str, Any]] | None = None, total: int | None = None) -> tuple[int, str, str]:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "bin").mkdir()
+            gh = root / "bin" / "gh"
+            listed = [{"sha": AFTER_SHA, "parents": [{"sha": BEFORE_SHA}]}] if commits is None else commits
+            compare = json.dumps({"files": [_file(YAML)], "merge_base_commit": {"sha": BEFORE_SHA},
+                                  "commits": listed, "total_commits": len(listed) if total is None else total})
+            (root / "bin" / "compare.json").write_text(compare)
+            gh.write_text(f"#!/bin/sh\ncat '{root / 'bin' / 'compare.json'}'\nexit {gh_exit}\n")
+            gh.chmod(0o755)
+            script = root / "auto-approve-check.sh"
+            script.write_text((Path(__file__).resolve().parent / "auto-approve-check.sh").read_text())
+            script.chmod(0o755)
+            (root / "cli.py").write_text(
+                "import sys\nprint(' '.join(sys.argv[1:]))\n"
+                f"sys.exit({check_exit})\n")
+            output = root / "output"
+            output.write_text("")
+            env = {**os.environ, "PATH": f"{root / 'bin'}:{os.environ['PATH']}", "RUNNER_TEMP": scratch,
+                   "GITHUB_OUTPUT": str(output), "GITHUB_REPOSITORY": "pulumi/registry"}
+            done = subprocess.run([str(script), "master", AFTER_SHA], env=env, capture_output=True, text=True)
+            return done.returncode, done.stdout, output.read_text()
+
+    def test_the_check_script_approves_only_when_the_check_passes(self) -> None:
+        code, stdout, output = self._run_script()
+        self.assertEqual((code, output), (0, "approve=true\n"))
+        self.assertIn(f"--before {BEFORE_SHA} --after {AFTER_SHA}", stdout)
+        code, _, output = self._run_script(check_exit=1)
+        self.assertEqual((code, output), (0, "approve=false\n"))
+
+    def test_the_check_script_refuses_merge_commits_and_unlisted_commits(self) -> None:
+        merge = [{"sha": AFTER_SHA, "parents": [{"sha": BEFORE_SHA}, {"sha": "c" * 40}]}]
+        code, stdout, output = self._run_script(commits=merge)
+        self.assertEqual((code, output), (0, "approve=false\n"))
+        self.assertNotIn("auto-approve-check --files", stdout)
+        self.assertEqual(self._run_script(total=300)[2], "approve=false\n")
+
+    def test_the_check_script_fails_without_approving_when_gh_fails(self) -> None:
+        code, _, output = self._run_script(gh_exit=1)
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("approve=true", output)
+
+    def test_the_check_script_uses_a_fresh_stop_token(self) -> None:
+        tokens = []
+        for _ in range(2):
+            stdout = self._run_script()[1]
+            match = re.search(r"^::stop-commands::([0-9a-f]+)$", stdout, re.M)
+            assert match is not None
+            self.assertEqual(len(match[1]), 32)
+            self.assertIn(f"::{match[1]}::", stdout)
+            tokens.append(match[1])
+        self.assertNotEqual(tokens[0], tokens[1])
+
+    def test_the_check_script_stops_workflow_commands_around_the_check(self) -> None:
+        script = (Path(__file__).resolve().parent / "auto-approve-check.sh").read_text()
+        stop, resume = script.index('echo "::stop-commands::$stop_token"'), script.index('echo "::$stop_token::"')
+        check = script.index("auto-approve-check --files")
+        self.assertLess(stop, check)
+        self.assertLess(check, resume)
+        self.assertLess(resume, script.index('>> "$GITHUB_OUTPUT"'))
+        self.assertIn('--before "$merge_base" --after "$head_sha"', script)
+
+    def test_the_pr_workflow_checks_from_the_base_branch_and_cannot_approve(self) -> None:
+        workflow = _workflow("auto-approve-for-auto-merge.yml")
+        self.assertEqual(workflow["name"], "Check bot update")
+        self.assertEqual(workflow["on"] if "on" in workflow else workflow[True], "pull_request")
+        self.assertEqual(workflow["permissions"], {})
+        job = workflow["jobs"]["check"]
+        self.assertEqual(job["permissions"], {"contents": "read"})
+        self.assertNotIn("environment", job)
+        steps = job["steps"]
         checkout = next(s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@"))
         self.assertEqual(checkout["with"]["ref"], "${{ github.event.pull_request.base.sha }}")
+        self.assertFalse(checkout["with"]["persist-credentials"])
         runs = [s.get("run", "") for s in steps]
-        check = next(i for i, r in enumerate(runs) if "auto-approve-check" in r)
-        approve = next(i for i, r in enumerate(runs) if "event=APPROVE" in r)
-        self.assertLess(check, approve)
+        self.assertFalse(any("event=APPROVE" in r for r in runs))
+        check = next(i for i, r in enumerate(runs) if "auto-approve-check.sh" in r)
         self.assertEqual(steps[check].get("id"), "check")
-        self.assertEqual(steps[approve].get("if"), "steps.check.outputs.approve == 'true'")
-        self.assertIn("commit_id=", runs[approve])
-        job_if = workflow["jobs"]["auto-approve"]["if"]
-        self.assertIn("github.event.pull_request.user.login == 'pulumi-bot'", job_if)
-        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", job_if)
-        self.assertIn("endsWith(github.event.pull_request.head.ref, '/publish-metadata')", job_if)
+        self.assertIn('auto-approve-check.sh "$BASE_REF" "$HEAD_SHA"', runs[check])
+        self.assertEqual(steps[check]["env"]["BASE_REF"], "${{ github.event.pull_request.base.ref }}")
+        self.assertNotIn("${{", runs[check])
+        hold = next(i for i, r in enumerate(runs) if "exit 1" in r)
+        self.assertEqual(steps[hold].get("if"), "steps.check.outputs.approve != 'true'")
+        for condition in ("github.event.pull_request.user.login == 'pulumi-bot'",
+                          "github.event.sender.login == 'pulumi-bot'",
+                          "github.event.pull_request.head.repo.full_name == github.repository",
+                          "endsWith(github.event.pull_request.head.ref, '/publish-metadata')"):
+            self.assertIn(condition, job["if"])
+
+    def test_the_approver_runs_from_master_and_checks_again_before_approving(self) -> None:
+        workflow = _workflow("approve-bot-update.yml")
+        trigger = workflow["on"] if "on" in workflow else workflow[True]
+        self.assertEqual(trigger, {"workflow_run": {"workflows": ["Pull request"], "types": ["completed"]}})
+        self.assertEqual(workflow["permissions"], {})
+        self.assertEqual(sorted(workflow["jobs"]), ["approve", "verify"])
+        verify, approve = workflow["jobs"]["verify"], workflow["jobs"]["approve"]
+
+        self.assertNotIn("environment", verify)
+        self.assertEqual(verify["permissions"], {"contents": "read", "pull-requests": "read"})
+        for condition in ("github.event.workflow_run.conclusion == 'success'",
+                          "github.event.workflow_run.event == 'pull_request'",
+                          "github.event.workflow_run.actor.login == 'pulumi-bot'",
+                          "github.event.workflow_run.head_repository.full_name == github.repository",
+                          "endsWith(github.event.workflow_run.head_branch, '/publish-metadata')"):
+            self.assertIn(condition, verify["if"])
+        steps = verify["steps"]
+        checkouts = [s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")]
+        self.assertEqual(len(checkouts), 1)
+        self.assertEqual(checkouts[0]["with"]["ref"], "${{ github.event.repository.default_branch }}")
+        self.assertFalse(checkouts[0]["with"]["persist-credentials"])
+        ids = [s.get("id") for s in steps]
+        find, check = ids.index("pr"), ids.index("check")
+        self.assertLess(find, check)
+        self.assertIn("bot-update-pr", steps[find]["run"])
+        self.assertIn("-f base=master", steps[find]["run"])
+        self.assertIn('--head-sha "$HEAD_SHA"', steps[find]["run"])
+        self.assertEqual(steps[find]["env"]["HEAD_SHA"], "${{ github.event.workflow_run.head_sha }}")
+        self.assertEqual(steps[find]["env"]["HEAD_BRANCH"], "${{ github.event.workflow_run.head_branch }}")
+        self.assertIn('auto-approve-check.sh master "$HEAD_SHA"', steps[check]["run"])
+        self.assertEqual(steps[check]["env"]["HEAD_SHA"], "${{ github.event.workflow_run.head_sha }}")
+        hold = next(i for i, s in enumerate(steps) if "exit 1" in s.get("run", ""))
+        self.assertEqual(steps[hold].get("if"), "steps.check.outputs.approve != 'true'")
+        self.assertEqual(verify["outputs"], {"pr": "${{ steps.pr.outputs.pr }}",
+                                             "approve": "${{ steps.check.outputs.approve }}"})
+        self.assertNotIn("secrets.", str(verify))
+        self.assertNotIn("event=APPROVE", str(verify))
+
+        self.assertEqual(approve["needs"], "verify")
+        self.assertEqual(approve["if"], "needs.verify.outputs.approve == 'true'")
+        self.assertNotIn("environment", approve)
+        self.assertEqual(approve["permissions"], {"id-token": "write"})
+        self.assertNotIn("secrets.", str(approve))
+        steps = approve["steps"]
+        self.assertEqual(len(steps), 1)
+        self.assertNotIn("run", steps[0])
+        self.assertEqual(steps[0]["with"]["commit"], "${{ github.event.workflow_run.head_sha }}")
+        for job in (verify, approve):
+            for step in job["steps"]:
+                self.assertNotIn("${{", step.get("run", ""))
+
+
+def _workflow(name: str) -> dict[Any, Any]:
+    workflow: dict[Any, Any] = yaml.safe_load((Path(__file__).resolve().parents[3] / ".github/workflows" / name)
+                                              .read_text())
+    return workflow
+
+
+def _pr(**overrides: Any) -> dict[str, Any]:
+    pr: dict[str, Any] = {
+        "number": 42, "state": "open", "user": {"login": "pulumi-bot"},
+        "head": {"sha": AFTER_SHA, "ref": "stripe/publish-metadata", "repo": {"full_name": "pulumi/registry"}},
+        "base": {"sha": BEFORE_SHA, "ref": "master"},
+    }
+    for key, value in overrides.items():
+        if key in ("head", "base"):
+            pr[key] = {**pr[key], **value}
+        else:
+            pr[key] = value
+    return pr
+
+
+def _page(version: str = "v1.2.4", body: str = "", extra: str = "", title: str = "Stripe",
+          fence: str = "```html\n<div>example</div>\n```\n") -> str:
+    return ("---\n# WARNING: this file was fetched from https://raw.githubusercontent.com/stripe/pulumi-stripe/"
+            f"{version}/docs/_index.md\n"
+            f"edit_url: https://github.com/stripe/pulumi-stripe/blob/{version}/docs/_index.md\n"
+            f"title: {title}\nmeta_desc: Stripe package.\nlayout: package\n{extra}---\n\n"
+            "## Overview\n\nSee the [docs](https://stripe.com/docs) and [setup](/registry/packages/stripe/).\n\n"
+            + fence + body)
+
+
+class PageRefusalTests(unittest.TestCase):
+    def refusal(self, before: str | None, after: str) -> str | None:
+        return bot_update.page_refusal(INDEX, before, after)
+
+    def test_a_version_update_of_the_page_passes(self) -> None:
+        self.assertIsNone(self.refusal(_page("v1.2.3"), _page("v1.2.4", title="Stripe Provider")))
+        self.assertIsNone(self.refusal(None, _page(fence="")))
+        self.assertIn("adds HTML", str(self.refusal(None, _page())))
+
+    def test_front_matter_beyond_title_description_and_edit_url_is_left_for_a_person(self) -> None:
+        for extra in ("redirect_to: https://example.com/\n", "aliases: [/registry/packages/aws/]\n",
+                      "url: /registry/packages/aws/\n", "cascade:\n  layout: x\n", "type: other\n"):
+            self.assertIn("changes its front matter", str(self.refusal(_page("v1.2.3"), _page(extra=extra))), extra)
+            self.assertIn("beyond the usual keys", str(self.refusal(None, _page(extra=extra))), extra)
+        moved_layout = _page().replace("layout: package", "layout: overview")
+        self.assertIn("layout", str(self.refusal(_page("v1.2.3"), moved_layout)))
+
+    def test_a_repeated_or_unreadable_key_is_left_for_a_person(self) -> None:
+        for extra in ("title: Other\n", "edit_url: javascript:alert(1)\n", "bad: [\n"):
+            self.assertIn("couldn't be read or repeats", str(self.refusal(_page("v1.2.3"), _page(extra=extra))), extra)
+
+    def test_odd_titles_and_edit_urls_are_left_for_a_person(self) -> None:
+        self.assertIn("isn't text", str(self.refusal(_page("v1.2.3"), _page(title="[a, b]"))))
+        bad_edit = _page().replace("edit_url: https://github.com/", "edit_url: https://example.com/")
+        self.assertIn("isn't a GitHub link", str(self.refusal(_page("v1.2.3"), bad_edit)))
+
+    def test_a_page_without_front_matter_is_left_for_a_person(self) -> None:
+        self.assertIsNotNone(self.refusal(_page("v1.2.3"), "# Stripe\n"))
+        self.assertIsNotNone(self.refusal("# Stripe\n", _page()))
+
+    def test_unsafe_body_lines_are_left_for_a_person(self) -> None:
+        for line in ("[x](javascript:alert(1))", "[x]( JavaScript:alert(1))", "[x](javascript&#58;alert(1))",
+                     "![i](data:text/html;base64,AAAA)", "[ref]: vbscript:x", "[x](<javascript:x>)",
+                     "<div>", "{{< notes >}}", "see javascript:void(0)"):
+            self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=line + "\n"))), line)
+
+    def test_safe_links_and_existing_markup_pass(self) -> None:
+        body = "[a](https://x.example/p?q=1#h) [b](/registry/) [c](#anchor) [d](mailto:a@b.example) [e](./f.md)\n"
+        self.assertIsNone(self.refusal(_page("v1.2.3"), _page(body=body)))
+        old = _page("v1.2.3", body="<br>\n")
+        self.assertIsNone(self.refusal(old, _page(body="<br>\n")))
+        self.assertIsNotNone(self.refusal(old, _page(body="<br>\n<br>\n")))
+
+    def test_removing_a_fence_that_exposes_markup_is_left_for_a_person(self) -> None:
+        unfenced = _page().replace("```html\n", "").replace("```\n", "")
+        self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), unfenced)))
+
+
+    def test_lines_in_a_fence_inside_a_shortcode_are_still_checked(self) -> None:
+        for line in ("[x](&#106;avascript:alert(1))", "<a href=\"x\">x</a>", "## Title {#id}"):
+            body = ("{{% choosable language go %}}\n```go\n" + line + "\n\n" + line + "\n```\n"
+                    "{{% /choosable %}}\n")
+            old = _page("v1.2.3", body=body.replace(line, "x"))
+            self.assertIn("adds HTML", str(self.refusal(old, _page(body=body))), line)
+
+    def test_moving_an_existing_line_out_of_a_code_block_is_left_for_a_person(self) -> None:
+        for line in ("[t](javascript&#x26;colon;alert(1))", "<script>alert(1)</script>", "x &amp; y"):
+            fenced = "```\n" + line + "\n```\n"
+            for after in (line + "\n", "    " + line + "\n", "{{% notes %}}\n" + line + "\n{{% /notes %}}\n"):
+                old = _page("v1.2.3", body=fenced)
+                self.assertIn("adds HTML", str(self.refusal(old, _page(body=after))), (line, after))
+
+    def test_a_fence_split_by_a_shortcode_is_not_code_after_it(self) -> None:
+        line = "[t](javascript&#x26;colon;alert(1))"
+        old = _page("v1.2.3", body="```\n" + line + "\n```\n")
+        new = _page(body="```\n{{% /choosable %}}\n" + line + "\n```\n")
+        self.assertIn("adds HTML", str(self.refusal(old, new)))
+
+    def test_an_existing_code_line_that_stays_in_code_passes(self) -> None:
+        body = "{{% choosable language java %}}\n```xml\n<version>1.0</version>\n```\n{{% /choosable %}}\n"
+        self.assertIsNone(self.refusal(_page("v1.2.3", body=body), _page(body=body)))
+
+    def test_destinations_that_decode_to_a_reference_or_backslash_are_unsafe(self) -> None:
+        for body in ("[t](javascript&#x26;colon;alert(1))\n", "[t](javascript\\&colon;alert(1))\n"):
+            self.assertTrue(bot_update._unsafe_destinations(body), body)
+        self.assertFalse(bot_update._unsafe_destinations("[t](https://x.example/?a=1&b=2)\n"))
+
+    def test_a_fence_opener_commonmark_rejects_hides_nothing(self) -> None:
+        for opener in ("```a`b", "````", "  ~~~"):
+            body = f"{opener}\n[x](javascript:alert(1))\n"
+            self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))), opener)
+
+    def test_links_split_across_lines_or_encoded_are_left_for_a_person(self) -> None:
+        for body in ("[a]:\n&#106;avascript:alert(1)\n\n[click][a]\n",
+                     "[x](\n&#106;avascript:alert(1))\n",
+                     "> [y]: &#106;avascript:x\n\n[q][y]\n",
+                     "- [y]: &#x6A;avascript:x\n\n[q][y]\n",
+                     "[x](java\\script:alert(1))\n",
+                     "[x](jav&#x09;ascript:alert(1))\n"):
+            self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))), body)
+
+    def test_references_a_second_decode_or_another_extension_would_expose_are_left_for_a_person(self) -> None:
+        for body in ("[t](\njavascript&#x26;colon;alert(1))\n",
+                     "[t](\njavascript\\&colon;alert(1))\n",
+                     "[t][r]\n\n[r]:\n  javascript&#x26;colon;alert(1)\n",
+                     "See the [docs].\n\n[^1]:\n    [docs]: javascript&colon;alert(1)\n",
+                     "Term\n:   [docs]: javascript&colon;alert(1)\n",
+                     "[t](\njavascript\\:alert(1))\n",
+                     "[t](\nDATA:text/html,x)\n",
+                     "## Setup {onclick=alert(1)}\n"):
+            self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))), body)
+
+    def test_script_schemes_and_attribute_blocks_in_plain_text_are_left_for_a_person(self) -> None:
+        for body in ("javascript\\:alert(1)\n", "vbscript\\:x\n", "see DATA:text/html,x\n", "JaVaScRiPt:x\n",
+                     "Setup {id=x}\n=====\n", "## Setup {#x} ##\n", "> ## H {.x}\n", "- ## H {#x}\n"):
+            with self.subTest(body=body):
+                self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
+
+    def test_a_new_page_with_a_list_or_mapping_layout_is_refused(self) -> None:
+        for layout in ("[a]", "{a: b}"):
+            with self.subTest(layout=layout):
+                page = "---\ntitle: x\nlayout: " + layout + "\n---\nhi\n"
+                self.assertIsNotNone(bot_update.page_refusal("x/_index.md", None, page))
+
+    def test_a_later_attribute_in_a_block_is_left_for_a_person(self) -> None:
+        for body in ("## H {a:b=1 onclick=alert(1)}\n", "## H {a:b .x}\n", "## H {a:b #x} ##\n"):
+            with self.subTest(body=body):
+                self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
+
+    def test_a_fenced_line_moved_into_raw_shortcode_text_is_left_for_a_person(self) -> None:
+        line = "<script>x</script>"
+        old = _page("v1.2.3", body="```\n" + line + "\n```\n")
+        new = _page(body=("{{< chooser language \"go,python\" >}}\n```\n" + line + "\n```\n"
+                          "{{% choosable language go %}}\nx\n{{% /choosable %}}\n{{< /chooser >}}\n"))
+        self.assertIn("adds HTML", str(self.refusal(old, new)))
+
+    def test_a_fence_inside_a_markdown_shortcode_inside_a_raw_one_is_still_code(self) -> None:
+        line = "<script>x</script>"
+        body = ("{{< chooser language \"go,python\" >}}\n{{% choosable language go %}}\n```\n" + line + "\n```\n"
+                "{{% /choosable %}}\n{{< /chooser >}}\n")
+        self.assertIsNone(self.refusal(_page("v1.2.3", body=body), _page(body=body)))
+
+    def test_an_image_target_is_checked(self) -> None:
+        # Only the parser, which decodes the target, sees this one.
+        body = "![x](\nvbscript%3Ax)\n"
+        self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
+
+    def test_ordinary_text_passes(self) -> None:
+        body = ("[l](https://a.com/a%20b) R&D, `a && b`, metadata: yes, [m](mailto:a@b.example)\n"
+                "`{\"a\": 1}` and `${bucket.name}`\n"
+                "![i](/logos/x.svg)\n## Heading\n")
+        self.assertIsNone(self.refusal(_page("v1.2.3"), _page(body=body)))
+
+    def test_each_added_copy_of_an_unsafe_line_counts(self) -> None:
+        old = _page("v1.2.3", body="[x](javascript:a)\n")
+        self.assertIsNone(self.refusal(old, _page(body="[x](javascript:a)\n")))
+        self.assertIsNotNone(self.refusal(old, _page(body="[x](javascript:a)\n[x](javascript:a)\n")))
+
+    def test_new_code_samples_count_too(self) -> None:
+        body = "```js\n[x](javascript:alert(1))\n```\n"
+        self.assertIn("adds HTML", str(self.refusal(_page("v1.2.3"), _page(body=body))))
+        self.assertIsNone(self.refusal(_page("v1.2.3", body=body), _page(body=body)))
+
+
+class BotPullRequestTests(unittest.TestCase):
+    def find(self, pulls: Any, head_sha: str = AFTER_SHA) -> tuple[int, str] | str:
+        return bot_update.bot_pull_request(pulls, head_sha, "pulumi/registry")
+
+    def test_the_bot_pr_at_the_checked_commit_is_found(self) -> None:
+        self.assertEqual(self.find([_pr()]), (42, BEFORE_SHA))
+        self.assertEqual(self.find([_pr(number=7, head={"sha": "c" * 40}), _pr()]), (42, BEFORE_SHA))
+
+    def test_a_pr_that_moved_past_the_checked_commit_is_not_approved(self) -> None:
+        self.assertIn("0 open pull requests", str(self.find([_pr(head={"sha": "c" * 40})])))
+
+    def test_two_prs_at_the_same_commit_are_not_approved(self) -> None:
+        self.assertIn("2 open pull requests", str(self.find([_pr(), _pr(number=43)])))
+
+    def test_a_pr_that_is_not_a_bot_update_is_not_approved(self) -> None:
+        for pr, reason in ((_pr(state="closed"), "isn't open"),
+                           (_pr(user={"login": "someone"}), "wasn't opened by pulumi-bot"),
+                           (_pr(head={"repo": {"full_name": "fork/registry"}}), "isn't in this repository"),
+                           (_pr(head={"repo": None}), "isn't in this repository"),
+                           (_pr(head={"ref": "stripe/other"}), "publish-metadata"),
+                           (_pr(base={"ref": "release"}), "doesn't target master"),
+                           (_pr(number="42"), "missing"),
+                           (_pr(number=True), "missing"),
+                           (_pr(base={"sha": "HEAD"}), "missing")):
+            self.assertIn(reason, str(self.find([pr])), pr)
+
+    def test_bad_input_is_not_approved(self) -> None:
+        self.assertIsInstance(self.find([_pr()], head_sha="HEAD"), str)
+        self.assertIsInstance(self.find([_pr()], head_sha=""), str)
+        self.assertIsInstance(self.find({"message": "Not Found"}), str)
+        self.assertIsInstance(self.find(["x", None]), str)
+
+    def test_the_cli_prints_outputs_only_when_the_pr_is_found(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch, \
+                patch.dict(os.environ, {"GITHUB_REPOSITORY": "pulumi/registry", "GITHUB_STEP_SUMMARY": ""}):
+            pulls = Path(scratch) / "pulls.json"
+            pulls.write_text(json.dumps([_pr()]))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(cli.main(["bot-update-pr", "--pulls", str(pulls), "--head-sha", AFTER_SHA]), 0)
+            self.assertEqual(out.getvalue().splitlines(), ["pr=42", f"base={BEFORE_SHA}"])
+            pulls.write_text(json.dumps([_pr(user={"login": "someone"})]))
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                self.assertEqual(cli.main(["bot-update-pr", "--pulls", str(pulls), "--head-sha", AFTER_SHA]), 1)
+            self.assertEqual(out.getvalue(), "")
+            self.assertIn("wasn't opened by pulumi-bot", err.getvalue())
 
 
 class HasWriteAccessTests(unittest.TestCase):

@@ -1,24 +1,24 @@
-name: Auto approve
+name: Check bot update
 
 on: pull_request
 
 permissions: {}
 
 jobs:
-  # Approves a pulumi-bot update PR only when it moves one existing package to a new version.
-  # Anything else waits for a maintainer, and check-publish holds new packages for one.
-  auto-approve:
+  # Passes a pulumi-bot PR only when it moves one existing package to a new version. Anything else waits for a
+  # maintainer. This job approves nothing: approve-bot-update.yml checks the PR again from master and approves it.
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-      pull-requests: write
     if: >-
       github.event.pull_request.user.login == 'pulumi-bot' &&
+      github.event.sender.login == 'pulumi-bot' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       endsWith(github.event.pull_request.head.ref, '/publish-metadata')
     steps:
-      # The file check script comes from the base branch; CODEOWNERS covers edits to this workflow.
+      # The check script comes from the base branch; CODEOWNERS covers edits to this workflow.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
@@ -30,26 +30,20 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install pyyaml
+        run: pip install --require-hashes --only-binary=":all:" -r scripts/ci/community-package/auto-approve-requirements.txt
 
-      - name: Check the files the PR changes
+      - name: Check the files and fields the PR changes
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" --jq '.files // []' > "$RUNNER_TEMP/files.json"
-          if python3 scripts/ci/community-package/cli.py auto-approve-check --files "$RUNNER_TEMP/files.json"; then
-            echo "approve=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: scripts/ci/community-package/auto-approve-check.sh "$BASE_REF" "$HEAD_SHA"
 
-      - name: Approve the commit that was checked
-        if: steps.check.outputs.approve == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # A held update fails this job so it shows on the PR; the step summary or the check step's log says why.
+      - name: Hold for a maintainer
+        if: steps.check.outputs.approve != 'true'
         run: |
-          gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
-            -f event=APPROVE -f commit_id="$HEAD_SHA" --silent
+          echo "::error::Not auto-approved: this update needs a maintainer's review. The job summary or the check step's log says why."
+          exit 1

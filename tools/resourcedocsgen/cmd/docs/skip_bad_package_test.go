@@ -83,7 +83,8 @@ func TestOneBadPackageDoesNotStopTheBuild(t *testing.T) {
 	client := panickingClient{schemas: map[string]string{"good": goodSchema, "dup": duplicatePageSchema}}
 	docsOutDir, navOutDir := t.TempDir(), t.TempDir()
 
-	require.NoError(t, genResourceDocsForAllRegistryPackages(client, registryDir, docsOutDir, navOutDir, "", "", false))
+	require.NoError(t, genResourceDocsForAllRegistryPackages(
+		client, registryDir, docsOutDir, navOutDir, "", "", false, ""))
 	assert.Contains(t, listFiles(t, docsOutDir), "good/api-docs/_index.md")
 	assert.Contains(t, listFiles(t, navOutDir), "good.json")
 }
@@ -95,7 +96,7 @@ func TestFailOnSkip(t *testing.T) {
 	writeListing(t, registryDir, "dup")
 	client := panickingClient{schemas: map[string]string{"good": goodSchema, "dup": duplicatePageSchema}}
 
-	err := genResourceDocsForAllRegistryPackages(client, registryDir, t.TempDir(), t.TempDir(), "", "", true)
+	err := genResourceDocsForAllRegistryPackages(client, registryDir, t.TempDir(), t.TempDir(), "", "", true, "")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "skipped 1 packages, and --failOnSkip is set")
 }
@@ -114,7 +115,7 @@ func TestSkippedPackageKeepsItsEarlierOutput(t *testing.T) {
 	client := panickingClient{schemas: map[string]string{"dup": duplicatePageSchema}}
 
 	require.NoError(t, genResourceDocsForAllRegistryPackages(
-		client, registryDir, docsOutDir, navOutDir, schemasOutDir, "", false))
+		client, registryDir, docsOutDir, navOutDir, schemasOutDir, "", false, ""))
 	for _, f := range []string{earlierPage, earlierNav, earlierSchema} {
 		b, err := os.ReadFile(f)
 		require.NoError(t, err)
@@ -134,7 +135,7 @@ func TestTooManyBadPackagesFailTheBuild(t *testing.T) {
 	}
 
 	err := genResourceDocsForAllRegistryPackages(
-		panickingClient{schemas: schemas}, registryDir, t.TempDir(), t.TempDir(), "", "", false)
+		panickingClient{schemas: schemas}, registryDir, t.TempDir(), t.TempDir(), "", "", false, "")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "skipped 4 packages, more than the 3 allowed out of 5")
 }
@@ -180,4 +181,78 @@ func TestReportSkippedPackages(t *testing.T) {
 		"::error title=resourcedocsgen skipped packages::"+
 			"Skipped 1 package(s) whose schema couldn't be documented: alpha\n",
 		buf.String())
+}
+
+// deployedClient serves the live site's schemas from live.example.com and everything else
+// through panickingClient.
+type deployedClient struct {
+	panickingClient
+	deployed map[string]string
+}
+
+func (c deployedClient) Do(req *http.Request) (*http.Response, error) {
+	if req.URL.Host != "live.example.com" {
+		return c.panickingClient.Do(req)
+	}
+	name := strings.Split(req.URL.Path, "/")[3]
+	rec := httptest.NewRecorder()
+	schema, ok := c.deployed[name]
+	if !ok {
+		rec.WriteHeader(http.StatusNotFound)
+	}
+	fmt.Fprint(rec, schema)
+	return rec.Result(), nil
+}
+
+const liveSchemaURL = "https://live.example.com/registry/packages/{name}/schema.json"
+
+func TestSkippedPackageKeepsItsDeployedDocs(t *testing.T) {
+	t.Parallel()
+	registryDir := t.TempDir()
+	writeListing(t, registryDir, "dup")
+	docsOutDir, navOutDir, schemasOutDir := t.TempDir(), t.TempDir(), t.TempDir()
+	deployed := strings.ReplaceAll(goodSchema, "good", "dup")
+	client := deployedClient{
+		panickingClient: panickingClient{schemas: map[string]string{"dup": duplicatePageSchema}},
+		deployed:        map[string]string{"dup": deployed},
+	}
+
+	require.NoError(t, genResourceDocsForAllRegistryPackages(
+		client, registryDir, docsOutDir, navOutDir, schemasOutDir, "", false, liveSchemaURL))
+	assert.Contains(t, listFiles(t, docsOutDir), "dup/api-docs/_index.md")
+	assert.Contains(t, listFiles(t, navOutDir), "dup.json")
+	b, err := os.ReadFile(filepath.Join(schemasOutDir, "dup", "schema.json"))
+	require.NoError(t, err)
+	assert.Equal(t, deployed, string(b))
+	_, err = os.Stat(filepath.Join(docsOutDir, "dup", "api-docs", sentinelFileName))
+	assert.True(t, os.IsNotExist(err), "the deployed docs must not be cached as fresh")
+}
+
+func TestKeptPackageStillFailsOnSkip(t *testing.T) {
+	t.Parallel()
+	registryDir := t.TempDir()
+	writeListing(t, registryDir, "dup")
+	client := deployedClient{
+		panickingClient: panickingClient{schemas: map[string]string{"dup": duplicatePageSchema}},
+		deployed:        map[string]string{"dup": strings.ReplaceAll(goodSchema, "good", "dup")},
+	}
+
+	err := genResourceDocsForAllRegistryPackages(
+		client, registryDir, t.TempDir(), t.TempDir(), "", "", true, liveSchemaURL)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "skipped 1 packages, and --failOnSkip is set")
+}
+
+func TestNewPackageWithNoDeployedDocsIsStillSkipped(t *testing.T) {
+	t.Parallel()
+	registryDir := t.TempDir()
+	writeListing(t, registryDir, "good")
+	writeListing(t, registryDir, "boom")
+	client := deployedClient{panickingClient: panickingClient{schemas: map[string]string{"good": goodSchema}}}
+	docsOutDir := t.TempDir()
+
+	require.NoError(t, genResourceDocsForAllRegistryPackages(
+		client, registryDir, docsOutDir, t.TempDir(), "", "", false, liveSchemaURL))
+	assert.Contains(t, listFiles(t, docsOutDir), "good/api-docs/_index.md")
+	assert.NotContains(t, strings.Join(listFiles(t, docsOutDir), "\n"), "boom/")
 }

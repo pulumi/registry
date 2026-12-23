@@ -109,11 +109,31 @@ func genResourceDocsForPackageFromRegistryMetadata(
 			"package", metadata.Name, "schemaFileURL", schemaFileURL)
 	}
 
+	yamlFormat := strings.HasSuffix(schemaFileURL, ".yaml")
+	if err := generateDocsFromSchema(
+		metadata, schemaBytes, yamlFormat, docsOutDir, packageTreeJSONOutDir, schemasOutDir, cliDocsOutDir,
+	); err != nil {
+		return err
+	}
+
+	if err := writeSentinel(docsOutDir, cacheKey); err != nil {
+		slog.Warn("Failed to write sentinel", "package", metadata.Name, "err", err)
+	}
+
+	return nil
+}
+
+// generateDocsFromSchema renders a package's docs from its schema and writes them,
+// then writes the schema file.
+func generateDocsFromSchema(
+	metadata pkg.PackageMeta, schemaBytes []byte, yamlFormat bool,
+	docsOutDir, packageTreeJSONOutDir, schemasOutDir, cliDocsOutDir string,
+) error {
 	var mainSpec pschema.PackageSpec
 
 	switch {
 	// The source schema can be in YAML format.
-	case strings.HasSuffix(schemaFileURL, ".yaml"):
+	case yamlFormat:
 		if err := yaml.Unmarshal(schemaBytes, &mainSpec); err != nil {
 			return errors.Wrap(err, "unmarshalling YAML schema into PackageSpec")
 		}
@@ -150,10 +170,6 @@ func genResourceDocsForPackageFromRegistryMetadata(
 		if err := writeSchemaFile(schemasOutDir, metadata.Name, schemaBytes); err != nil {
 			return fmt.Errorf("writing schema file for %q: %w", metadata.Name, err)
 		}
-	}
-
-	if err := writeSentinel(docsOutDir, cacheKey); err != nil {
-		slog.Warn("Failed to write sentinel", "package", metadata.Name, "err", err)
 	}
 
 	return nil
@@ -329,7 +345,7 @@ func getRegistryPackagesPath(repoPath string) string {
 func genResourceDocsForAllRegistryPackages(
 	client HTTPDoer,
 	registryRepoPath, baseDocsOutDir, basePackageTreeJSONOutDir, baseSchemasOutDir, baseLLMDocsOutDir string,
-	failOnSkip bool,
+	failOnSkip bool, deployedSchemaURL string,
 ) error {
 	registryPackagesPath := getRegistryPackagesPath(registryRepoPath)
 	metadataFiles, err := os.ReadDir(registryPackagesPath)
@@ -367,8 +383,20 @@ func genResourceDocsForAllRegistryPackages(
 				// One package's schema must not stop the docs build for every other package.
 				slog.Error("Skipping package: its schema can't be documented",
 					"package", metadata.Name, "file", f.Name(), "err", bad.err)
+				entry := metadata.Name
+				if deployedSchemaURL != "" {
+					kerr := keepDeployedDocs(client, metadata, deployedSchemaURL,
+						docsOutDir, basePackageTreeJSONOutDir, baseSchemasOutDir, baseLLMDocsOutDir)
+					if kerr == nil {
+						slog.Warn("Kept the package's deployed docs", "package", metadata.Name)
+						entry += " (kept its deployed docs)"
+					} else {
+						slog.Error("Couldn't keep the package's deployed docs", "package", metadata.Name, "err", kerr)
+						entry += " (no docs this build)"
+					}
+				}
 				skippedMu.Lock()
-				skipped = append(skipped, metadata.Name)
+				skipped = append(skipped, entry)
 				skippedMu.Unlock()
 				return nil
 			}
@@ -430,6 +458,48 @@ func genPackageDocsGuarded(
 	return err
 }
 
+// maxDeployedSchemaBytes bounds the read of a deployed schema; the largest are tens of megabytes.
+const maxDeployedSchemaBytes = 512 << 20
+
+// keepDeployedDocs regenerates a skipped package's docs from the schema the live site
+// serves for it, so a bad new schema leaves the last deployed docs in place. It writes
+// no cache sentinel, so the next build tries the listed schema again.
+func keepDeployedDocs(
+	client HTTPDoer, metadata pkg.PackageMeta, deployedSchemaURL string,
+	docsOutDir, packageTreeJSONOutDir, schemasOutDir, cliDocsOutDir string,
+) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("panic generating docs for %q from its deployed schema: %v", metadata.Name, r)
+		}
+	}()
+	schemaURL := strings.ReplaceAll(deployedSchemaURL, "{name}", url.PathEscape(metadata.Name))
+	req, err := http.NewRequest(http.MethodGet, schemaURL, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("fetching %s: %w", schemaURL, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("fetching %s: %s", schemaURL, resp.Status)
+	}
+	schemaBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxDeployedSchemaBytes+1))
+	if err != nil {
+		return fmt.Errorf("reading %s: %w", schemaURL, err)
+	}
+	if len(schemaBytes) > maxDeployedSchemaBytes {
+		return fmt.Errorf("%s is larger than %d bytes", schemaURL, maxDeployedSchemaBytes)
+	}
+	// The site serves the schema as it was listed, which can be YAML.
+	yamlFormat := !json.Valid(schemaBytes)
+	return generateDocsFromSchema(
+		metadata, schemaBytes, yamlFormat, docsOutDir, packageTreeJSONOutDir, schemasOutDir, cliDocsOutDir,
+	)
+}
+
 // reportSkippedPackages lists the packages the build skipped, as a GitHub Actions
 // error annotation when running in Actions so the run summary shows them.
 func reportSkippedPackages(w io.Writer, skipped []string) {
@@ -453,6 +523,7 @@ func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
 	var baseLLMDocsOutDir string
 	var registryDir string
 	var failOnSkip bool
+	var deployedSchemaURL string
 
 	cmd := &cobra.Command{
 		Use:   "registry [pkgName]",
@@ -492,7 +563,7 @@ func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
 				slog.Info("Generating docs for all packages in the registry...")
 				err := genResourceDocsForAllRegistryPackages(
 					client, registryDir, baseDocsOutDir, basePackageTreeJSONOutDir, baseSchemasOutDir, baseLLMDocsOutDir,
-					failOnSkip,
+					failOnSkip, deployedSchemaURL,
 				)
 				if err != nil {
 					return errors.Wrap(err, "generating docs for all packages from registry metadata")
@@ -518,6 +589,9 @@ func resourceDocsFromRegistryCmd(client HTTPDoer) *cobra.Command {
 		"The directory path to write LLM-friendly markdown docs bundles (optional)")
 	cmd.Flags().BoolVar(&failOnSkip, "failOnSkip", false,
 		"Fail the all-packages run if any package is skipped, as pull request builds do")
+	cmd.Flags().StringVar(&deployedSchemaURL, "deployedSchemaURL", "",
+		"URL of the live site's schema for a package, with {name} for the package name. "+
+			"When set, a skipped package's docs are regenerated from this schema in the all-packages run")
 	cmd.Flags().StringVar(&registryDir, "registryDir",
 		".",
 		"The root of the pulumi/registry directory")

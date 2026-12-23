@@ -1265,9 +1265,9 @@ This is set automatically in CI. If local builds still fail, consider increasing
 
 ### `resourcedocsgen skipped packages` annotation
 
-**Symptom**: The build passes, but the run shows a `resourcedocsgen skipped packages` error annotation, and the named packages have no API docs on the site.
+**Symptom**: The build passes, but the run shows a `resourcedocsgen skipped packages` error annotation. A package marked `(kept its deployed docs)` still shows the API docs of the version the site last published, under its new version number. One marked `(no docs this build)` has no API docs on the site.
 
-**Cause**: Generating those packages' docs panicked, or their schema maps two items to the same docs page. The all-packages run skips such a package and builds the rest. Pull request builds set `RESOURCEDOCSGEN_FAIL_ON_SKIP=1` and fail on any skip, and every run fails if it skips more than 2% of packages (at least 3). While a package is skipped on `master`, every pull request build that regenerates it fails too.
+**Cause**: Generating those packages' docs panicked, or their schema maps two items to the same docs page. The all-packages run skips such a package and builds the rest. It then regenerates the skipped package's docs from the schema the live site serves at `RESOURCEDOCSGEN_DEPLOYED_SCHEMA_URL` (by default `https://www.pulumi.com/registry/packages/<package>/schema.json`); that fails for a package the site hasn't published yet. Pull request builds set `RESOURCEDOCSGEN_FAIL_ON_SKIP=1` and fail on any skip, and every run fails if it skips more than 2% of packages (at least 3). While a package is skipped on `master`, every pull request build that regenerates it fails too.
 
 **Fix**: Run `make api-docs/<package>` locally to see the error, then fix the package's schema or the generator.
 

@@ -251,7 +251,14 @@ func TestSetListedVersion(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "pkg.yaml")
 	util.WriteFile(t, f, "name: pkg\n")
 	assert.Error(t, setListedVersion(f, "1.0.0"))
-	assert.Error(t, setListedVersion(f, ""))
+	f = filepath.Join(t.TempDir(), "pkg.yaml")
+	util.WriteFile(t, f, "version: v2.0.0\n")
+	for _, placeholder := range []string{"", "0.0.0-dev", "dev"} {
+		assert.Error(t, setListedVersion(f, placeholder), placeholder)
+	}
+	b, err := os.ReadFile(f)
+	require.NoError(t, err)
+	assert.Equal(t, "version: v2.0.0\n", string(b))
 }
 
 func TestKeptPackageStillFailsOnSkip(t *testing.T) {

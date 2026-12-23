@@ -181,8 +181,9 @@ var listedVersionLine = regexp.MustCompile(`(?m)^version:[ \t]*(["']?)(v?)[^"'\r
 // setListedVersion rewrites the top-level version in a package listing, keeping the
 // rest of the file and the old value's quoting and "v" prefix.
 func setListedVersion(metadataFilePath, version string) error {
-	if version == "" {
-		return errors.New("the deployed schema has no version")
+	v, err := semver.ParseTolerant(version)
+	if err != nil || (v.Major == 0 && v.Minor == 0 && v.Patch == 0) {
+		return fmt.Errorf("the deployed schema's version %q isn't a release", version)
 	}
 	b, err := os.ReadFile(metadataFilePath)
 	if err != nil {

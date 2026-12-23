@@ -456,8 +456,8 @@ BOT_BRANCH_SUFFIX = "/publish-metadata"
 BASE_BRANCH = "master"
 
 
-def bot_pull_request(pulls: Any, head_sha: str, repo: str) -> tuple[int, str] | str:
-    """Return the number and base commit of the one open bot update PR at head_sha, or why there isn't one."""
+def bot_pull_request(pulls: Any, head_sha: str, repo: str) -> int | str:
+    """Return the number of the one open bot update PR at head_sha, or why there isn't one."""
     if not COMMIT_SHA.fullmatch(head_sha):
         return "the run didn't name a commit"
     matches = [pr for pr in pulls if isinstance(pr, dict) and (pr.get("head") or {}).get("sha") == head_sha] \
@@ -466,7 +466,7 @@ def bot_pull_request(pulls: Any, head_sha: str, repo: str) -> tuple[int, str] | 
         return f"{len(matches)} open pull requests are at the checked commit; expected 1"
     pr = matches[0]
     head, base = pr.get("head") or {}, pr.get("base") or {}
-    number, base_sha = pr.get("number"), base.get("sha")
+    number = pr.get("number")
     if pr.get("state") != "open":
         return "the pull request isn't open"
     if (pr.get("user") or {}).get("login") != BOT_LOGIN:
@@ -477,6 +477,6 @@ def bot_pull_request(pulls: Any, head_sha: str, repo: str) -> tuple[int, str] | 
         return f"the pull request's branch doesn't end in {BOT_BRANCH_SUFFIX}"
     if base.get("ref") != BASE_BRANCH:
         return f"the pull request doesn't target {BASE_BRANCH}"
-    if type(number) is not int or number <= 0 or not COMMIT_SHA.fullmatch(str(base_sha or "")):
-        return "the pull request's number or base commit is missing"
-    return number, str(base_sha)
+    if type(number) is not int or number <= 0:
+        return "the pull request's number is missing"
+    return number

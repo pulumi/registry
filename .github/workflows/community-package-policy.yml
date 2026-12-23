@@ -6,6 +6,7 @@ on:
       - .github/workflows/community-package-*.yml
       - .github/workflows/auto-approve-for-auto-merge.yml
       - .github/workflows/approve-bot-update.yml
+      - .github/workflows/pull-request.yml
       - scripts/ci/community-package/**
 
 permissions:

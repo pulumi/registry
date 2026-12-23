@@ -319,9 +319,7 @@ def run_bot_update_pr(args: argparse.Namespace) -> int:
         print(f"Not approving: {found}.", file=sys.stderr)
         _write_step_summary(f"Not approved: {found}.")
         return 1
-    number, base_sha = found
-    print(f"pr={number}")
-    print(f"base={base_sha}")
+    print(f"pr={found}")
     return 0
 
 

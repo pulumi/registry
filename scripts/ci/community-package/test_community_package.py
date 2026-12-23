@@ -1769,6 +1769,11 @@ class AutoApproveTests(unittest.TestCase):
                           "endsWith(github.event.pull_request.head.ref, '/publish-metadata')"):
             self.assertIn(condition, job["if"])
 
+    def test_the_approver_follows_the_pull_request_workflow_by_its_name(self) -> None:
+        approver = _workflow("approve-bot-update.yml")
+        trigger = approver["on"] if "on" in approver else approver[True]
+        self.assertEqual(trigger["workflow_run"]["workflows"], [_workflow("pull-request.yml")["name"]])
+
     def test_the_approver_runs_from_master_and_checks_again_before_approving(self) -> None:
         workflow = _workflow("approve-bot-update.yml")
         trigger = workflow["on"] if "on" in workflow else workflow[True]
@@ -2006,12 +2011,12 @@ class PageRefusalTests(unittest.TestCase):
 
 
 class BotPullRequestTests(unittest.TestCase):
-    def find(self, pulls: Any, head_sha: str = AFTER_SHA) -> tuple[int, str] | str:
+    def find(self, pulls: Any, head_sha: str = AFTER_SHA) -> int | str:
         return bot_update.bot_pull_request(pulls, head_sha, "pulumi/registry")
 
     def test_the_bot_pr_at_the_checked_commit_is_found(self) -> None:
-        self.assertEqual(self.find([_pr()]), (42, BEFORE_SHA))
-        self.assertEqual(self.find([_pr(number=7, head={"sha": "c" * 40}), _pr()]), (42, BEFORE_SHA))
+        self.assertEqual(self.find([_pr()]), 42)
+        self.assertEqual(self.find([_pr(number=7, head={"sha": "c" * 40}), _pr()]), 42)
 
     def test_a_pr_that_moved_past_the_checked_commit_is_not_approved(self) -> None:
         self.assertIn("0 open pull requests", str(self.find([_pr(head={"sha": "c" * 40})])))
@@ -2028,7 +2033,7 @@ class BotPullRequestTests(unittest.TestCase):
                            (_pr(base={"ref": "release"}), "doesn't target master"),
                            (_pr(number="42"), "missing"),
                            (_pr(number=True), "missing"),
-                           (_pr(base={"sha": "HEAD"}), "missing")):
+                           (_pr(number=0), "missing")):
             self.assertIn(reason, str(self.find([pr])), pr)
 
     def test_bad_input_is_not_approved(self) -> None:
@@ -2045,7 +2050,7 @@ class BotPullRequestTests(unittest.TestCase):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 self.assertEqual(cli.main(["bot-update-pr", "--pulls", str(pulls), "--head-sha", AFTER_SHA]), 0)
-            self.assertEqual(out.getvalue().splitlines(), ["pr=42", f"base={BEFORE_SHA}"])
+            self.assertEqual(out.getvalue().splitlines(), ["pr=42"])
             pulls.write_text(json.dumps([_pr(user={"login": "someone"})]))
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):

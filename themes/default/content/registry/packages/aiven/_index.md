@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-aiven/v6.62.2/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-aiven/v6.62.3/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-aiven/blob/v6.62.2/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-aiven/blob/v6.62.3/docs/_index.md
 title: Aiven Provider
 meta_desc: Provides an overview on how to configure the Pulumi Aiven provider.
 layout: package
@@ -27,148 +26,9 @@ Sign up for Aiven and [create a personal token](https://aiven.io/docs/platform/h
 You can also create an [application user](https://aiven.io/docs/platform/howto/manage-application-users) and use its token for accessing the Aiven Provider.
 ## Example usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    aiven:apiToken:
-        value: 'TODO: var.aiven_api_token'
-
+```bash
+pulumi config set --secret aiven:apiToken <aiven_api_token>
 ```
-
-```typescript
-import * as pulumi from "@pulumi/pulumi";
-
-```
-
-{{% /choosable %}}
-{{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    aiven:apiToken:
-        value: 'TODO: var.aiven_api_token'
-
-```
-
-```python
-import pulumi
-
-```
-
-{{% /choosable %}}
-{{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    aiven:apiToken:
-        value: 'TODO: var.aiven_api_token'
-
-```
-
-```csharp
-using System.Collections.Generic;
-using System.Linq;
-using Pulumi;
-
-return await Deployment.RunAsync(() =>
-{
-});
-
-```
-
-{{% /choosable %}}
-{{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    aiven:apiToken:
-        value: 'TODO: var.aiven_api_token'
-
-```
-
-```go
-package main
-
-import (
-	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-)
-
-func main() {
-	pulumi.Run(func(ctx *pulumi.Context) error {
-		return nil
-	})
-}
-```
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    aiven:apiToken:
-        value: 'TODO: var.aiven_api_token'
-
-```
-
-```yaml
-{}
-```
-
-{{% /choosable %}}
-{{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    aiven:apiToken:
-        value: 'TODO: var.aiven_api_token'
-
-```
-
-```java
-package generated_program;
-
-import com.pulumi.Context;
-import com.pulumi.Pulumi;
-import com.pulumi.core.Output;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Map;
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-
-public class App {
-    public static void main(String[] args) {
-        Pulumi.run(App::stack);
-    }
-
-    public static void stack(Context ctx) {
-    }
-}
-```
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-```hcl
-Example currently unavailable in this language
-```
-
-{{% /choosable %}}
-{{< /chooser >}}
 ## Environment variables
 
 * For authentication, you can set the `AIVEN_TOKEN` to your token value.

@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-ec/v0.14.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-ec/v0.14.1/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-ec/blob/v0.14.0/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-ec/blob/v0.14.1/docs/_index.md
 title: ElasticCloud (EC) Provider
 meta_desc: Provides an overview on how to configure the Pulumi ElasticCloud (EC) provider.
 layout: package
@@ -15,13 +14,11 @@ The ElasticCloud (EC) provider is available as a package in all Pulumi languages
 * JavaScript/TypeScript: [`@pulumi/ec`](https://www.npmjs.com/package/@pulumi/ec)
 * Python: [`pulumi-ec`](https://pypi.org/project/pulumi-ec/)
 * Go: [`github.com/pulumi/pulumi-ec/sdk/go/ec`](https://github.com/pulumi/pulumi-ec)
-* .NET: [`Pulumi.Ec`](https://www.nuget.org/packages/Pulumi.Ec)
+* .NET: [`Pulumi.ElasticCloud`](https://www.nuget.org/packages/Pulumi.ElasticCloud)
 * Java: [`com.pulumi/ec`](https://central.sonatype.com/artifact/com.pulumi/ec)
 
 ## Overview
 
----
-## page_title: "Provider: Elastic Cloud"
 The Elastic Cloud Pulumi provider can be used to configure and manage resources on Elastic Cloud, such as Elastic Hosted Deployments or Elastic Serverless Projects, using the Elastic Cloud APIs. Use the navigation to the left to read about functions and resources supported by the Elastic Cloud provider.
 
 This provider works with:
@@ -60,14 +57,8 @@ $ export EC_API_KEY="<apikey value>"
 
 Or set the `apikey` field in the "ec" provider to the value of your generated API key.
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    ec:apikey:
-        value: <apikey value>
-
+```bash
+pulumi config set --secret ec:apikey '<apikey value>'
 ```
 ### Username and password login (ECE)
 
@@ -75,43 +66,26 @@ If you are targeting an ECE environment, you can also use a combination of `user
 
 They can either be hardcoded in the provider `.tf` configuration (not recommended), or specified with the following environment variables: `EC_USERNAME` or `EC_USER` and `EC_PASSWORD` or `EC_PASS`.
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    ec:endpoint:
-        value: https://my.ece-environment.corp
-    ec:insecure:
-        value: true
-    ec:password:
-        value: my-password
-    ec:username:
-        value: my-username
-
+```bash
+pulumi config set ec:endpoint https://my.ece-environment.corp
+pulumi config set ec:insecure true
+pulumi config set ec:username my-username
+pulumi config set --secret ec:password my-password
 ```
 ### Mutual TLS (mTLS)
 
 For an endpoint that requires client certificates, configure `tlsCert` and `tlsKey` together. Set `caCert` to trust a private CA in addition to the system certificates. These settings take paths to PEM-encoded files and apply to both hosted and serverless API clients. Server certificate verification remains enabled unless `insecure` is set to `true`.
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    ec:caCert:
-        value: /path/to/ca.pem
-    ec:endpoint:
-        value: https://my.ece-environment.corp
-    ec:tlsCert:
-        value: /path/to/client.pem
-    ec:tlsKey:
-        value: /path/to/client-key.pem
-
+```bash
+pulumi config set ec:endpoint https://my.ece-environment.corp
+pulumi config set ec:caCert /path/to/ca.pem
+pulumi config set ec:tlsCert /path/to/client.pem
+pulumi config set ec:tlsKey /path/to/client-key.pem
 ```
 
 Alternatively, set `EC_CA_CERT`, `EC_TLS_CERT`, and `EC_TLS_KEY`. Explicit provider values take precedence over environment variables, and setting one of these attributes to an empty string disables its environment fallback. API authentication is still required; for example, set `EC_API_KEY` alongside these TLS settings.
 ## Configuration Reference
+### Optional
 
 - `apikey` (String, Sensitive) API Key to use for API authentication. The only valid authentication mechanism for the Elasticsearch Service.
 - `caCert` (String) Path to a PEM-encoded CA certificate bundle to trust in addition to the system certificates. Can also be set with EC_CA_CERT; set to an empty string to ignore the environment variable.

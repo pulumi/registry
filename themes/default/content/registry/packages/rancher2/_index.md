@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-rancher2/v13.0.3/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-rancher2/v13.1.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-rancher2/blob/v13.0.3/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-rancher2/blob/v13.1.0/docs/_index.md
 title: Rancher2 Provider
 meta_desc: Provides an overview on how to configure the Pulumi Rancher2 provider.
 layout: package
@@ -233,3 +233,6 @@ The following configuration inputs are supported:
 * `bootstrap` - (Optional) Enable bootstrap mode to manage `rancher2.Bootstrap` resource. It can also be sourced from the `RANCHER_BOOTSTRAP` environment variable. Default: `false`
 * `retries` - (Deprecated) Use timeout instead
 * `timeout` - (Optional) Timeout duration to retry for Rancher connectivity and resource operations. Default: `"120s"`
+## Security and Sensitive State
+
+Pulumi encrypts values marked as secrets in state. Mark sensitive configuration values as secrets with `pulumi config set --secret`. Restrict access to state and debug logs, which may contain sensitive information.

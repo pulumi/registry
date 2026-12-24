@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-rabbitmq/v3.5.4/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-rabbitmq/v3.5.5/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-rabbitmq/blob/v3.5.4/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-rabbitmq/blob/v3.5.5/docs/_index.md
 title: Rabbitmq Provider
 meta_desc: Provides an overview on how to configure the Pulumi Rabbitmq provider.
 layout: package
@@ -15,7 +14,7 @@ The Rabbitmq provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/rabbitmq`](https://www.npmjs.com/package/@pulumi/rabbitmq)
 * Python: [`pulumi-rabbitmq`](https://pypi.org/project/pulumi-rabbitmq/)
 * Go: [`github.com/pulumi/pulumi-rabbitmq/sdk/v3/go/rabbitmq`](https://github.com/pulumi/pulumi-rabbitmq)
-* .NET: [`Pulumi.Rabbitmq`](https://www.nuget.org/packages/Pulumi.Rabbitmq)
+* .NET: [`Pulumi.RabbitMQ`](https://www.nuget.org/packages/Pulumi.RabbitMQ)
 * Java: [`com.pulumi/rabbitmq`](https://central.sonatype.com/artifact/com.pulumi/rabbitmq)
 
 ## Overview
@@ -29,22 +28,14 @@ Use the navigation to the left to read about the available resources.
 
 The following is a minimal example:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    rabbitmq:endpoint:
-        value: http://127.0.0.1
-    rabbitmq:password:
-        value: guest
-    rabbitmq:username:
-        value: guest
-
+```bash
+pulumi config set rabbitmq:endpoint http://127.0.0.1
+pulumi config set rabbitmq:username guest
+pulumi config set rabbitmq:password guest
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as rabbitmq from "@pulumi/rabbitmq";
@@ -55,20 +46,6 @@ const vhost1 = new rabbitmq.VHost("vhost_1", {name: "vhost_1"});
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    rabbitmq:endpoint:
-        value: http://127.0.0.1
-    rabbitmq:password:
-        value: guest
-    rabbitmq:username:
-        value: guest
-
-```
-
 ```python
 import pulumi
 import pulumi_rabbitmq as rabbitmq
@@ -79,20 +56,6 @@ vhost1 = rabbitmq.VHost("vhost_1", name="vhost_1")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    rabbitmq:endpoint:
-        value: http://127.0.0.1
-    rabbitmq:password:
-        value: guest
-    rabbitmq:username:
-        value: guest
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -113,20 +76,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    rabbitmq:endpoint:
-        value: http://127.0.0.1
-    rabbitmq:password:
-        value: guest
-    rabbitmq:username:
-        value: guest
-
-```
-
 ```go
 package main
 
@@ -152,20 +101,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    rabbitmq:endpoint:
-        value: http://127.0.0.1
-    rabbitmq:password:
-        value: guest
-    rabbitmq:username:
-        value: guest
-
-```
-
-```yaml
 resources:
   # Create a virtual host
   vhost1:
@@ -177,20 +112,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    rabbitmq:endpoint:
-        value: http://127.0.0.1
-    rabbitmq:password:
-        value: guest
-    rabbitmq:username:
-        value: guest
-
-```
-
 ```java
 package generated_program;
 

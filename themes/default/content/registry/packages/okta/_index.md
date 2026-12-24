@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-okta/v7.1.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-okta/v7.1.1/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-okta/blob/v7.1.0/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-okta/blob/v7.1.1/docs/_index.md
 title: Okta Provider
 meta_desc: Provides an overview on how to configure the Pulumi Okta provider.
 layout: package
@@ -29,210 +28,14 @@ In case the provider configuration is still using old `"oktadeveloper/okta"` sou
 
 
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    okta:baseUrl:
-        value: '[okta.com|oktapreview.com]'
-    okta:clientId:
-        value: '[APP CLIENT_ID]'
-    okta:orgName:
-        value: '[ORG NAME e.g. dev-123456]'
-    okta:privateKey:
-        value: '[PRIVATE KEY]'
-    okta:privateKeyId:
-        value: '[PRIVATE KEY ID - KID]'
-    okta:scopes:
-        value: '[COMMA,SEPARATED,SCOPE,VALUES]'
-
+```bash
+pulumi config set okta:orgName '[ORG NAME e.g. dev-123456]'
+pulumi config set okta:baseUrl '[okta.com|oktapreview.com]'
+pulumi config set okta:clientId '[APP CLIENT_ID]'
+pulumi config set okta:privateKeyId '[PRIVATE KEY ID - KID]'
+pulumi config set --secret okta:privateKey '[PRIVATE KEY]'
+pulumi config set okta:scopes '[COMMA,SEPARATED,SCOPE,VALUES]'
 ```
-
-```typescript
-import * as pulumi from "@pulumi/pulumi";
-
-```
-
-{{% /choosable %}}
-{{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    okta:baseUrl:
-        value: '[okta.com|oktapreview.com]'
-    okta:clientId:
-        value: '[APP CLIENT_ID]'
-    okta:orgName:
-        value: '[ORG NAME e.g. dev-123456]'
-    okta:privateKey:
-        value: '[PRIVATE KEY]'
-    okta:privateKeyId:
-        value: '[PRIVATE KEY ID - KID]'
-    okta:scopes:
-        value: '[COMMA,SEPARATED,SCOPE,VALUES]'
-
-```
-
-```python
-import pulumi
-
-```
-
-{{% /choosable %}}
-{{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    okta:baseUrl:
-        value: '[okta.com|oktapreview.com]'
-    okta:clientId:
-        value: '[APP CLIENT_ID]'
-    okta:orgName:
-        value: '[ORG NAME e.g. dev-123456]'
-    okta:privateKey:
-        value: '[PRIVATE KEY]'
-    okta:privateKeyId:
-        value: '[PRIVATE KEY ID - KID]'
-    okta:scopes:
-        value: '[COMMA,SEPARATED,SCOPE,VALUES]'
-
-```
-
-```csharp
-using System.Collections.Generic;
-using System.Linq;
-using Pulumi;
-
-return await Deployment.RunAsync(() =>
-{
-});
-
-```
-
-{{% /choosable %}}
-{{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    okta:baseUrl:
-        value: '[okta.com|oktapreview.com]'
-    okta:clientId:
-        value: '[APP CLIENT_ID]'
-    okta:orgName:
-        value: '[ORG NAME e.g. dev-123456]'
-    okta:privateKey:
-        value: '[PRIVATE KEY]'
-    okta:privateKeyId:
-        value: '[PRIVATE KEY ID - KID]'
-    okta:scopes:
-        value: '[COMMA,SEPARATED,SCOPE,VALUES]'
-
-```
-
-```go
-package main
-
-import (
-	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-)
-
-func main() {
-	pulumi.Run(func(ctx *pulumi.Context) error {
-		return nil
-	})
-}
-```
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    okta:baseUrl:
-        value: '[okta.com|oktapreview.com]'
-    okta:clientId:
-        value: '[APP CLIENT_ID]'
-    okta:orgName:
-        value: '[ORG NAME e.g. dev-123456]'
-    okta:privateKey:
-        value: '[PRIVATE KEY]'
-    okta:privateKeyId:
-        value: '[PRIVATE KEY ID - KID]'
-    okta:scopes:
-        value: '[COMMA,SEPARATED,SCOPE,VALUES]'
-
-```
-
-```yaml
-{}
-```
-
-{{% /choosable %}}
-{{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    okta:baseUrl:
-        value: '[okta.com|oktapreview.com]'
-    okta:clientId:
-        value: '[APP CLIENT_ID]'
-    okta:orgName:
-        value: '[ORG NAME e.g. dev-123456]'
-    okta:privateKey:
-        value: '[PRIVATE KEY]'
-    okta:privateKeyId:
-        value: '[PRIVATE KEY ID - KID]'
-    okta:scopes:
-        value: '[COMMA,SEPARATED,SCOPE,VALUES]'
-
-```
-
-```java
-package generated_program;
-
-import com.pulumi.Context;
-import com.pulumi.Pulumi;
-import com.pulumi.core.Output;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Map;
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-
-public class App {
-    public static void main(String[] args) {
-        Pulumi.run(App::stack);
-    }
-
-    public static void stack(Context ctx) {
-    }
-}
-```
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-```hcl
-Example currently unavailable in this language
-```
-
-{{% /choosable %}}
-{{< /chooser >}}
-
-For the resources and functions examples, please check the examples directory.
 ## Authentication
 
 The Okta provider offers a flexible means of providing credentials for
@@ -249,13 +52,6 @@ You can provide your credentials via the `OKTA_ORG_NAME`, `OKTA_BASE_URL`,
 representing your Okta Organization Name, Okta Base URL (i.e. `"okta.com"` or
 `"oktapreview.com"`), Okta Access Token, Okta API Token, Okta Client ID, Okta
 API scopes and Okta API private key respectively.
-
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-
-```
 
 Usage:
 

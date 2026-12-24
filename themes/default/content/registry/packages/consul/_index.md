@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-consul/v3.15.3/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-consul/v3.15.4/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-consul/blob/v3.15.3/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-consul/blob/v3.15.4/docs/_index.md
 title: Consul Provider
 meta_desc: Provides an overview on how to configure the Pulumi Consul provider.
 layout: package
@@ -29,20 +28,13 @@ reasonable defaults for all arguments.
 Use the navigation to the left to read about the available resources.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    consul:address:
-        value: demo.consul.io:80
-    consul:datacenter:
-        value: nyc1
-
+```bash
+pulumi config set consul:address demo.consul.io:80
+pulumi config set consul:datacenter nyc1
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as aws from "@pulumi/aws";
@@ -62,18 +54,6 @@ const appInstance = new aws.ec2.Instance("app", {ami: app.then(app => app["var"]
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    consul:address:
-        value: demo.consul.io:80
-    consul:datacenter:
-        value: nyc1
-
-```
-
 ```python
 import pulumi
 import pulumi_aws as aws
@@ -91,18 +71,6 @@ app_instance = aws.ec2.Instance("app", ami=app.var["ami"])
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    consul:address:
-        value: demo.consul.io:80
-    consul:datacenter:
-        value: nyc1
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -138,18 +106,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    consul:address:
-        value: demo.consul.io:80
-    consul:datacenter:
-        value: nyc1
-
-```
-
 ```go
 package main
 
@@ -189,18 +145,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    consul:address:
-        value: demo.consul.io:80
-    consul:datacenter:
-        value: nyc1
-
-```
-
-```yaml
 resources:
   # Use our variable from Consul
   appInstance:
@@ -222,18 +166,6 @@ variables:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    consul:address:
-        value: demo.consul.io:80
-    consul:datacenter:
-        value: nyc1
-
-```
-
 ```java
 package generated_program;
 
@@ -269,7 +201,7 @@ public class App {
 
         // Use our variable from Consul
         var appInstance = new Instance("appInstance", InstanceArgs.builder()
-            .ami(app.var().ami())
+            .ami(app.var_().ami())
             .build());
 
     }
@@ -303,7 +235,7 @@ resource "aws_ec2_instance" "app" {
   lifecycle {
     create_before_destroy = true
   }
-  ami = data.consul_keys.app.var.ami
+  ami = data.consul_keys.app.var["ami"]
 }
 # Access a key in Consul
 ```
@@ -311,6 +243,7 @@ resource "aws_ec2_instance" "app" {
 {{% /choosable %}}
 {{< /chooser >}}
 ## Configuration Reference
+### Optional
 
 - `address` (String) The HTTP(S) API address of the agent to use. Defaults to "127.0.0.1:8500".
 - `authJwt` (Block List, Max: 1) Authenticates to Consul using a JWT authentication method. (see below for nested schema)

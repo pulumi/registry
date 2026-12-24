@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-scm/v1.2.3/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-scm/v1.2.4/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-scm/blob/v1.2.3/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-scm/blob/v1.2.4/docs/_index.md
 title: Strata Cloud Manager Provider
 meta_desc: Provides an overview on how to configure the Pulumi Strata Cloud Manager provider.
 layout: package
@@ -485,208 +484,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 THIS SOFTWARE IS RELEASED AS A PROOF OF CONCEPT FOR EXPERIMENTAL PURPOSES ONLY. USE IT AT OWN RISK. THIS SOFTWARE IS NOT SUPPORTED.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    scm:authUrl:
-        value: ""
-    scm:clientId:
-        value: ""
-    scm:clientSecret:
-        value: ""
-    scm:host:
-        value: ""
-    scm:logging:
-        value: ""
-    scm:scope:
-        value: ""
-
+```bash
+pulumi config set scm:host ''
+pulumi config set scm:authUrl ''
+pulumi config set scm:clientId ''
+pulumi config set --secret scm:clientSecret ''
+pulumi config set scm:scope ''
+pulumi config set scm:logging ''
 ```
-
-```typescript
-import * as pulumi from "@pulumi/pulumi";
-
-```
-
-{{% /choosable %}}
-{{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    scm:authUrl:
-        value: ""
-    scm:clientId:
-        value: ""
-    scm:clientSecret:
-        value: ""
-    scm:host:
-        value: ""
-    scm:logging:
-        value: ""
-    scm:scope:
-        value: ""
-
-```
-
-```python
-import pulumi
-
-```
-
-{{% /choosable %}}
-{{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    scm:authUrl:
-        value: ""
-    scm:clientId:
-        value: ""
-    scm:clientSecret:
-        value: ""
-    scm:host:
-        value: ""
-    scm:logging:
-        value: ""
-    scm:scope:
-        value: ""
-
-```
-
-```csharp
-using System.Collections.Generic;
-using System.Linq;
-using Pulumi;
-
-return await Deployment.RunAsync(() =>
-{
-});
-
-```
-
-{{% /choosable %}}
-{{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    scm:authUrl:
-        value: ""
-    scm:clientId:
-        value: ""
-    scm:clientSecret:
-        value: ""
-    scm:host:
-        value: ""
-    scm:logging:
-        value: ""
-    scm:scope:
-        value: ""
-
-```
-
-```go
-package main
-
-import (
-	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-)
-
-func main() {
-	pulumi.Run(func(ctx *pulumi.Context) error {
-		return nil
-	})
-}
-```
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    scm:authUrl:
-        value: ""
-    scm:clientId:
-        value: ""
-    scm:clientSecret:
-        value: ""
-    scm:host:
-        value: ""
-    scm:logging:
-        value: ""
-    scm:scope:
-        value: ""
-
-```
-
-```yaml
-{}
-```
-
-{{% /choosable %}}
-{{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    scm:authUrl:
-        value: ""
-    scm:clientId:
-        value: ""
-    scm:clientSecret:
-        value: ""
-    scm:host:
-        value: ""
-    scm:logging:
-        value: ""
-    scm:scope:
-        value: ""
-
-```
-
-```java
-package generated_program;
-
-import com.pulumi.Context;
-import com.pulumi.Pulumi;
-import com.pulumi.core.Output;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Map;
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-
-public class App {
-    public static void main(String[] args) {
-        Pulumi.run(App::stack);
-    }
-
-    public static void stack(Context ctx) {
-    }
-}
-```
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-```hcl
-Example currently unavailable in this language
-```
-
-{{% /choosable %}}
-{{< /chooser >}}
 ## Provider Parameter Priority
 
 There are multiple ways to specify the provider's parameters.  If overlapping values are configured for the provider, then this is the resolution order:
@@ -695,6 +500,7 @@ There are multiple ways to specify the provider's parameters.  If overlapping va
 2. Environment variable (where applicable)
 3. Taken from the JSON config file
 ## Configuration Reference
+### Optional
 
 - `authFile` (String) The file path to the JSON file with auth creds for SCM.
 - `authUrl` (String) The URL to send auth credentials to which will return a JWT. Default: `https://auth.apps.paloaltonetworks.com/auth/v1/oauth2/access_token`. Environment variable: `SCM_AUTH_URL`. JSON config file variable: `authUrl`.

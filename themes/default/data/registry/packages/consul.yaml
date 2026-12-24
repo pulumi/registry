@@ -11,7 +11,7 @@ name: consul
 package_status: ga
 publisher: Pulumi
 repo_url: https://github.com/pulumi/pulumi-consul
-schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-consul/v3.15.4/provider/cmd/pulumi-resource-consul/schema.json
+schema_file_url: https://raw.githubusercontent.com/pulumi/pulumi-consul/v3.16.0/provider/cmd/pulumi-resource-consul/schema.json
 title: Consul
-updated_on: 1798109898
-version: v3.15.4
+updated_on: 1798118396
+version: v3.16.0

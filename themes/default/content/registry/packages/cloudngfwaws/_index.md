@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-cloudngfwaws/v2.1.4/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-cloudngfwaws/v2.1.5/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-cloudngfwaws/blob/v2.1.4/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-cloudngfwaws/blob/v2.1.5/docs/_index.md
 title: Palo Alto Networks Cloud NGFW for AWS Provider
 meta_desc: Provides an overview on how to configure the Pulumi Palo Alto Networks Cloud NGFW for AWS provider.
 layout: package
@@ -15,7 +14,7 @@ The Palo Alto Networks Cloud NGFW for AWS provider is available as a package in 
 * JavaScript/TypeScript: [`@pulumi/cloudngfwaws`](https://www.npmjs.com/package/@pulumi/cloudngfwaws)
 * Python: [`pulumi-cloudngfwaws`](https://pypi.org/project/pulumi-cloudngfwaws/)
 * Go: [`github.com/pulumi/pulumi-cloudngfwaws/sdk/v2/go/cloudngfwaws`](https://github.com/pulumi/pulumi-cloudngfwaws)
-* .NET: [`Pulumi.Cloudngfwaws`](https://www.nuget.org/packages/Pulumi.Cloudngfwaws)
+* .NET: [`Pulumi.CloudNgfwAws`](https://www.nuget.org/packages/Pulumi.CloudNgfwAws)
 * Java: [`com.pulumi/cloudngfwaws`](https://central.sonatype.com/artifact/com.pulumi/cloudngfwaws)
 
 ## Overview
@@ -40,6 +39,10 @@ The initial portion of the authentication workflow uses the AWS Go SDK, and as s
 
 
 
+```bash
+pulumi config set cloudngfwaws:jsonConfigFile '~/.cloudngfwaws_creds.json'
+```
+
 Example JSON config file:
 
 ```shell
@@ -57,6 +60,7 @@ There are multiple ways to specify the provider's parameters.  If overlapping va
 2. Environment variable (where applicable)
 3. Taken from the JSON config file
 ## Configuration Reference
+### Optional
 
 - `accessKey` (String) (Used for the initial `sts assume role`) AWS access key. Environment variable: `CLOUDNGFWAWS_ACCESS_KEY`. JSON conf file variable: `access-key`.
 - `accountAdminArn` (String) The ARN allowing account admin permissions. Environment variable: `CLOUDNGFWAWS_ACCT_ADMIN_ARN`. JSON conf file variable: `account-admin-arn`.

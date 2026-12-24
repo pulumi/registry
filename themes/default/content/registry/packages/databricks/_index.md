@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-databricks/v1.119.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-databricks/v1.120.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-databricks/blob/v1.119.0/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-databricks/blob/v1.120.0/docs/_index.md
 title: Databricks Provider
 meta_desc: Provides an overview on how to configure the Pulumi Databricks provider.
 layout: package
@@ -25,13 +24,6 @@ Use the Databricks Pulumi provider to interact with almost all of [Databricks](h
 
 {{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 {{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-
-```
-
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as databricks from "@pulumi/databricks";
@@ -77,13 +69,6 @@ export const jobUrl = thisJob.url;
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-
-```
-
 ```python
 import pulumi
 import pulumi_databricks as databricks
@@ -121,13 +106,6 @@ pulumi.export("jobUrl", this_job.url)
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -200,13 +178,6 @@ display(spark.range(10))
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-
-```
-
 ```go
 package main
 
@@ -283,25 +254,11 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-
-```
-
-```yaml
 Example currently unavailable in this language
 ```
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-
-```
-
 ```java
 package generated_program;
 
@@ -513,43 +470,23 @@ The provider can authenticate using the Databricks CLI. After logging in with th
 
 You can specify a [CLI connection profile](https://docs.databricks.com/aws/en/dev-tools/cli/profiles) through `profile` parameter or `DATABRICKS_CONFIG_PROFILE` environment variable:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    databricks:profile:
-        value: ML_WORKSPACE
-
+```bash
+pulumi config set databricks:profile ML_WORKSPACE
 ```
 
 You can specify non-standard location of configuration file through `configFile` parameter or `DATABRICKS_CONFIG_FILE` environment variable:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    databricks:configFile:
-        value: /opt/databricks/cli-config
-
+```bash
+pulumi config set databricks:configFile /opt/databricks/cli-config
 ```
 ### Authenticating with Databricks-managed Service Principal
 
 You can use the `clientId` + `clientSecret` attributes to authenticate with a Databricks-managed service principal at both the account and workspace levels in all supported clouds. The `clientId` is the `applicationId` of the Service Principal and `clientSecret` is its secret. You can generate the secret from Databricks Accounts Console (see [instruction](https://docs.databricks.com/dev-tools/authentication-oauth.html#step-2-create-an-oauth-secret-for-a-service-principal)) or by using the Pulumi resource databricks_service_principal_secret.
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    databricks:clientId:
-        value: 'TODO: var.client_id'
-    databricks:clientSecret:
-        value: 'TODO: var.client_secret'
-    databricks:host:
-        value: https://abc-cdef-ghi.cloud.databricks.com
-
+```bash
+pulumi config set databricks:host https://abc-cdef-ghi.cloud.databricks.com
+pulumi config set databricks:clientId <client_id>
+pulumi config set --secret databricks:clientSecret <client_secret>
 ```
 
 To create resources at both the account and workspace levels, you can create two providers as shown below:
@@ -702,16 +639,9 @@ resource "databricks_group" "cluster_admin" {
 
 You can use `host` and `token` parameters to supply credentials to the workspace. When environment variables are preferred, then you can specify `DATABRICKS_HOST` and `DATABRICKS_TOKEN` instead. Environment variables are the second most recommended way of configuring this provider.
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    databricks:host:
-        value: https://<workspace hostname>
-    databricks:token:
-        value: dapitokenhere
-
+```bash
+pulumi config set databricks:host 'https://<workspace hostname>'
+pulumi config set --secret databricks:token dapitokenhere
 ```
 ### Authenticating with Workload Identity Federation (WIF)
 
@@ -731,49 +661,27 @@ The below Azure authentication options are supported at both the account and wor
 
 Since v0.3.8, it's possible to leverage Azure Managed Service Identity authentication, which is using the same environment variables as `azurerm` provider. Both `SystemAssigned` and `UserAssigned` identities work, as long as they have `Contributor` role on subscription level and created the workspace resource, or directly added to workspace through databricks_service_principal.
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    databricks:azureUseMsi:
-        value: true
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: data.azurerm_databricks_workspace.this.workspace_url'
-
+```bash
+pulumi config set databricks:host <value>
+pulumi config set databricks:azureWorkspaceResourceId <value>
+pulumi config set databricks:azureUseMsi true
 ```
 ### Authenticating with Azure-managed Service Principal using GitHub OpenID Connect (OIDC)
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    azure:useOidc:
-        value: true
-    databricks:authType:
-        value: github-oidc-azure
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
+```bash
+pulumi config set databricks:host <value>
+pulumi config set databricks:authType github-oidc-azure
+pulumi config set databricks:azureWorkspaceResourceId <value>
+pulumi config set databricks:azureClientId <client_id>
+pulumi config set databricks:azureTenantId <tenant_id>
+pulumi config set azure:clientId <client_id>
+pulumi config set azure:subscriptionId <subscription_id>
+pulumi config set azure:tenantId <tenant_id>
+pulumi config set azure:useOidc true
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as azure from "@pulumi/azure";
@@ -790,32 +698,6 @@ const my_user = new databricks.User("my-user", {userName: "test-user@databricks.
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    azure:useOidc:
-        value: true
-    databricks:authType:
-        value: github-oidc-azure
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```python
 import pulumi
 import pulumi_azure as azure
@@ -831,32 +713,6 @@ my_user = databricks.User("my-user", user_name="test-user@databricks.com")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    azure:useOidc:
-        value: true
-    databricks:authType:
-        value: github-oidc-azure
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -885,32 +741,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    azure:useOidc:
-        value: true
-    databricks:authType:
-        value: github-oidc-azure
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```go
 package main
 
@@ -945,32 +775,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    azure:useOidc:
-        value: true
-    databricks:authType:
-        value: github-oidc-azure
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
-```yaml
 resources:
   this:
     type: azure:databricks:Workspace
@@ -987,32 +791,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    azure:useOidc:
-        value: true
-    databricks:authType:
-        value: github-oidc-azure
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```java
 package generated_program;
 
@@ -1094,18 +872,12 @@ When a workspace is created using a service principal account, that service prin
 
 It's possible to use [Azure CLI](https://docs.microsoft.com/cli/azure/) authentication, where the provider would rely on access token cached by `az login` command so that local development scenarios are possible. Technically, the provider will call `az account get-access-token` each time before an access token is about to expire.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
+```bash
+pulumi config set databricks:host <value>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as azure from "@pulumi/azure";
@@ -1125,16 +897,6 @@ const my_user = new databricks.User("my-user", {
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```python
 import pulumi
 import pulumi_azure as azure
@@ -1152,16 +914,6 @@ my_user = databricks.User("my-user",
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -1191,16 +943,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```go
 package main
 
@@ -1236,16 +978,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
-```yaml
 resources:
   this:
     type: azure:databricks:Workspace
@@ -1263,16 +995,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```java
 package generated_program;
 
@@ -1348,34 +1070,20 @@ resource "databricks_user" "my-user" {
 {{< /chooser >}}
 ### Authenticating with Azure-managed Service Principal using Client Secret
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:clientSecret:
-        value: 'TODO: var.client_secret'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureClientSecret:
-        value: 'TODO: var.client_secret'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
+```bash
+pulumi config set databricks:host <value>
+pulumi config set databricks:azureWorkspaceResourceId <value>
+pulumi config set databricks:azureClientId <client_id>
+pulumi config set --secret databricks:azureClientSecret <client_secret>
+pulumi config set databricks:azureTenantId <tenant_id>
+pulumi config set azure:clientId <client_id>
+pulumi config set azure:clientSecret <client_secret>
+pulumi config set azure:subscriptionId <subscription_id>
+pulumi config set azure:tenantId <tenant_id>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as azure from "@pulumi/azure";
@@ -1392,32 +1100,6 @@ const my_user = new databricks.User("my-user", {userName: "test-user@databricks.
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:clientSecret:
-        value: 'TODO: var.client_secret'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureClientSecret:
-        value: 'TODO: var.client_secret'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```python
 import pulumi
 import pulumi_azure as azure
@@ -1433,32 +1115,6 @@ my_user = databricks.User("my-user", user_name="test-user@databricks.com")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:clientSecret:
-        value: 'TODO: var.client_secret'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureClientSecret:
-        value: 'TODO: var.client_secret'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -1487,32 +1143,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:clientSecret:
-        value: 'TODO: var.client_secret'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureClientSecret:
-        value: 'TODO: var.client_secret'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```go
 package main
 
@@ -1547,32 +1177,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:clientSecret:
-        value: 'TODO: var.client_secret'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureClientSecret:
-        value: 'TODO: var.client_secret'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
-```yaml
 resources:
   this:
     type: azure:databricks:Workspace
@@ -1589,32 +1193,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    azure:clientId:
-        value: 'TODO: var.client_id'
-    azure:clientSecret:
-        value: 'TODO: var.client_secret'
-    azure:subscriptionId:
-        value: 'TODO: var.subscription_id'
-    azure:tenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureClientId:
-        value: 'TODO: var.client_id'
-    databricks:azureClientSecret:
-        value: 'TODO: var.client_secret'
-    databricks:azureTenantId:
-        value: 'TODO: var.tenant_id'
-    databricks:azureWorkspaceResourceId:
-        value: 'TODO: azurerm_databricks_workspace.this.id'
-    databricks:host:
-        value: 'TODO: azurerm_databricks_workspace.this.workspace_url'
-
-```
-
 ```java
 package generated_program;
 

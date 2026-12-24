@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-meraki/v0.5.4/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-meraki/v0.5.5/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-meraki/blob/v0.5.4/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-meraki/blob/v0.5.5/docs/_index.md
 title: Cisco Meraki Provider
 meta_desc: Provides an overview on how to configure the Pulumi Cisco Meraki provider.
 layout: package
@@ -21,6 +20,7 @@ The Cisco Meraki provider is available as a package in all Pulumi languages:
 ## Configuration Reference
 ### Required
 - `merakiDashboardApiKey` (String, Sensitive) Cisco  merakiDashboardApiKey to authenticate. If not set, it uses the MERAKI_DASHBOARD_API_KEY environment variable.
+### Optional
 
 - `merakiBaseUrl` (String) Cisco Meraki base URL, FQDN or IP. If not set, it uses the MERAKI_BASE_URL environment variable defaults is (<https://api.meraki.com/)>.
 - `merakiDebug` (String) Flag for Cisco Meraki to enable debugging. If not set, it uses the MERAKI_DEBUG environment variable defaults to `false`.

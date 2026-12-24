@@ -244,10 +244,11 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
-  # Also runs when check or fix failed, so a failed run still posts to Slack.
+  # Also runs when check or fix failed, so a failed run still posts to Slack. A job that hits its
+  # timeout counts as cancelled, not failed.
   publish:
     needs: [check, fix]
-    if: always() && (needs.check.result == 'failure' || needs.check.outputs.has_broken == 'true')
+    if: always() && (needs.check.result == 'failure' || needs.check.result == 'cancelled' || needs.check.outputs.has_broken == 'true')
     name: Open PR and notify (deterministic)
     runs-on: ubuntu-latest
     timeout-minutes: 15

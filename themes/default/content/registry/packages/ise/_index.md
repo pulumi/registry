@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-ise/v0.6.4/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-ise/v0.6.5/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-ise/blob/v0.6.4/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-ise/blob/v0.6.5/docs/_index.md
 title: Cisco ISE Provider
 meta_desc: Provides an overview on how to configure the Pulumi Cisco ISE provider.
 layout: package
@@ -38,20 +37,13 @@ All resources and functions have been tested with the following releases.
 Resources that manage secrets expose them as write-only arguments (the `*_wo` attributes), which are only supported in Pulumi 1.11 and later.
 ## Example Usage
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    ise:password:
-        value: password
-    ise:url:
-        value: https://10.1.1.1
-    ise:username:
-        value: admin
-
+```bash
+pulumi config set ise:username admin
+pulumi config set --secret ise:password password
+pulumi config set ise:url https://10.1.1.1
 ```
 ## Configuration Reference
+### Optional
 
 - `insecure` (Boolean) Allow insecure HTTPS client. This can also be set as the ISE_INSECURE environment variable. Defaults to `true`.
 - `password` (String, Sensitive) Password for the ISE instance. This can also be set as the ISE_PASSWORD environment variable.

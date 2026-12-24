@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-vault/v7.14.1/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-vault/v7.15.1/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-vault/blob/v7.14.1/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-vault/blob/v7.15.1/docs/_index.md
 title: HashiCorp Vault Provider
 meta_desc: Provides an overview on how to configure the Pulumi HashiCorp Vault provider.
 layout: package
@@ -527,15 +526,16 @@ The path-based `authLogin` configuration block accepts the following arguments:
   to see what can go here.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
+Configure the provider through the `VAULT_ADDR` and `VAULT_TOKEN` environment variables, so that each user can keep separate credentials in their own environment.
+To log in with an auth method instead of a token, see the login examples below.
 
+```bash
+export VAULT_ADDR=https://vault.example.net:8200
+export VAULT_TOKEN=<token>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as vault from "@pulumi/vault";
@@ -551,13 +551,6 @@ const example = new vault.generic.Secret("example", {
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-
-```
-
 ```python
 import pulumi
 import json
@@ -573,13 +566,6 @@ example = vault.generic.Secret("example",
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -605,13 +591,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-
-```
-
 ```go
 package main
 
@@ -647,13 +626,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-
-```
-
-```yaml
 resources:
   example:
     type: vault:generic:Secret
@@ -667,13 +639,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-
-```
-
 ```java
 package generated_program;
 
@@ -737,15 +702,13 @@ resource "vault_generic_secret" "example" {
 ### Example `authLogin` Usage
 With the `userpass` backend:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-
+```bash
+pulumi config set --path 'vault:authLogin.path' <login_username>
+pulumi config set --secret --path 'vault:authLogin.parameters.password' <login_password>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 
@@ -756,13 +719,6 @@ const loginPassword = config.requireObject<any>("loginPassword");
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-
-```
-
 ```python
 import pulumi
 
@@ -773,13 +729,6 @@ login_password = config.require_object("loginPassword")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -796,13 +745,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-
-```
-
 ```go
 package main
 
@@ -826,13 +768,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-
-```
-
-```yaml
 configuration:
   loginUsername:
     type: object
@@ -842,13 +777,6 @@ configuration:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-
-```
-
 ```java
 package generated_program;
 
@@ -891,15 +819,14 @@ variable "loginPassword" {
 
 Or, using `approle`:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-
+```bash
+pulumi config set --path 'vault:authLogin.path' auth/approle/login
+pulumi config set --secret --path 'vault:authLogin.parameters.role_id' <login_approle_role_id>
+pulumi config set --secret --path 'vault:authLogin.parameters.secret_id' <login_approle_secret_id>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 
@@ -910,13 +837,6 @@ const loginApproleSecretId = config.requireObject<any>("loginApproleSecretId");
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-
-```
-
 ```python
 import pulumi
 
@@ -927,13 +847,6 @@ login_approle_secret_id = config.require_object("loginApproleSecretId")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -950,13 +863,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-
-```
-
 ```go
 package main
 
@@ -980,13 +886,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-
-```
-
-```yaml
 configuration:
   loginApproleRoleId:
     type: object
@@ -996,13 +895,6 @@ configuration:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-
-```
-
 ```java
 package generated_program;
 
@@ -1046,24 +938,19 @@ variable "loginApproleSecretId" {
 
 Sign AWS metadata for instance profile login requests:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    vault:address:
-        value: http://127.0.0.1:8200
-
+```bash
+pulumi config set vault:address http://127.0.0.1:8200
+pulumi config set --path 'vault:authLogin.path' auth/aws/login
+pulumi config set --path 'vault:authLogin.method' aws
+pulumi config set --secret --path 'vault:authLogin.parameters.role' dev-role-iam
 ```
 
 If the Vault server's AWS auth method requires the `X-Vault-AWS-IAM-Server-ID` header to be set by clients, specify the server ID in `headerValue` within the `parameters` block:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    vault:address:
-        value: http://127.0.0.1:8200
-
+```bash
+pulumi config set vault:address http://127.0.0.1:8200
+pulumi config set --path 'vault:authLogin.path' auth/aws/login
+pulumi config set --path 'vault:authLogin.method' aws
+pulumi config set --secret --path 'vault:authLogin.parameters.role' dev-role-iam
+pulumi config set --secret --path 'vault:authLogin.parameters.header_value' vault.example.com
 ```

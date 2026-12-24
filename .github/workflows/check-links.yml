@@ -225,9 +225,10 @@ jobs:
             git status --short
             exit 1
           fi
-          stray=$(git ls-files --others --exclude-standard -- themes/default scripts/redirects | paste -sd, -)
+          stray=$(git ls-files --others --exclude-standard -- \
+            themes/default/content themes/default/static scripts/redirects | paste -sd, -)
           if [ -n "$stray" ]; then
-            echo "::warning::new files the agent did not commit are not in the PR: $stray"
+            echo "::warning::new files were left uncommitted and won't be published: $stray"
           fi
           if git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null \
              && [ "$(git rev-list --count "$BASE..refs/heads/$BRANCH")" -gt 0 ]; then

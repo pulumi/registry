@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-kong/v4.6.4/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-kong/v4.6.5/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-kong/blob/v4.6.4/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-kong/blob/v4.6.5/docs/_index.md
 title: Kong Provider
 meta_desc: Provides an overview on how to configure the Pulumi Kong provider.
 layout: package
@@ -26,29 +25,15 @@ Pulumi provider tested to work against Kong 2.X.
 ## Usage
 
 To configure the provider:
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    kong:kongAdminUri:
-        value: http://localhost:8001
-
+```bash
+pulumi config set kong:kongAdminUri http://localhost:8001
 ```
 
 Optionally you can configure Username and Password for BasicAuth:
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    kong:kongAdminPassword:
-        value: yourpass
-    kong:kongAdminUri:
-        value: http://localhost:8001
-    kong:kongAdminUsername:
-        value: youruser
-
+```bash
+pulumi config set kong:kongAdminUri http://localhost:8001
+pulumi config set kong:kongAdminUsername youruser
+pulumi config set kong:kongAdminPassword yourpass
 ```
 ## Configuration Reference
 

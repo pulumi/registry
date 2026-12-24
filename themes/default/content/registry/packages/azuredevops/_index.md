@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-azuredevops/v3.16.3/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-azuredevops/v3.16.4/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-azuredevops/blob/v3.16.3/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-azuredevops/blob/v3.16.4/docs/_index.md
 title: Azure DevOps Provider
 meta_desc: Provides an overview on how to configure the Pulumi Azure DevOps provider.
 layout: package
@@ -15,7 +14,7 @@ The Azure DevOps provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/azuredevops`](https://www.npmjs.com/package/@pulumi/azuredevops)
 * Python: [`pulumi-azuredevops`](https://pypi.org/project/pulumi-azuredevops/)
 * Go: [`github.com/pulumi/pulumi-azuredevops/sdk/v3/go/azuredevops`](https://github.com/pulumi/pulumi-azuredevops)
-* .NET: [`Pulumi.Azuredevops`](https://www.nuget.org/packages/Pulumi.Azuredevops)
+* .NET: [`Pulumi.AzureDevOps`](https://www.nuget.org/packages/Pulumi.AzureDevOps)
 * Java: [`com.pulumi/azuredevops`](https://central.sonatype.com/artifact/com.pulumi/azuredevops)
 
 ## Overview

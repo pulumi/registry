@@ -16,7 +16,7 @@ on:
 permissions: {}
 
 jobs:
-  # Fetching the private registry-mirror-tools module needs the bot token, so it happens in
+  # Fetching the private registry-mirror-tools module needs a read-only token, so it happens in
   # its own job that runs none of the branch's scripts. The tests then run without it.
   mirror-tools:
     name: Build registry-mirror tools
@@ -59,14 +59,14 @@ jobs:
         uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
-          environment: pulumi/github-secrets/pulumi-registry
+          environment: pulumi/github-secrets/pulumi-registry-pr
           export-environment-variables: false
       # The token reaches git through this step's environment only.
       - name: Install registry-mirror-tools
         env:
           COMMIT: ${{ steps.pin.outputs.commit }}
           GIT_CONFIG_COUNT: "1"
-          GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
+          GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.REGISTRY_MIRROR_TOOLS_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/pulumi/registry-mirror-tools
           GOPRIVATE: github.com/pulumi/registry-mirror-tools
         run: |

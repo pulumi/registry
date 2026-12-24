@@ -15,7 +15,7 @@ permissions: {}
 cache-mode: read
 
 env:
-  ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry
+  ESC_ACTION_ENVIRONMENT: pulumi/github-secrets/pulumi-registry-pr
   ESC_ACTION_EXPORT_ENVIRONMENT_VARIABLES: false
 
 concurrency:
@@ -114,7 +114,7 @@ jobs:
         env:
           COMMIT: ${{ steps.pin.outputs.commit }}
           GIT_CONFIG_COUNT: "1"
-          GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
+          GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.REGISTRY_MIRROR_TOOLS_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/pulumi/registry-mirror-tools
           GOPRIVATE: github.com/pulumi/registry-mirror-tools
         run: GOBIN="$RUNNER_TEMP/bin" go install "github.com/pulumi/registry-mirror-tools/cmd/registry-mirror-discover@${COMMIT}"

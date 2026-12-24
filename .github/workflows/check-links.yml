@@ -225,6 +225,10 @@ jobs:
             git status --short
             exit 1
           fi
+          stray=$(git ls-files --others --exclude-standard -- themes/default scripts/redirects | paste -sd, -)
+          if [ -n "$stray" ]; then
+            echo "::warning::new files the agent did not commit are not in the PR: $stray"
+          fi
           if git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null \
              && [ "$(git rev-list --count "$BASE..refs/heads/$BRANCH")" -gt 0 ]; then
             git bundle create .handoff/branch.bundle "$BASE..refs/heads/$BRANCH"

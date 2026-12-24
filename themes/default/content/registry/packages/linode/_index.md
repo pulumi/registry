@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-linode/v6.10.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-linode/v6.10.1/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-linode/blob/v6.10.0/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-linode/blob/v6.10.1/docs/_index.md
 title: Linode Provider
 meta_desc: Provides an overview on how to configure the Pulumi Linode provider.
 layout: package
@@ -27,13 +26,6 @@ Use the navigation to the left to read about the available functions.
 ## Example Usage
 {{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 {{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-
-```
-
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as linode from "@pulumi/linode";
@@ -44,13 +36,6 @@ const foobar = new linode.Instance("foobar", {});
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-
-```
-
 ```python
 import pulumi
 import pulumi_linode as linode
@@ -61,13 +46,6 @@ foobar = linode.Instance("foobar")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -85,13 +63,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-
-```
-
 ```go
 package main
 
@@ -115,13 +86,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-
-```
-
-```yaml
 resources:
   # Create a Linode
   foobar:
@@ -130,13 +94,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-
-```
-
 ```java
 package generated_program;
 
@@ -265,14 +222,8 @@ Some resources are made available before the feature reaches general availabilit
 
 The `apiVersion` can be set on the provider configuration like so:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    linode:apiVersion:
-        value: v4beta
-
+```bash
+pulumi config set linode:apiVersion v4beta
 ```
 
 Additionally, the version can be set with the `LINODE_API_VERSION` environment variable.
@@ -298,13 +249,6 @@ token = mylinodetoken
 
 `Pulumi.yaml`
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-
-```
-
 Specifying the `token` provider options or defining `LINODE_TOKEN` in the environment will override any tokens loaded from a configuration file.
 
 Profiles can also be defined for multitenant use-cases. Every profile will inherit fields from the `default` profile.
@@ -323,14 +267,8 @@ token = yetanotherlinodetoken
 
 `Pulumi.yaml`
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    linode:configProfile:
-        value: bar
-
+```bash
+pulumi config set linode:configProfile bar
 ```
 
 Configuration Profiles also expose additional client configuration fields such as `apiUrl` and `apiVersion`.
@@ -353,12 +291,6 @@ api_url = https://my.alpha.endpoint.com
 
 `Pulumi.yaml`
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    linode:configProfile:
-        value: beta
-
+```bash
+pulumi config set linode:configProfile beta
 ```

@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-tailscale/v0.30.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-tailscale/v0.30.1/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-tailscale/blob/v0.30.0/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-tailscale/blob/v0.30.1/docs/_index.md
 title: Tailscale Provider
 meta_desc: Provides an overview on how to configure the Pulumi Tailscale provider.
 layout: package
@@ -23,6 +22,13 @@ The Tailscale provider is available as a package in all Pulumi languages:
 This provider is used to interact with resources supported by the [Tailscale API](https://tailscale.com/api).
 
 Use the navigation to the left to read about the available resources and functions.
+## Example Usage
+
+```bash
+pulumi config set tailscale:oauthClientId my_client_id
+pulumi config set --secret tailscale:oauthClientSecret my_client_secret
+pulumi config set tailscale:tailnet example.com
+```
 ## Authentication
 
 There are several ways to authenticate the Tailscale provider with the Tailscale API.
@@ -37,18 +43,10 @@ Available authentication methods are detailed below.
 and `oauthClientSecret` arguments in the provider configuration to the client ID and client secret of a configured OAuth client
 respectively:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    tailscale:oauthClientId:
-        value: my_client_id
-    tailscale:oauthClientSecret:
-        value: my_client_secret
-    tailscale:tailnet:
-        value: example.com
-
+```bash
+pulumi config set tailscale:oauthClientId my_client_id
+pulumi config set --secret tailscale:oauthClientSecret my_client_secret
+pulumi config set tailscale:tailnet example.com
 ```
 
 See argument reference for more details.
@@ -58,36 +56,20 @@ See argument reference for more details.
 by setting the `oauthClientId` and `identityToken` in the provider configuration to the client ID of a configured
 federated identity and a JWT identity token from a compatible issuer respectively:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    tailscale:identityToken:
-        value: my_identity_token
-    tailscale:oauthClientId:
-        value: my_client_id
-    tailscale:tailnet:
-        value: example.com
-
+```bash
+pulumi config set tailscale:oauthClientId my_client_id
+pulumi config set --secret tailscale:identityToken my_identity_token
+pulumi config set tailscale:tailnet example.com
 ```
 
 If Pulumi is running in a supported runtime (GitHub Actions, AWS via EC2 instance profile or ECS task role, or Google
 Cloud), the provider can discover the OIDC token from the runtime automatically. Configure only the `oauthClientId`
 and the `audience` expected by the federated identity:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    tailscale:audience:
-        value: my_audience
-    tailscale:oauthClientId:
-        value: my_client_id
-    tailscale:tailnet:
-        value: example.com
-
+```bash
+pulumi config set tailscale:oauthClientId my_client_id
+pulumi config set tailscale:audience my_audience
+pulumi config set tailscale:tailnet example.com
 ```
 
 For GitHub Actions, the workflow must declare `permissions: id-token: write`. For AWS, the runtime must have valid AWS
@@ -99,20 +81,14 @@ See argument reference for more details.
 [API keys](https://tailscale.com/kb/1101/api#authentication) can be used for authentication by setting the `apiKey`
 argument in the provider configuration:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    tailscale:apiKey:
-        value: my_api_key
-    tailscale:tailnet:
-        value: example.com
-
+```bash
+pulumi config set --secret tailscale:apiKey my_api_key
+pulumi config set tailscale:tailnet example.com
 ```
 
 See argument reference for more details.
 ## Configuration Reference
+### Optional
 
 - `apiKey` (String, Sensitive) The API key to use for authenticating requests to the API. Can be set via the TAILSCALE_API_KEY environment variable. If the value starts with 'file:' then it is treated as a path to a file on disk that contains the API key. Conflicts with 'oauth_client_id' and 'oauth_client_secret'.
 - `audience` (String) The OIDC audience to request when discovering an identity token from the runtime (GitHub Actions, AWS, or GCP) for workload identity federation. Can be set via the TAILSCALE_AUDIENCE environment variable. If the value starts with 'file:' then it is treated as a path to a file on disk that contains the audience. Requires 'oauth_client_id'. Conflicts with 'api_key', 'oauth_client_secret', 'identity_token', and 'identity_token_environment_variable_name'.

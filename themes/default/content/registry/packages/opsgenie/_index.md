@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-opsgenie/v1.4.4/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-opsgenie/v1.4.5/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-opsgenie/blob/v1.4.4/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-opsgenie/blob/v1.4.5/docs/_index.md
 title: Opsgenie Provider
 meta_desc: Provides an overview on how to configure the Pulumi Opsgenie provider.
 layout: package
@@ -32,20 +31,13 @@ If you encounter any problems you can contact us via Github
 Use the navigation to the left to read about the available resources.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    opsgenie:apiKey:
-        value: key
-    opsgenie:apiUrl:
-        value: api.eu.opsgenie.com
-
+```bash
+pulumi config set opsgenie:apiKey key
+pulumi config set opsgenie:apiUrl api.eu.opsgenie.com
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as opsgenie from "@pulumi/opsgenie";
@@ -56,18 +48,6 @@ const test = new opsgenie.User("test", {});
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    opsgenie:apiKey:
-        value: key
-    opsgenie:apiUrl:
-        value: api.eu.opsgenie.com
-
-```
-
 ```python
 import pulumi
 import pulumi_opsgenie as opsgenie
@@ -78,18 +58,6 @@ test = opsgenie.User("test")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    opsgenie:apiKey:
-        value: key
-    opsgenie:apiUrl:
-        value: api.eu.opsgenie.com
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -107,18 +75,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    opsgenie:apiKey:
-        value: key
-    opsgenie:apiUrl:
-        value: api.eu.opsgenie.com
-
-```
-
 ```go
 package main
 
@@ -142,18 +98,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    opsgenie:apiKey:
-        value: key
-    opsgenie:apiUrl:
-        value: api.eu.opsgenie.com
-
-```
-
-```yaml
 resources:
   # Create a user
   test:
@@ -162,18 +106,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    opsgenie:apiKey:
-        value: key
-    opsgenie:apiUrl:
-        value: api.eu.opsgenie.com
-
-```
-
 ```java
 package generated_program;
 
@@ -229,6 +161,7 @@ The following configuration inputs are supported:
 * `apiKey` - (Required) The API Key for the Opsgenie Integration. If omitted, the
   `OPSGENIE_API_KEY` environment variable is used.
 
-* `apiUrl` - (Optional) The API url for the Opsgenie.
+* `apiUrl` - (Optional) The API url for the Opsgenie. If omitted, the
+  `OPSGENIE_API_URL` environment variable is used, falling back to `api.opsgenie.com`.
 
 You can generate an API Key within Opsgenie by creating a new API Integration with Read/Write permissions.

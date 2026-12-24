@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-random/v4.21.6/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-random/v4.21.7/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-random/blob/v4.21.6/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-random/blob/v4.21.7/docs/_index.md
 title: Random Provider
 meta_desc: Provides an overview on how to configure the Pulumi Random provider.
 layout: package
@@ -257,7 +256,7 @@ resource "aws_ec2_instance" "server" {
   tags = {
     "Name" ="web-server ${random_random_id.server.hex}"
   }
-  ami = random_random_id.server.keepers.amiId
+  ami = random_random_id.server.keepers["amiId"]
 }
 ```
 

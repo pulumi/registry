@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-tls/v5.6.3/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-tls/v5.6.4/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-tls/blob/v5.6.3/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-tls/blob/v5.6.4/docs/_index.md
 title: Tls Provider
 meta_desc: Provides an overview on how to configure the Pulumi Tls provider.
 layout: package
@@ -398,15 +397,12 @@ resource "aws_iam_server_certificate" "example" {
 {{< /chooser >}}
 ### Configuring Proxy
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-
+```bash
+pulumi config set --path 'tls:proxy.url' https://corporate.proxy.service
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as tls from "@pulumi/tls";
@@ -418,13 +414,6 @@ const test = tls.getCertificate({
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-
-```
-
 ```python
 import pulumi
 import pulumi_tls as tls
@@ -434,13 +423,6 @@ test = tls.get_certificate(url="https://example.com")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -460,13 +442,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-
-```
-
 ```go
 package main
 
@@ -491,13 +466,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-
-```
-
-```yaml
 variables:
   test:
     fn::invoke:
@@ -508,13 +476,6 @@ variables:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-
-```
-
 ```java
 package generated_program;
 
@@ -564,15 +525,12 @@ data "tls_certificate" "test" {
 {{% /choosable %}}
 {{< /chooser >}}
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-
+```bash
+pulumi config set --path 'tls:proxy.fromEnv' true
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as tls from "@pulumi/tls";
@@ -584,13 +542,6 @@ const test = tls.getCertificate({
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-
-```
-
 ```python
 import pulumi
 import pulumi_tls as tls
@@ -600,13 +551,6 @@ test = tls.get_certificate(url="https://example.com")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -626,13 +570,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-
-```
-
 ```go
 package main
 
@@ -657,13 +594,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-
-```
-
-```yaml
 variables:
   test:
     fn::invoke:
@@ -674,13 +604,6 @@ variables:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-
-```
-
 ```java
 package generated_program;
 
@@ -730,6 +653,7 @@ data "tls_certificate" "test" {
 {{% /choosable %}}
 {{< /chooser >}}
 ## Configuration Reference
+### Optional
 
 - `proxy` (Block List) Proxy used by resources and functions that connect to external endpoints. (see below for nested schema)
 

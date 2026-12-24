@@ -1,5 +1,5 @@
 ---
-# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/drfaust92/bitbucket/2.57.1/index.md
+# WARNING: this file was fetched from https://djoiyj6oj2oxz.cloudfront.net/docs/registry.opentofu.org/drfaust92/bitbucket/2.58.0/index.md
 # Do not edit by hand unless you're certain you know what you are doing!
 title: Bitbucket Provider
 meta_desc: Provides an overview on how to configure the Pulumi Bitbucket provider.

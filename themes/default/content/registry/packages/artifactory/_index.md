@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-artifactory/v8.11.9/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-artifactory/v8.11.10/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-artifactory/blob/v8.11.9/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-artifactory/blob/v8.11.10/docs/_index.md
 title: Artifactory Provider
 meta_desc: Provides an overview on how to configure the Pulumi Artifactory provider.
 layout: package
@@ -37,20 +36,13 @@ curl -sL ${host}/artifactory/api/system/licenses/ | jq .
 }
 ```
 ## Example Usage
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    artifactory:accessToken:
-        value: 'TODO: "${var.artifactory_access_token}"'
-    artifactory:url:
-        value: 'TODO: "${var.artifactory_url}/artifactory"'
-
+```bash
+pulumi config set artifactory:url <artifactory_url>
+pulumi config set --secret artifactory:accessToken <artifactory_access_token>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as artifactory from "@pulumi/artifactory";
@@ -65,18 +57,6 @@ const pypi_libs = new artifactory.LocalPypiRepository("pypi-libs", {
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    artifactory:accessToken:
-        value: 'TODO: "${var.artifactory_access_token}"'
-    artifactory:url:
-        value: 'TODO: "${var.artifactory_url}/artifactory"'
-
-```
-
 ```python
 import pulumi
 import pulumi_artifactory as artifactory
@@ -90,18 +70,6 @@ pypi_libs = artifactory.LocalPypiRepository("pypi-libs",
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    artifactory:accessToken:
-        value: 'TODO: "${var.artifactory_access_token}"'
-    artifactory:url:
-        value: 'TODO: "${var.artifactory_url}/artifactory"'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -124,18 +92,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    artifactory:accessToken:
-        value: 'TODO: "${var.artifactory_access_token}"'
-    artifactory:url:
-        value: 'TODO: "${var.artifactory_url}/artifactory"'
-
-```
-
 ```go
 package main
 
@@ -163,18 +119,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    artifactory:accessToken:
-        value: 'TODO: "${var.artifactory_access_token}"'
-    artifactory:url:
-        value: 'TODO: "${var.artifactory_url}/artifactory"'
-
-```
-
-```yaml
 resources:
   # Create a new repository
   pypi-libs:
@@ -187,18 +131,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    artifactory:accessToken:
-        value: 'TODO: "${var.artifactory_access_token}"'
-    artifactory:url:
-        value: 'TODO: "${var.artifactory_url}/artifactory"'
-
-```
-
 ```java
 package generated_program;
 
@@ -265,16 +197,9 @@ The Artifactory provider supports two ways of authentication. The following meth
 Artifactory access tokens may be used via the Authorization header by providing the `accessToken` attribute to the provider configuration. Getting this value from the environment is supported with `JFROG_ACCESS_TOKEN` or `ARTIFACTORY_ACCESS_TOKEN` variables.
 
 Usage:
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    artifactory:accessToken:
-        value: abc...xy
-    artifactory:url:
-        value: artifactory.site.com/artifactory
-
+```bash
+pulumi config set artifactory:url artifactory.site.com/artifactory
+pulumi config set --secret artifactory:accessToken abc...xy
 ```
 ### API Key (deprecated)
 
@@ -285,16 +210,9 @@ config:
 Artifactory API keys may be used via the `X-JFrog-Art-Api` header by providing the `apiKey` attribute in the provider configuration.
 
 Usage:
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    artifactory:apiKey:
-        value: abc...xy
-    artifactory:url:
-        value: artifactory.site.com/artifactory
-
+```bash
+pulumi config set artifactory:url artifactory.site.com/artifactory
+pulumi config set --secret artifactory:apiKey abc...xy
 ```
 ## Mutual TLS
 
@@ -302,40 +220,22 @@ Some Artifactory deployments require mutual TLS authentication. The provider can
 
 To reference files:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    artifactory:accessToken:
-        value: 'TODO: var.artifactory_access_token'
-    artifactory:clientCertificateKeyPath:
-        value: /home/runner/.jfrog/client-key.pem
-    artifactory:clientCertificatePath:
-        value: /home/runner/.jfrog/client-cert.pem
-    artifactory:url:
-        value: https://edge.example.com/artifactory
-
+```bash
+pulumi config set artifactory:url https://edge.example.com/artifactory
+pulumi config set --secret artifactory:accessToken <artifactory_access_token>
+pulumi config set artifactory:clientCertificatePath <value>
+pulumi config set artifactory:clientCertificateKeyPath <value>
 ```
 
 Use the same value for both path attributes if the PEM file contains the certificate and private key together. Both attributes must be provided when using the path-based configuration.
 
 To inline PEM data (for example, when running on Pulumi Cloud), supply both the certificate and matching private key:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    artifactory:accessToken:
-        value: 'TODO: var.artifactory_access_token'
-    artifactory:clientCertificatePem:
-        value: 'TODO: var.artifactory_client_certificate_pem'
-    artifactory:clientPrivateKeyPem:
-        value: 'TODO: var.artifactory_client_private_key_pem'
-    artifactory:url:
-        value: https://edge.example.com/artifactory
-
+```bash
+pulumi config set artifactory:url https://edge.example.com/artifactory
+pulumi config set --secret artifactory:accessToken <artifactory_access_token>
+pulumi config set --secret artifactory:clientCertificatePem <artifactory_client_certificate_pem>
+pulumi config set --secret artifactory:clientPrivateKeyPem <artifactory_client_private_key_pem>
 ```
 
 The following environment variables may also be used instead of configuration attributes:

@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/incsteps/pulumi-provider-multipass/v0.3.3/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/incsteps/pulumi-provider-multipass/v0.4.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/incsteps/pulumi-provider-multipass/blob/v0.3.3/docs/_index.md
+edit_url: https://github.com/incsteps/pulumi-provider-multipass/blob/v0.4.0/docs/_index.md
 title: Multipass Provider
 meta_desc: Provides an overview of the Pulumi Multipass provider, including installation and usage examples.
 layout: overview

@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-mailgun/v3.9.3/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-mailgun/v3.9.4/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-mailgun/blob/v3.9.3/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-mailgun/blob/v3.9.4/docs/_index.md
 title: Mailgun Provider
 meta_desc: Provides an overview on how to configure the Pulumi Mailgun provider.
 layout: package
@@ -27,18 +26,12 @@ with the proper credentials before it can be used.
 Use the navigation to the left to read about the available resources.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    mailgun:apiKey:
-        value: 'TODO: "${var.mailgun_api_key}"'
-
+```bash
+pulumi config set --secret mailgun:apiKey <mailgun_api_key>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as mailgun from "@pulumi/mailgun";
@@ -49,16 +42,6 @@ const _default = new mailgun.Domain("default", {});
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    mailgun:apiKey:
-        value: 'TODO: "${var.mailgun_api_key}"'
-
-```
-
 ```python
 import pulumi
 import pulumi_mailgun as mailgun
@@ -69,16 +52,6 @@ default = mailgun.Domain("default")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    mailgun:apiKey:
-        value: 'TODO: "${var.mailgun_api_key}"'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -96,16 +69,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    mailgun:apiKey:
-        value: 'TODO: "${var.mailgun_api_key}"'
-
-```
-
 ```go
 package main
 
@@ -129,16 +92,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    mailgun:apiKey:
-        value: 'TODO: "${var.mailgun_api_key}"'
-
-```
-
-```yaml
 resources:
   # Create a new domain
   default:
@@ -147,16 +100,6 @@ resources:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    mailgun:apiKey:
-        value: 'TODO: "${var.mailgun_api_key}"'
-
-```
-
 ```java
 package generated_program;
 

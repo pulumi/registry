@@ -17,7 +17,6 @@ jobs:
     environment: production
     permissions:
       contents: read
-      id-token: write
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
       run-attempt: ${{ github.run_attempt }}

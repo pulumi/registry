@@ -99,7 +99,7 @@ jobs:
           export-environment-variables: false
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
+        uses: pulumi/esc-action@4860d50a985a7a49af2e27b25ca42a4b8b85372f # v4.1.0
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
           environment: pulumi/github-secrets/pulumi-registry
@@ -166,7 +166,7 @@ jobs:
 
       - name: Notify on publish failure
         if: steps.mirror-publish.outcome == 'failure' && steps.legacy-publish.outcome != 'success' && !inputs.dry-run
-        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
+        uses: docker://sholung/action-slack-notify:v2.4.1@sha256:595e69cd55571772076b7392533e81de71fb8601f134c24e82742ce7a2d3a441
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"
@@ -199,13 +199,13 @@ jobs:
           export-environment-variables: false
       - name: Fetch secrets from ESC
         id: esc-secrets
-        uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
+        uses: pulumi/esc-action@4860d50a985a7a49af2e27b25ca42a4b8b85372f # v4.1.0
         with:
           pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
           environment: pulumi/github-secrets/pulumi-registry
           export-environment-variables: false
       - name: Slack Notification
-        uses: docker://sholung/action-slack-notify:v2.3.0@sha256:9a2504d760da48e43e20b584245f362d19ae41158373e1e26e96e244ba99ee3b
+        uses: docker://sholung/action-slack-notify:v2.4.1@sha256:595e69cd55571772076b7392533e81de71fb8601f134c24e82742ce7a2d3a441
         env:
           SLACK_CHANNEL: registry-ops
           SLACK_COLOR: "#F54242"

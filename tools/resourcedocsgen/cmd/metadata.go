@@ -138,7 +138,7 @@ func packageMetadataFromURLsCmd(client HTTPDoer, metadataDir, packageDocsDir *st
 			return err
 		}
 
-		err = writePackageMetadata(mainSpec, schemaFileURL, metadataDir, time.Now(), nil)
+		err = writePackageMetadata(mainSpec, schemaFileURL, "", metadataDir, time.Now(), nil)
 		if err != nil {
 			return err
 		}
@@ -234,10 +234,12 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 			publishedDate = pd
 		}
 
-		// we should be able to take the repo URL + the version + the schema url and
-		// construct a file that we can download and read
-		schemaURL := fmt.Sprintf("https://raw.githubusercontent.com/%s/%s/%s",
-			repoSlug, version, schemaFile)
+		sourceCommit, err := resolveCommitSHA(client, repoSlug, version)
+		if err != nil {
+			return errors.WithMessage(err, "failed to resolve the source commit")
+		}
+
+		schemaURL := rawGitHubURL(repoSlug, sourceCommit, schemaFile)
 
 		mainSpec, err := readRemoteSchemaFile(client, schemaURL, repoSlug.owner)
 		if err != nil {
@@ -272,7 +274,7 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 			mainSpec.Publisher = publisher
 		}
 
-		err = writePackageMetadata(mainSpec, schemaURL, metadataDir, publishedDate, &repoSlug)
+		err = writePackageMetadata(mainSpec, schemaURL, sourceCommit, metadataDir, publishedDate, &repoSlug)
 		if err != nil {
 			return errors.Wrap(err, "generating package metadata")
 		}
@@ -299,8 +301,9 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 		}
 
 		for _, remoteFile := range remoteFiles {
-			url := "https://raw.githubusercontent.com/" + repoSlug.String() + "/" + mainSpec.Version + "/docs/" + remoteFile.name
-			content, err := readRemoteFile(client, url, repoSlug.owner, remoteFile.required)
+			url := rawGitHubURL(repoSlug, mainSpec.Version, "docs/"+remoteFile.name)
+			fetchedURL := rawGitHubURL(repoSlug, sourceCommit, "docs/"+remoteFile.name)
+			content, err := readRemoteFile(client, fetchedURL, repoSlug.owner, remoteFile.required)
 			if err != nil {
 				return err
 			}
@@ -308,13 +311,13 @@ func packageMetadataFromGitHubCmd(client HTTPDoer, metadataDir, packageDocsDir *
 				continue
 			}
 
-			content, err = filterFrontMatter(normalizeDocs(content), url)
+			content, err = filterFrontMatter(normalizeDocs(content), fetchedURL)
 			if err != nil {
 				return err
 			}
 
 			frontmatter := []byte(`---
-# WARNING: this file was fetched from ` + url + `
+# WARNING: this file was fetched from ` + fetchedURL + `
 # Do not edit by hand unless you're certain you know what you are doing!
 `)
 			editURL := computeEditURLFromGitHubUserContentURL(url)
@@ -367,7 +370,7 @@ func validateVersion(version string) error {
 }
 
 func writePackageMetadata(
-	spec *schema.PackageSpec, schemaURL, metadataDir string, updatedOn time.Time, repoSlug *repoSlug,
+	spec *schema.PackageSpec, schemaURL, sourceCommit, metadataDir string, updatedOn time.Time, repoSlug *repoSlug,
 ) error {
 	// Validate the rest of the schema for usage. Callers have already run
 	// validateNameAndVersion.
@@ -413,6 +416,7 @@ func writePackageMetadata(
 
 		RepoURL:       spec.Repository,
 		SchemaFileURL: schemaURL,
+		SourceCommit:  sourceCommit,
 		PackageStatus: getPackageStatus(spec.Version),
 		UpdatedOn:     updatedOn.Unix(),
 		Version:       spec.Version,
@@ -690,6 +694,36 @@ func readRemoteSchemaFile(client HTTPDoer, schemaFileURL, repoOwner string) (*sc
 	}
 	return spec, nil
 }
+
+func rawGitHubURL(repo repoSlug, ref, path string) string {
+	return fmt.Sprintf("https://raw.githubusercontent.com/%s/%s/%s", repo, ref, path)
+}
+
+func resolveCommitSHA(client HTTPDoer, repo repoSlug, ref string) (string, error) {
+	resp, err := pkg.GetGitHubAPIAccepting(client, fmt.Sprintf("/repos/%s/commits/%s", repo, ref),
+		"application/vnd.github.sha")
+	if err != nil {
+		return "", fmt.Errorf("resolving %s of %s: %w", ref, repo, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return "", fmt.Errorf("resolving %s of %s: %s: %s", ref, repo, resp.Status, string(body))
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("reading commit of %s at %s: %w", repo, ref, err)
+	}
+	sha := strings.TrimSpace(string(body))
+	if !commitSHAPattern.MatchString(sha) {
+		return "", fmt.Errorf("unexpected commit SHA %q for %s at %s", sha, repo, ref)
+	}
+	return sha, nil
+}
+
+var commitSHAPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
 func inferPublishDate(client HTTPDoer, repo repoSlug, version string) (time.Time, bool, error) {
 	// try and get the version release data using the github releases API

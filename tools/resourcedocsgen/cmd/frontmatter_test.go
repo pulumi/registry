@@ -239,9 +239,10 @@ func TestMetadataCmdsFilterFetchedFrontMatter(t *testing.T) {
 				"--version", "v1.0.0",
 			},
 			client: stubDoer{
-				"https://api.github.com/repos/example/pulumi-example/tags":                       `[]`,
-				"https://raw.githubusercontent.com/example/pulumi-example/v1.0.0/schema.json":    schema,
-				"https://raw.githubusercontent.com/example/pulumi-example/v1.0.0/docs/_index.md": page,
+				"https://api.github.com/repos/example/pulumi-example/tags": `[]`,
+				exampleCommitURL:                  exampleSHA,
+				exampleRawURL + "/schema.json":    schema,
+				exampleRawURL + "/docs/_index.md": page,
 			},
 		},
 	}

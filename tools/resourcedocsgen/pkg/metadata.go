@@ -53,6 +53,10 @@ type PackageMeta struct {
 	RepoURL       string `json:"repo_url"`
 	SchemaFileURL string `json:"schema_file_url"` // A publicly available URL to retrieve the schema from.
 
+	// SourceCommit is the commit of the repository that the schema and docs were
+	// generated from. SchemaFileURL is pinned to the same commit.
+	SourceCommit string `json:"source_commit,omitempty"`
+
 	UpdatedOn     int64           `json:"updated_on"`
 	Publisher     string          `json:"publisher"`
 	Category      PackageCategory `json:"category"`

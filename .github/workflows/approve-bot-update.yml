@@ -34,7 +34,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.15"
 
       - name: Install dependencies
         run: pip install --require-hashes --only-binary=":all:" -r scripts/ci/community-package/auto-approve-requirements.txt
@@ -76,7 +76,7 @@ jobs:
       id-token: write
     steps:
       - name: Approve the commit that was checked
-        uses: pulumi/engineering-system/actions/approve-pr@bea8342c89fa582fa92776a71a76d46304e7c4a4624701fac43229f42f962343 # v1.2.0
+        uses: pulumi/engineering-system/actions/approve-pr@eabb8cc67ba3e55d254ba77261a89fbd9fb155c393c0f2b0ef0ee3e12e646848 # v1.4.0
         with:
           pull-request: ${{ needs.verify.outputs.pr }}
           commit: ${{ github.event.workflow_run.head_sha }}

@@ -415,6 +415,10 @@
     {
       "repoSlug": "noderings/pulumi-noderings",
       "schemaFile": "provider/cmd/pulumi-resource-noderings/schema.json"
+    },
+    {
+      "repoSlug": "runcrateai/pulumi-runcrate",
+      "schemaFile": "provider/cmd/pulumi-resource-runcrate/schema.json"
     }
   ]
 }

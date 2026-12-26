@@ -211,6 +211,8 @@ jobs:
         run: make test-unpack-preview-site
       - name: Test bucket listing
         run: make test-list-buckets
+      - name: Test PR-closed cleanup
+        run: make test-pull-request-closed
       - name: Test consent scripts
         run: |
           yarn --cwd themes/default/theme install --frozen-lockfile --network-timeout 300000

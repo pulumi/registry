@@ -122,6 +122,12 @@ dl {
                     @apply inline-flex items-center;
                     color: var(--docs-fg-muted);
                 }
+
+                .property-indicator-input-only {
+                    @apply inline-flex items-center px-1.5 rounded border font-normal text-xs whitespace-nowrap;
+                    color: var(--docs-fg-muted);
+                    border-color: currentColor;
+                }
             }
 
             .property-type {

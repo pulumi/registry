@@ -447,7 +447,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="age_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#age_csharp" style="color: inherit; text-decoration: inherit;">Age</a>
@@ -455,7 +455,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">int</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="pet_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#pet_csharp" style="color: inherit; text-decoration: inherit;">Pet</a>
@@ -469,7 +469,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="age_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#age_go" style="color: inherit; text-decoration: inherit;">Age</a>
@@ -477,7 +477,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">int</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="pet_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#pet_go" style="color: inherit; text-decoration: inherit;">Pet</a>
@@ -491,7 +491,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="age_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#age_hcl" style="color: inherit; text-decoration: inherit;">age</a>
@@ -499,7 +499,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">number</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="pet_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#pet_hcl" style="color: inherit; text-decoration: inherit;">pet</a>
@@ -513,7 +513,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="age_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#age_java" style="color: inherit; text-decoration: inherit;">age</a>
@@ -521,7 +521,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">Integer</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="pet_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#pet_java" style="color: inherit; text-decoration: inherit;">pet</a>
@@ -535,7 +535,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="age_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#age_nodejs" style="color: inherit; text-decoration: inherit;">age</a>
@@ -543,7 +543,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">number</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="pet_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#pet_nodejs" style="color: inherit; text-decoration: inherit;">pet</a>
@@ -557,7 +557,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="age_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#age_python" style="color: inherit; text-decoration: inherit;">age</a>
@@ -565,7 +565,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">int</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="pet_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#pet_python" style="color: inherit; text-decoration: inherit;">pet</a>
@@ -579,7 +579,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="age_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#age_yaml" style="color: inherit; text-decoration: inherit;">age</a>
@@ -587,7 +587,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">Number</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="pet_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#pet_yaml" style="color: inherit; text-decoration: inherit;">pet</a>
@@ -602,7 +602,7 @@ The Cat resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the Cat resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the Cat resource produces the following output properties:
 
 
 

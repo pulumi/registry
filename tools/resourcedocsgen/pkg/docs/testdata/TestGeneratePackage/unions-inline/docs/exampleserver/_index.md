@@ -364,7 +364,7 @@ The ExampleServer resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="properties_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#properties_csharp" style="color: inherit; text-decoration: inherit;">Properties</a>
@@ -378,7 +378,7 @@ The ExampleServer resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="properties_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#properties_go" style="color: inherit; text-decoration: inherit;">Properties</a>
@@ -392,7 +392,7 @@ The ExampleServer resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="properties_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#properties_hcl" style="color: inherit; text-decoration: inherit;">properties</a>
@@ -406,7 +406,7 @@ The ExampleServer resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="properties_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#properties_java" style="color: inherit; text-decoration: inherit;">properties</a>
@@ -420,7 +420,7 @@ The ExampleServer resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="properties_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#properties_nodejs" style="color: inherit; text-decoration: inherit;">properties</a>
@@ -434,7 +434,7 @@ The ExampleServer resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="properties_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#properties_python" style="color: inherit; text-decoration: inherit;">properties</a>
@@ -448,7 +448,7 @@ The ExampleServer resource accepts the following [input](/docs/intro/concepts/in
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="properties_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#properties_yaml" style="color: inherit; text-decoration: inherit;">properties</a>
@@ -463,7 +463,7 @@ The ExampleServer resource accepts the following [input](/docs/intro/concepts/in
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the ExampleServer resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the ExampleServer resource produces the following output properties:
 
 
 

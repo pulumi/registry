@@ -369,7 +369,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="indexcontent_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#indexcontent_csharp" style="color: inherit; text-decoration: inherit;">Index<wbr>Content</a>
@@ -377,7 +377,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The HTML content for index.html.</dd><dt class="property-optional"
+    <dd>The HTML content for index.html.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="foo_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#foo_csharp" style="color: inherit; text-decoration: inherit;">Foo</a>
@@ -391,7 +391,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="indexcontent_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#indexcontent_go" style="color: inherit; text-decoration: inherit;">Index<wbr>Content</a>
@@ -399,7 +399,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The HTML content for index.html.</dd><dt class="property-optional"
+    <dd>The HTML content for index.html.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="foo_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#foo_go" style="color: inherit; text-decoration: inherit;">Foo</a>
@@ -413,7 +413,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="index_content_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#index_content_hcl" style="color: inherit; text-decoration: inherit;">index_<wbr>content</a>
@@ -421,7 +421,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The HTML content for index.html.</dd><dt class="property-optional"
+    <dd>The HTML content for index.html.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="foo_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#foo_hcl" style="color: inherit; text-decoration: inherit;">foo</a>
@@ -435,7 +435,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="indexcontent_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#indexcontent_java" style="color: inherit; text-decoration: inherit;">index<wbr>Content</a>
@@ -443,7 +443,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd>The HTML content for index.html.</dd><dt class="property-optional"
+    <dd>The HTML content for index.html.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="foo_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#foo_java" style="color: inherit; text-decoration: inherit;">foo</a>
@@ -457,7 +457,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="indexcontent_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#indexcontent_nodejs" style="color: inherit; text-decoration: inherit;">index<wbr>Content</a>
@@ -465,7 +465,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd>The HTML content for index.html.</dd><dt class="property-optional"
+    <dd>The HTML content for index.html.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="foo_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#foo_nodejs" style="color: inherit; text-decoration: inherit;">foo</a>
@@ -479,7 +479,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="index_content_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#index_content_python" style="color: inherit; text-decoration: inherit;">index_<wbr>content</a>
@@ -487,7 +487,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type">str</span>
     </dt>
-    <dd>The HTML content for index.html.</dd><dt class="property-optional"
+    <dd>The HTML content for index.html.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="foo_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#foo_python" style="color: inherit; text-decoration: inherit;">foo</a>
@@ -501,7 +501,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="indexcontent_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#indexcontent_yaml" style="color: inherit; text-decoration: inherit;">index<wbr>Content</a>
@@ -509,7 +509,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd>The HTML content for index.html.</dd><dt class="property-optional"
+    <dd>The HTML content for index.html.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="foo_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#foo_yaml" style="color: inherit; text-decoration: inherit;">foo</a>
@@ -524,7 +524,7 @@ The StaticPage resource accepts the following [input](/docs/intro/concepts/input
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the StaticPage resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the StaticPage resource produces the following output properties:
 
 
 

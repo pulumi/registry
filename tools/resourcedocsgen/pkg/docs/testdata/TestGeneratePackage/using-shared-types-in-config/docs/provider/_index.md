@@ -247,7 +247,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="hash_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#hash_csharp" style="color: inherit; text-decoration: inherit;">Hash</a>
@@ -255,7 +255,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#hashkind">Pulumi.<wbr>Credentials.<wbr>Hash<wbr>Kind</a></span>
     </dt>
-    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required"
+    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required property-input-only"
             title="Required">
         <span id="shared_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#shared_csharp" style="color: inherit; text-decoration: inherit;">Shared</a>
@@ -285,7 +285,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="hash_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#hash_go" style="color: inherit; text-decoration: inherit;">Hash</a>
@@ -293,7 +293,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#hashkind">Hash<wbr>Kind</a></span>
     </dt>
-    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required"
+    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required property-input-only"
             title="Required">
         <span id="shared_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#shared_go" style="color: inherit; text-decoration: inherit;">Shared</a>
@@ -323,7 +323,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="hash_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#hash_hcl" style="color: inherit; text-decoration: inherit;">hash</a>
@@ -331,7 +331,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#hashkind">&#34;Adler32&#34; | &#34;CRC32&#34;</a></span>
     </dt>
-    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required"
+    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required property-input-only"
             title="Required">
         <span id="shared_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#shared_hcl" style="color: inherit; text-decoration: inherit;">shared</a>
@@ -361,7 +361,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="hash_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#hash_java" style="color: inherit; text-decoration: inherit;">hash</a>
@@ -369,7 +369,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#hashkind">Hash<wbr>Kind</a></span>
     </dt>
-    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required"
+    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required property-input-only"
             title="Required">
         <span id="shared_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#shared_java" style="color: inherit; text-decoration: inherit;">shared</a>
@@ -399,7 +399,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="hash_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#hash_nodejs" style="color: inherit; text-decoration: inherit;">hash</a>
@@ -407,7 +407,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#hashkind">Hash<wbr>Kind</a></span>
     </dt>
-    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required"
+    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required property-input-only"
             title="Required">
         <span id="shared_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#shared_nodejs" style="color: inherit; text-decoration: inherit;">shared</a>
@@ -437,7 +437,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="hash_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#hash_python" style="color: inherit; text-decoration: inherit;">hash</a>
@@ -445,7 +445,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#hashkind">Hash<wbr>Kind</a></span>
     </dt>
-    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required"
+    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required property-input-only"
             title="Required">
         <span id="shared_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#shared_python" style="color: inherit; text-decoration: inherit;">shared</a>
@@ -475,7 +475,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="hash_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#hash_yaml" style="color: inherit; text-decoration: inherit;">hash</a>
@@ -483,7 +483,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#hashkind">&#34;Adler32&#34; | &#34;CRC32&#34;</a></span>
     </dt>
-    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required"
+    <dd>The (entirely uncryptographic) hash function used to encode the &quot;password&quot;.</dd><dt class="property-required property-input-only"
             title="Required">
         <span id="shared_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#shared_yaml" style="color: inherit; text-decoration: inherit;">shared</a>
@@ -514,7 +514,7 @@ The Provider resource accepts the following [input](/docs/intro/concepts/inputs-
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the Provider resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the Provider resource produces the following output properties:
 
 
 

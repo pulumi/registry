@@ -415,6 +415,10 @@
     {
       "repoSlug": "noderings/pulumi-noderings",
       "schemaFile": "provider/cmd/pulumi-resource-noderings/schema.json"
+    },
+    {
+      "repoSlug": "motherduckdb/pulumi-motherduck",
+      "schemaFile": "provider/cmd/pulumi-resource-motherduck/schema.json"
     }
   ]
 }

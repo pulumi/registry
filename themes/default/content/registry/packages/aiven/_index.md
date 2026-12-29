@@ -1,7 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-aiven/v6.62.3/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-aiven/v6.63.1/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-aiven/blob/v6.62.3/docs/_index.md
+edit_url: https://github.com/pulumi/pulumi-aiven/blob/v6.63.1/docs/_index.md
 title: Aiven Provider
 meta_desc: Provides an overview on how to configure the Pulumi Aiven provider.
 layout: package
@@ -34,5 +34,6 @@ pulumi config set --secret aiven:apiToken <aiven_api_token>
 * For authentication, you can set the `AIVEN_TOKEN` to your token value.
 * To use beta resources, set `PROVIDER_AIVEN_ENABLE_BETA` to any value.
 * To allow IP filters to be purged, set `AIVEN_ALLOW_IP_FILTER_PURGE` to any value. This feature prevents accidental purging of IP filters, which can cause you to lose access to services.
+* To read resources without their secrets, set `AIVEN_INCLUDE_SECRETS` to `false`. By default, the provider requests secrets, which needs a token with a [role that can read them](https://aiven.io/docs/tools/api/secret-redaction).
 ## Resource options
 The list of options in this document is not comprehensive. However, most map directly to the [Aiven REST API](https://api.aiven.io/doc/) properties.

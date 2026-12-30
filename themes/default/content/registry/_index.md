@@ -24,18 +24,18 @@ cascade:
     # multiplier (tens of thousands of extra pages).
     - outputs:
           - HTML
-      _target:
+      target:
           path: "{**/api-docs,**/api-docs/**}"
     - outputs:
           - HTML
           - markdown
           - llmsitemap
-      _target:
+      target:
           kind: section
     - outputs:
           - HTML
           - markdown
-      _target:
+      target:
           kind: page
 ---
 

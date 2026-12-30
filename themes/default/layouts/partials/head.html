@@ -249,7 +249,7 @@
         <meta name="twitter:creator" content="{{ .Params.meta_twitter_creator }}" />
     {{ else if .Params.authors }}
         {{ range $idx, $authorName := .Params.authors }}
-            {{ $authorData := index site.Data.team.team $authorName }}
+            {{ $authorData := index hugo.Data.team.team $authorName }}
             {{ with $authorData.social }}
                 {{ with .twitter }}
                     <meta name="twitter:creator" content="@{{ . }}" />
@@ -479,7 +479,7 @@
             {{ errorf "Blog posts require authors: %s" .File.Path }}
         {{ else }}
             {{ range $authorID := .Params.authors }}
-                {{ if not (index site.Data.team.team $authorID) }}
+                {{ if not (index hugo.Data.team.team $authorID) }}
                     {{ errorf "Blog posts author (%s) not found: %s" $authorID $.Page.File.Path }}
                 {{ end }}
             {{ end }}

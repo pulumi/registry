@@ -29,7 +29,7 @@ CONTENT_DIR="${CONTENT_DIR:-$REPO_ROOT/themes/default/content/registry/packages}
 STATIC_DIR="${STATIC_DIR:-$REPO_ROOT/themes/default/static/registry/packages}"
 
 # Versioned metadata goes to a separate directory so Hugo sees it as
-# $.Site.Data.registry.package_versions (not mixed with packages/)
+# hugo.Data.registry.package_versions (not mixed with packages/)
 PACKAGE_VERSIONS_DIR="$REPO_ROOT/themes/default/data/registry/package_versions"
 
 MAJOR_COUNT=3

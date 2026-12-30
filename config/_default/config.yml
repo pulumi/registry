@@ -1,4 +1,4 @@
-languageCode: en-us
+locale: en-us
 title: Pulumi - Modern Infrastructure as Code
 
 refLinksErrorLevel: WARNING
@@ -103,6 +103,11 @@ markup:
       attribute:
         block: false
         title: true
+    renderHooks:
+      link:
+        useEmbedded: never
+      image:
+        useEmbedded: never
     renderer:
       hardWraps: false
       unsafe: true

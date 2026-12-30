@@ -25,7 +25,7 @@ $packageType := "provider" }} {{ if .package.component }} {{ $packageType =
                         $deprecationTip := "This package is deprecated." }} {{
                         with .package.deprecation_reason }} {{ $deprecationTip =
                         printf "%s %s" $deprecationTip . }} {{ end }} {{ with
-                        index site.Data.registry.packages
+                        index hugo.Data.registry.packages
                         ($.package.superseded_by | default "") }} {{
                         $deprecationTip = printf "%s Use %s instead."
                         $deprecationTip .title }} {{ end }}

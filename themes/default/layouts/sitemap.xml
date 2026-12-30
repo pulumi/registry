@@ -21,7 +21,7 @@
   {{ $exclSegments := split (strings.Trim .RelPermalink "/") "/" }}
   {{ if and (ge (len $exclSegments) 3) (eq (index $exclSegments 1) "packages") }}
     {{ $exclPackage := index (split (index $exclSegments 2) "@") 0 }}
-    {{ $sitemapExcluded = in (site.Data.registry.sitemap_exclusions.packages | default slice) $exclPackage }}
+    {{ $sitemapExcluded = in (hugo.Data.registry.sitemap_exclusions.packages | default slice) $exclPackage }}
   {{ end }}
   {{ if and
         (strings.HasPrefix .RelPermalink "/registry")
@@ -61,7 +61,7 @@
   {{ $isApiDocsPage := and (ge (len $segments) 4) (eq (index $segments 3) "api-docs") }}
   {{ if and (ge (len $segments) 3) (eq (index $segments 1) "packages") (not $isApiDocsPage) }}
     {{ $packageName := index $segments 2 }}
-    {{ with index .Site.Data.registry.packages $packageName }}
+    {{ with index hugo.Data.registry.packages $packageName }}
       {{ with .updated_on }}
         {{ $pkgLastmod := time . }}
         {{ if or $lastmod.IsZero (gt $pkgLastmod.Unix $lastmod.Unix) }}
@@ -86,7 +86,7 @@
       already used for api-docs pages above.
   */ -}}
   {{ if eq (len $segments) 1 }}
-    {{ range .Site.Data.registry.packages }}
+    {{ range hugo.Data.registry.packages }}
       {{ with .updated_on }}
         {{ $pkgLastmod := time . }}
         {{ if or $lastmod.IsZero (gt $pkgLastmod.Unix $lastmod.Unix) }}

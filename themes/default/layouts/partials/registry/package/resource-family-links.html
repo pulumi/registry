@@ -3,7 +3,7 @@
   Links a resource to its data source (get<X>), IAM variants, and v2 variant so
   related pages reinforce each other instead of hanging off one long alphabetical list.
 */ -}}
-{{- $cfg := site.Data.registry.resource_family_links -}}
+{{- $cfg := hugo.Data.registry.resource_family_links -}}
 {{- $parts := split (strings.Trim .RelPermalink "/") "/" -}}
 {{- if and $cfg (ge (len $parts) 5) (eq (index $parts 0) "registry") (eq (index $parts 1) "packages") (eq (index $parts 3) "api-docs") (in $cfg.packages (index $parts 2)) (not (strings.Contains .RelPermalink "@")) -}}
   {{- with .Parent -}}

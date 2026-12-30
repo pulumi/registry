@@ -3,7 +3,7 @@
        and `offsite`. Takes the package's raw name. Shared by the sidebar and the
        additional-resources shortcode so both show the same links. */ -}}
 {{- $resources := slice -}}
-{{- with site.Data.registry.package_links -}}
+{{- with hugo.Data.registry.package_links -}}
     {{- $links := . -}}
     {{- with index $links.packages $ -}}
         {{- $pkg := . -}}

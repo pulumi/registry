@@ -52,7 +52,7 @@
 
     Package metadata is sourced from the package YAML at
     themes/default/data/registry/packages/<name>.yaml via
-    site.Data.registry.packages.<name>.
+    hugo.Data.registry.packages.<name>.
 */}}
 
 {{ $rel := .RelPermalink }}
@@ -64,7 +64,7 @@
 {{ if and (ge $segCount 3) (eq (index $segments 0) "registry") (eq (index $segments 1) "packages") }}
     {{ $packageName = index $segments 2 }}
 {{ end }}
-{{ $pkg := index .Site.Data.registry.packages $packageName }}
+{{ $pkg := index hugo.Data.registry.packages $packageName }}
 
 {{/* Derive page kind from path shape. */}}
 {{ $kind := "" }}

@@ -1,4 +1,4 @@
-{{ range $package := .Site.Data.registry.packages }}
+{{ range $package := hugo.Data.registry.packages }}
   {{ $.AddResource (dict
     "content" (dict
       "mediaType" "application/json"

@@ -1,4 +1,4 @@
-{{- $nav := site.Data.docs_nav -}}
+{{- $nav := hugo.Data.docs_nav -}}
 {{- /* Keep these as literal class strings so Tailwind's content scan finds them. */ -}}
 {{- $showAt := dict
     "sm" "hidden sm:inline-flex"
@@ -48,7 +48,7 @@
         </a>
       {{ end }}
 
-      {{- $stars := site.Data.github_stars -}}
+      {{- $stars := hugo.Data.github_stars -}}
       {{- $starDisplay := "GitHub" -}}
       {{- $starAria := "Star pulumi/pulumi on GitHub" -}}
       {{- with $stars -}}

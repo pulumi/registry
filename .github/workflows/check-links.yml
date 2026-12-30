@@ -42,7 +42,7 @@ jobs:
       - name: Install Hugo
         uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
         with:
-          hugo-version: "0.169.0"
+          hugo-version: "0.173.2"
           extended: true
       # The checker writes its results to .broken-links.json; Slack posting
       # happens in the publish job.
@@ -101,7 +101,7 @@ jobs:
       - name: Install Hugo
         uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
         with:
-          hugo-version: "0.169.0"
+          hugo-version: "0.173.2"
           extended: true
       - name: Install dependencies
         run: make ensure

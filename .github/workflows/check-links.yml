@@ -119,7 +119,7 @@ jobs:
         id: base
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-before"
+          git status --porcelain=v1 -z --untracked-files=no > "$RUNNER_TEMP/status-before"
       # Hand the broken-link list to the Claude Code action, which follows the
       # fix-broken-links skill: triage each link, commit fixes for what this
       # repo owns to a local branch, list upstream-owned breakage, and write
@@ -160,7 +160,8 @@ jobs:
                `themes/default/content/`, images under `themes/default/static/`
                and `.txt` files in `scripts/redirects/` are accepted (see the
                skill's "Editing guardrails"); a branch touching anything else
-               is discarded.
+               is discarded. Put scratch files under `$RUNNER_TEMP`, never in
+               the repo, and `git add` only the files you mean to commit.
             5. Triage and fix each broken link using the strategies in the skill
                (source edit for pages maintained in this repo or S3 redirect;
                a checker exclusion is proposed in the PR description, never
@@ -168,13 +169,15 @@ jobs:
                recorded in the PR description, never filed as issues.
             6. Run `yarn run lint` and `make lint-markdown`; resolve anything
                they surface.
-            7. Write the auditable PR description the skill describes to
-               `.broken-links-pr.md` (every link -> strategy -> reasoning,
-               plus Verification, False positives, Upstream-owned pages,
-               Proposed exclusions, Needs a human, and Already tracked
-               sections).
-            8. Write the one-line Slack summary to `.broken-links-pr.txt`, with
-               the literal placeholder `{PR_URL}` where the PR link goes.
+            7. If you committed fixes, write the auditable PR description the
+               skill describes to `.broken-links-pr.md` (every link -> strategy
+               -> reasoning, plus Verification, False positives, Upstream-owned
+               pages, Proposed exclusions, Needs a human, and Already tracked
+               sections). If you ended up committing nothing, write no PR
+               description.
+            8. Write the one-line Slack summary to `.broken-links-pr.txt`. Put
+               the literal placeholder `{PR_URL}` where the PR link goes only
+               if you committed fixes; otherwise leave it out.
 
             Whether or not you make a branch, write the per-link report the
             skill describes to `.broken-links-report.md`.
@@ -216,11 +219,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .handoff
-          git status --porcelain=v1 -z > "$RUNNER_TEMP/status-after"
+          git status --porcelain=v1 -z --untracked-files=no > "$RUNNER_TEMP/status-after"
           if ! cmp -s "$RUNNER_TEMP/status-before" "$RUNNER_TEMP/status-after"; then
             echo "::error::the agent left uncommitted changes; they would be lost"
             git status --short
             exit 1
+          fi
+          stray=$(git ls-files --others --exclude-standard -- \
+            themes/default/content themes/default/static scripts/redirects | paste -sd, -)
+          if [ -n "$stray" ]; then
+            echo "::warning::new files were left uncommitted and won't be published: $stray"
           fi
           if git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null \
              && [ "$(git rev-list --count "$BASE..refs/heads/$BRANCH")" -gt 0 ]; then

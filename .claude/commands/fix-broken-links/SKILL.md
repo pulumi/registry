@@ -145,10 +145,12 @@ If nothing is fixable in this repo (every confirmed-broken link is upstream-owne
 Otherwise:
 
 1. Create a local branch `fix/broken-links-<date>` (date from the workflow, e.g. `fix/broken-links-2026-09-14`).
-2. Make the fixes, grouping related changes into clear commits. Leave nothing uncommitted: only commits on that branch are published.
+2. Make the fixes, grouping related changes into clear commits. Leave nothing uncommitted: only commits on that branch are published, and the workflow fails if tracked files are left modified. Put scratch files under `$RUNNER_TEMP`, not in the repo.
 3. Run `yarn run lint` and `make lint-markdown`; fix anything they surface.
 4. Write the PR description (see the contract below) to `.broken-links-pr.md`. The workflow opens it as a **ready** (non-draft) PR to `master` titled `Fix broken links found <date>`.
 5. Write a one-line summary to `.broken-links-pr.txt` for the workflow's Slack step, with the literal placeholder `{PR_URL}` where the PR link goes, e.g.: `:link: Fixed 4 broken links — {PR_URL} (3 source edits, 1 redirect; 1 proposed exclusion, 6 upstream-owned, 5 false positives)`
+
+If you started a branch but end up committing nothing, treat it as the "nothing is fixable" case above: write **no** `.broken-links-pr.md` and leave `{PR_URL}` out of the summary. The workflow fails a run that writes a PR description without commits.
 
 ## PR description contract (auditability)
 

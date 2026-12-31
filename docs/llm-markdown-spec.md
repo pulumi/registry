@@ -181,6 +181,7 @@ Each property is a markdown list item:
 - ` *(required)*` suffix if required
 - ` *(secret)*` suffix if the schema marks the property secret
 - ` *(replaces on change)*` suffix if changing the property replaces the resource
+- ` *(input-only)*` suffix if an input property is not also an output property
 - ` *(deprecated)*` suffix if deprecated
 - Suffixes appear in that order, and a property may carry several
 - Description on the next line, indented with 2 spaces

@@ -505,7 +505,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="backupkubeclientsettings_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#backupkubeclientsettings_csharp" style="color: inherit; text-decoration: inherit;">Backup<wbr>Kube<wbr>Client<wbr>Settings</a>
@@ -513,7 +513,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="argument_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#argument_csharp" style="color: inherit; text-decoration: inherit;">Argument</a>
@@ -521,7 +521,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeclientsettings_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeclientsettings_csharp" style="color: inherit; text-decoration: inherit;">Kube<wbr>Client<wbr>Settings</a>
@@ -529,7 +529,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="settings_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#settings_csharp" style="color: inherit; text-decoration: inherit;">Settings</a>
@@ -543,7 +543,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="backupkubeclientsettings_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#backupkubeclientsettings_go" style="color: inherit; text-decoration: inherit;">Backup<wbr>Kube<wbr>Client<wbr>Settings</a>
@@ -551,7 +551,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings<wbr>Args</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="argument_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#argument_go" style="color: inherit; text-decoration: inherit;">Argument</a>
@@ -559,7 +559,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeclientsettings_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeclientsettings_go" style="color: inherit; text-decoration: inherit;">Kube<wbr>Client<wbr>Settings</a>
@@ -567,7 +567,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings<wbr>Args</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="settings_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#settings_go" style="color: inherit; text-decoration: inherit;">Settings</a>
@@ -581,7 +581,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="backup_kube_client_settings_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#backup_kube_client_settings_hcl" style="color: inherit; text-decoration: inherit;">backup_<wbr>kube_<wbr>client_<wbr>settings</a>
@@ -589,7 +589,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">object</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="argument_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#argument_hcl" style="color: inherit; text-decoration: inherit;">argument</a>
@@ -597,7 +597,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kube_client_settings_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kube_client_settings_hcl" style="color: inherit; text-decoration: inherit;">kube_<wbr>client_<wbr>settings</a>
@@ -605,7 +605,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">object</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="settings_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#settings_hcl" style="color: inherit; text-decoration: inherit;">settings</a>
@@ -619,7 +619,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="backupkubeclientsettings_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#backupkubeclientsettings_java" style="color: inherit; text-decoration: inherit;">backup<wbr>Kube<wbr>Client<wbr>Settings</a>
@@ -627,7 +627,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="argument_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#argument_java" style="color: inherit; text-decoration: inherit;">argument</a>
@@ -635,7 +635,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeclientsettings_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeclientsettings_java" style="color: inherit; text-decoration: inherit;">kube<wbr>Client<wbr>Settings</a>
@@ -643,7 +643,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="settings_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#settings_java" style="color: inherit; text-decoration: inherit;">settings</a>
@@ -657,7 +657,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="backupkubeclientsettings_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#backupkubeclientsettings_nodejs" style="color: inherit; text-decoration: inherit;">backup<wbr>Kube<wbr>Client<wbr>Settings</a>
@@ -665,7 +665,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="argument_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#argument_nodejs" style="color: inherit; text-decoration: inherit;">argument</a>
@@ -673,7 +673,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeclientsettings_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeclientsettings_nodejs" style="color: inherit; text-decoration: inherit;">kube<wbr>Client<wbr>Settings</a>
@@ -681,7 +681,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="settings_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#settings_nodejs" style="color: inherit; text-decoration: inherit;">settings</a>
@@ -695,7 +695,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="backup_kube_client_settings_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#backup_kube_client_settings_python" style="color: inherit; text-decoration: inherit;">backup_<wbr>kube_<wbr>client_<wbr>settings</a>
@@ -703,7 +703,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings<wbr>Args</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="argument_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#argument_python" style="color: inherit; text-decoration: inherit;">argument</a>
@@ -711,7 +711,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">str</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kube_client_settings_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kube_client_settings_python" style="color: inherit; text-decoration: inherit;">kube_<wbr>client_<wbr>settings</a>
@@ -719,7 +719,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Kube<wbr>Client<wbr>Settings<wbr>Args</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="settings_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#settings_python" style="color: inherit; text-decoration: inherit;">settings</a>
@@ -733,7 +733,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="backupkubeclientsettings_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#backupkubeclientsettings_yaml" style="color: inherit; text-decoration: inherit;">backup<wbr>Kube<wbr>Client<wbr>Settings</a>
@@ -741,7 +741,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Property Map</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="argument_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#argument_yaml" style="color: inherit; text-decoration: inherit;">argument</a>
@@ -749,7 +749,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="kubeclientsettings_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#kubeclientsettings_yaml" style="color: inherit; text-decoration: inherit;">kube<wbr>Client<wbr>Settings</a>
@@ -757,7 +757,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#kubeclientsettings">Property Map</a></span>
     </dt>
-    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional"
+    <dd>Options for tuning the Kubernetes client used by a Provider.</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="settings_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#settings_yaml" style="color: inherit; text-decoration: inherit;">settings</a>
@@ -772,7 +772,7 @@ The Foo resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the Foo resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the Foo resource produces the following output properties:
 
 
 

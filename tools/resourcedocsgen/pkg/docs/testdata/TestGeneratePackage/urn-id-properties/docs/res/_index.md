@@ -356,7 +356,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="id_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#id_csharp" style="color: inherit; text-decoration: inherit;">Id</a>
@@ -364,7 +364,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="urn_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#urn_csharp" style="color: inherit; text-decoration: inherit;">Urn</a>
@@ -378,7 +378,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="id_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#id_go" style="color: inherit; text-decoration: inherit;">Id</a>
@@ -386,7 +386,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="urn_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#urn_go" style="color: inherit; text-decoration: inherit;">Urn</a>
@@ -400,7 +400,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="id_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#id_hcl" style="color: inherit; text-decoration: inherit;">id</a>
@@ -408,7 +408,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="urn_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#urn_hcl" style="color: inherit; text-decoration: inherit;">urn</a>
@@ -422,7 +422,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="id_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#id_java" style="color: inherit; text-decoration: inherit;">id</a>
@@ -430,7 +430,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="urn_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#urn_java" style="color: inherit; text-decoration: inherit;">urn</a>
@@ -444,7 +444,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="id_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#id_nodejs" style="color: inherit; text-decoration: inherit;">id</a>
@@ -452,7 +452,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="urn_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#urn_nodejs" style="color: inherit; text-decoration: inherit;">urn</a>
@@ -466,7 +466,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="id_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#id_python" style="color: inherit; text-decoration: inherit;">id</a>
@@ -474,7 +474,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">str</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="urn_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#urn_python" style="color: inherit; text-decoration: inherit;">urn</a>
@@ -488,7 +488,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="id_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#id_yaml" style="color: inherit; text-decoration: inherit;">id</a>
@@ -496,7 +496,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="urn_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#urn_yaml" style="color: inherit; text-decoration: inherit;">urn</a>
@@ -511,7 +511,7 @@ The Res resource accepts the following [input](/docs/intro/concepts/inputs-outpu
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the Res resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the Res resource produces the following output properties:
 
 
 

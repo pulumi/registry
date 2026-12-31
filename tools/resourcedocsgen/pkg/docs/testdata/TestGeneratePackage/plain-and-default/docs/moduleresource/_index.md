@@ -469,7 +469,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequiredbool_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequiredbool_csharp" style="color: inherit; text-decoration: inherit;">Plain<wbr>Required<wbr>Bool</a>
@@ -477,7 +477,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequirednumber_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequirednumber_csharp" style="color: inherit; text-decoration: inherit;">Plain<wbr>Required<wbr>Number</a>
@@ -485,7 +485,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">double</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequiredstring_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequiredstring_csharp" style="color: inherit; text-decoration: inherit;">Plain<wbr>Required<wbr>String</a>
@@ -493,7 +493,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredbool_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredbool_csharp" style="color: inherit; text-decoration: inherit;">Required<wbr>Bool</a>
@@ -501,7 +501,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredenum_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredenum_csharp" style="color: inherit; text-decoration: inherit;">Required<wbr>Enum</a>
@@ -509,7 +509,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">Pulumi.<wbr>Foo<wbr>Bar.<wbr>Enum<wbr>Thing</a></span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requirednumber_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requirednumber_csharp" style="color: inherit; text-decoration: inherit;">Required<wbr>Number</a>
@@ -517,7 +517,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">double</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredstring_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredstring_csharp" style="color: inherit; text-decoration: inherit;">Required<wbr>String</a>
@@ -533,7 +533,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalenum_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalenum_csharp" style="color: inherit; text-decoration: inherit;">Optional<wbr>Enum</a>
@@ -541,7 +541,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">Pulumi.<wbr>Foo<wbr>Bar.<wbr>Enum<wbr>Thing</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalnumber_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalnumber_csharp" style="color: inherit; text-decoration: inherit;">Optional<wbr>Number</a>
@@ -549,7 +549,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">double</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalstring_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalstring_csharp" style="color: inherit; text-decoration: inherit;">Optional<wbr>String</a>
@@ -557,7 +557,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalbool_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalbool_csharp" style="color: inherit; text-decoration: inherit;">Plain<wbr>Optional<wbr>Bool</a>
@@ -565,7 +565,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalnumber_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalnumber_csharp" style="color: inherit; text-decoration: inherit;">Plain<wbr>Optional<wbr>Number</a>
@@ -573,7 +573,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">double</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalstring_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalstring_csharp" style="color: inherit; text-decoration: inherit;">Plain<wbr>Optional<wbr>String</a>
@@ -587,7 +587,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequiredbool_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequiredbool_go" style="color: inherit; text-decoration: inherit;">Plain<wbr>Required<wbr>Bool</a>
@@ -595,7 +595,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequirednumber_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequirednumber_go" style="color: inherit; text-decoration: inherit;">Plain<wbr>Required<wbr>Number</a>
@@ -603,7 +603,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">float64</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequiredstring_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequiredstring_go" style="color: inherit; text-decoration: inherit;">Plain<wbr>Required<wbr>String</a>
@@ -611,7 +611,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredbool_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredbool_go" style="color: inherit; text-decoration: inherit;">Required<wbr>Bool</a>
@@ -619,7 +619,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredenum_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredenum_go" style="color: inherit; text-decoration: inherit;">Required<wbr>Enum</a>
@@ -627,7 +627,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">Enum<wbr>Thing</a></span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requirednumber_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requirednumber_go" style="color: inherit; text-decoration: inherit;">Required<wbr>Number</a>
@@ -635,7 +635,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">float64</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredstring_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredstring_go" style="color: inherit; text-decoration: inherit;">Required<wbr>String</a>
@@ -651,7 +651,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalenum_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalenum_go" style="color: inherit; text-decoration: inherit;">Optional<wbr>Enum</a>
@@ -659,7 +659,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">Enum<wbr>Thing</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalnumber_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalnumber_go" style="color: inherit; text-decoration: inherit;">Optional<wbr>Number</a>
@@ -667,7 +667,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">float64</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalstring_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalstring_go" style="color: inherit; text-decoration: inherit;">Optional<wbr>String</a>
@@ -675,7 +675,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalbool_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalbool_go" style="color: inherit; text-decoration: inherit;">Plain<wbr>Optional<wbr>Bool</a>
@@ -683,7 +683,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalnumber_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalnumber_go" style="color: inherit; text-decoration: inherit;">Plain<wbr>Optional<wbr>Number</a>
@@ -691,7 +691,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">float64</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalstring_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalstring_go" style="color: inherit; text-decoration: inherit;">Plain<wbr>Optional<wbr>String</a>
@@ -705,7 +705,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="plain_required_bool_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_required_bool_hcl" style="color: inherit; text-decoration: inherit;">plain_<wbr>required_<wbr>bool</a>
@@ -713,7 +713,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plain_required_number_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_required_number_hcl" style="color: inherit; text-decoration: inherit;">plain_<wbr>required_<wbr>number</a>
@@ -721,7 +721,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">number</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plain_required_string_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_required_string_hcl" style="color: inherit; text-decoration: inherit;">plain_<wbr>required_<wbr>string</a>
@@ -729,7 +729,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="required_bool_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#required_bool_hcl" style="color: inherit; text-decoration: inherit;">required_<wbr>bool</a>
@@ -737,7 +737,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="required_enum_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#required_enum_hcl" style="color: inherit; text-decoration: inherit;">required_<wbr>enum</a>
@@ -745,7 +745,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">4 | 6 | 8</a></span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="required_number_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#required_number_hcl" style="color: inherit; text-decoration: inherit;">required_<wbr>number</a>
@@ -753,7 +753,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">number</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="required_string_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#required_string_hcl" style="color: inherit; text-decoration: inherit;">required_<wbr>string</a>
@@ -769,7 +769,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optional_enum_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optional_enum_hcl" style="color: inherit; text-decoration: inherit;">optional_<wbr>enum</a>
@@ -777,7 +777,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">4 | 6 | 8</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optional_number_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optional_number_hcl" style="color: inherit; text-decoration: inherit;">optional_<wbr>number</a>
@@ -785,7 +785,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">number</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optional_string_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optional_string_hcl" style="color: inherit; text-decoration: inherit;">optional_<wbr>string</a>
@@ -793,7 +793,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plain_optional_bool_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_optional_bool_hcl" style="color: inherit; text-decoration: inherit;">plain_<wbr>optional_<wbr>bool</a>
@@ -801,7 +801,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plain_optional_number_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_optional_number_hcl" style="color: inherit; text-decoration: inherit;">plain_<wbr>optional_<wbr>number</a>
@@ -809,7 +809,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">number</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plain_optional_string_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_optional_string_hcl" style="color: inherit; text-decoration: inherit;">plain_<wbr>optional_<wbr>string</a>
@@ -823,7 +823,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequiredbool_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequiredbool_java" style="color: inherit; text-decoration: inherit;">plain<wbr>Required<wbr>Bool</a>
@@ -831,7 +831,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Boolean</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequirednumber_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequirednumber_java" style="color: inherit; text-decoration: inherit;">plain<wbr>Required<wbr>Number</a>
@@ -839,7 +839,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Double</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequiredstring_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequiredstring_java" style="color: inherit; text-decoration: inherit;">plain<wbr>Required<wbr>String</a>
@@ -847,7 +847,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredbool_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredbool_java" style="color: inherit; text-decoration: inherit;">required<wbr>Bool</a>
@@ -855,7 +855,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Boolean</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredenum_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredenum_java" style="color: inherit; text-decoration: inherit;">required<wbr>Enum</a>
@@ -863,7 +863,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">Enum<wbr>Thing</a></span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requirednumber_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requirednumber_java" style="color: inherit; text-decoration: inherit;">required<wbr>Number</a>
@@ -871,7 +871,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Double</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredstring_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredstring_java" style="color: inherit; text-decoration: inherit;">required<wbr>String</a>
@@ -887,7 +887,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Boolean</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalenum_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalenum_java" style="color: inherit; text-decoration: inherit;">optional<wbr>Enum</a>
@@ -895,7 +895,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">Enum<wbr>Thing</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalnumber_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalnumber_java" style="color: inherit; text-decoration: inherit;">optional<wbr>Number</a>
@@ -903,7 +903,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Double</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalstring_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalstring_java" style="color: inherit; text-decoration: inherit;">optional<wbr>String</a>
@@ -911,7 +911,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalbool_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalbool_java" style="color: inherit; text-decoration: inherit;">plain<wbr>Optional<wbr>Bool</a>
@@ -919,7 +919,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Boolean</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalnumber_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalnumber_java" style="color: inherit; text-decoration: inherit;">plain<wbr>Optional<wbr>Number</a>
@@ -927,7 +927,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Double</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalstring_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalstring_java" style="color: inherit; text-decoration: inherit;">plain<wbr>Optional<wbr>String</a>
@@ -941,7 +941,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequiredbool_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequiredbool_nodejs" style="color: inherit; text-decoration: inherit;">plain<wbr>Required<wbr>Bool</a>
@@ -949,7 +949,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">boolean</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequirednumber_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequirednumber_nodejs" style="color: inherit; text-decoration: inherit;">plain<wbr>Required<wbr>Number</a>
@@ -957,7 +957,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">number</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequiredstring_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequiredstring_nodejs" style="color: inherit; text-decoration: inherit;">plain<wbr>Required<wbr>String</a>
@@ -965,7 +965,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredbool_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredbool_nodejs" style="color: inherit; text-decoration: inherit;">required<wbr>Bool</a>
@@ -973,7 +973,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">boolean</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredenum_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredenum_nodejs" style="color: inherit; text-decoration: inherit;">required<wbr>Enum</a>
@@ -981,7 +981,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">Enum<wbr>Thing</a></span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requirednumber_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requirednumber_nodejs" style="color: inherit; text-decoration: inherit;">required<wbr>Number</a>
@@ -989,7 +989,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">number</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredstring_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredstring_nodejs" style="color: inherit; text-decoration: inherit;">required<wbr>String</a>
@@ -1005,7 +1005,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">boolean</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalenum_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalenum_nodejs" style="color: inherit; text-decoration: inherit;">optional<wbr>Enum</a>
@@ -1013,7 +1013,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">Enum<wbr>Thing</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalnumber_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalnumber_nodejs" style="color: inherit; text-decoration: inherit;">optional<wbr>Number</a>
@@ -1021,7 +1021,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">number</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalstring_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalstring_nodejs" style="color: inherit; text-decoration: inherit;">optional<wbr>String</a>
@@ -1029,7 +1029,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">string</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalbool_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalbool_nodejs" style="color: inherit; text-decoration: inherit;">plain<wbr>Optional<wbr>Bool</a>
@@ -1037,7 +1037,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">boolean</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalnumber_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalnumber_nodejs" style="color: inherit; text-decoration: inherit;">plain<wbr>Optional<wbr>Number</a>
@@ -1045,7 +1045,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">number</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalstring_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalstring_nodejs" style="color: inherit; text-decoration: inherit;">plain<wbr>Optional<wbr>String</a>
@@ -1059,7 +1059,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="plain_required_bool_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_required_bool_python" style="color: inherit; text-decoration: inherit;">plain_<wbr>required_<wbr>bool</a>
@@ -1067,7 +1067,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plain_required_number_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_required_number_python" style="color: inherit; text-decoration: inherit;">plain_<wbr>required_<wbr>number</a>
@@ -1075,7 +1075,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">float</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plain_required_string_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_required_string_python" style="color: inherit; text-decoration: inherit;">plain_<wbr>required_<wbr>string</a>
@@ -1083,7 +1083,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">str</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="required_bool_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#required_bool_python" style="color: inherit; text-decoration: inherit;">required_<wbr>bool</a>
@@ -1091,7 +1091,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="required_enum_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#required_enum_python" style="color: inherit; text-decoration: inherit;">required_<wbr>enum</a>
@@ -1099,7 +1099,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">Enum<wbr>Thing</a></span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="required_number_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#required_number_python" style="color: inherit; text-decoration: inherit;">required_<wbr>number</a>
@@ -1107,7 +1107,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">float</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="required_string_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#required_string_python" style="color: inherit; text-decoration: inherit;">required_<wbr>string</a>
@@ -1123,7 +1123,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optional_enum_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optional_enum_python" style="color: inherit; text-decoration: inherit;">optional_<wbr>enum</a>
@@ -1131,7 +1131,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">Enum<wbr>Thing</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optional_number_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optional_number_python" style="color: inherit; text-decoration: inherit;">optional_<wbr>number</a>
@@ -1139,7 +1139,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">float</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optional_string_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optional_string_python" style="color: inherit; text-decoration: inherit;">optional_<wbr>string</a>
@@ -1147,7 +1147,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">str</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plain_optional_bool_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_optional_bool_python" style="color: inherit; text-decoration: inherit;">plain_<wbr>optional_<wbr>bool</a>
@@ -1155,7 +1155,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">bool</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plain_optional_number_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_optional_number_python" style="color: inherit; text-decoration: inherit;">plain_<wbr>optional_<wbr>number</a>
@@ -1163,7 +1163,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">float</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plain_optional_string_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plain_optional_string_python" style="color: inherit; text-decoration: inherit;">plain_<wbr>optional_<wbr>string</a>
@@ -1177,7 +1177,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequiredbool_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequiredbool_yaml" style="color: inherit; text-decoration: inherit;">plain<wbr>Required<wbr>Bool</a>
@@ -1185,7 +1185,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Boolean</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequirednumber_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequirednumber_yaml" style="color: inherit; text-decoration: inherit;">plain<wbr>Required<wbr>Number</a>
@@ -1193,7 +1193,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Number</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="plainrequiredstring_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainrequiredstring_yaml" style="color: inherit; text-decoration: inherit;">plain<wbr>Required<wbr>String</a>
@@ -1201,7 +1201,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredbool_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredbool_yaml" style="color: inherit; text-decoration: inherit;">required<wbr>Bool</a>
@@ -1209,7 +1209,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Boolean</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredenum_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredenum_yaml" style="color: inherit; text-decoration: inherit;">required<wbr>Enum</a>
@@ -1217,7 +1217,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">4 | 6 | 8</a></span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requirednumber_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requirednumber_yaml" style="color: inherit; text-decoration: inherit;">required<wbr>Number</a>
@@ -1225,7 +1225,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Number</span>
     </dt>
-    <dd></dd><dt class="property-required"
+    <dd></dd><dt class="property-required property-input-only"
             title="Required">
         <span id="requiredstring_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#requiredstring_yaml" style="color: inherit; text-decoration: inherit;">required<wbr>String</a>
@@ -1241,7 +1241,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Boolean</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalenum_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalenum_yaml" style="color: inherit; text-decoration: inherit;">optional<wbr>Enum</a>
@@ -1249,7 +1249,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#enumthing">4 | 6 | 8</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalnumber_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalnumber_yaml" style="color: inherit; text-decoration: inherit;">optional<wbr>Number</a>
@@ -1257,7 +1257,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Number</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="optionalstring_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#optionalstring_yaml" style="color: inherit; text-decoration: inherit;">optional<wbr>String</a>
@@ -1265,7 +1265,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">String</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalbool_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalbool_yaml" style="color: inherit; text-decoration: inherit;">plain<wbr>Optional<wbr>Bool</a>
@@ -1273,7 +1273,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Boolean</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalnumber_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalnumber_yaml" style="color: inherit; text-decoration: inherit;">plain<wbr>Optional<wbr>Number</a>
@@ -1281,7 +1281,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
         <span class="property-indicator"></span>
         <span class="property-type">Number</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="plainoptionalstring_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#plainoptionalstring_yaml" style="color: inherit; text-decoration: inherit;">plain<wbr>Optional<wbr>String</a>
@@ -1296,7 +1296,7 @@ The ModuleResource resource accepts the following [input](/docs/intro/concepts/i
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the ModuleResource resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the ModuleResource resource produces the following output properties:
 
 
 

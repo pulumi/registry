@@ -344,7 +344,7 @@ The Configurer resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tlsproxy_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tlsproxy_csharp" style="color: inherit; text-decoration: inherit;">Tls<wbr>Proxy</a>
@@ -358,7 +358,7 @@ The Configurer resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tlsproxy_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tlsproxy_go" style="color: inherit; text-decoration: inherit;">Tls<wbr>Proxy</a>
@@ -372,7 +372,7 @@ The Configurer resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tls_proxy_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tls_proxy_hcl" style="color: inherit; text-decoration: inherit;">tls_<wbr>proxy</a>
@@ -386,7 +386,7 @@ The Configurer resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tlsproxy_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tlsproxy_java" style="color: inherit; text-decoration: inherit;">tls<wbr>Proxy</a>
@@ -400,7 +400,7 @@ The Configurer resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tlsproxy_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tlsproxy_nodejs" style="color: inherit; text-decoration: inherit;">tls<wbr>Proxy</a>
@@ -414,7 +414,7 @@ The Configurer resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tls_proxy_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tls_proxy_python" style="color: inherit; text-decoration: inherit;">tls_<wbr>proxy</a>
@@ -428,7 +428,7 @@ The Configurer resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="tlsproxy_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#tlsproxy_yaml" style="color: inherit; text-decoration: inherit;">tls<wbr>Proxy</a>
@@ -443,7 +443,7 @@ The Configurer resource accepts the following [input](/docs/intro/concepts/input
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the Configurer resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the Configurer resource produces the following output properties:
 
 
 

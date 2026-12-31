@@ -401,7 +401,7 @@ The Example_resource resource accepts the following [input](/docs/intro/concepts
         <span class="property-indicator"></span>
         <span class="property-type">List&lt;Immutable<wbr>Dictionary&lt;string, Pulumi.<wbr>Legacy_<wbr>names.<wbr>Enum_XYZ&gt;&gt;</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="request_http_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#request_http_csharp" style="color: inherit; text-decoration: inherit;">Request_HTTP</a>
@@ -423,7 +423,7 @@ The Example_resource resource accepts the following [input](/docs/intro/concepts
         <span class="property-indicator"></span>
         <span class="property-type">[]map[string]Enum_XYZ</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="request_http_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#request_http_go" style="color: inherit; text-decoration: inherit;">Request_HTTP</a>
@@ -445,7 +445,7 @@ The Example_resource resource accepts the following [input](/docs/intro/concepts
         <span class="property-indicator"></span>
         <span class="property-type">list(map(&#34;A&#34; | &#34;B&#34; | &#34;C&#34; | &#34;D&#34;))</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="request__http_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#request__http_hcl" style="color: inherit; text-decoration: inherit;">request__<wbr>http</a>
@@ -467,7 +467,7 @@ The Example_resource resource accepts the following [input](/docs/intro/concepts
         <span class="property-indicator"></span>
         <span class="property-type">List&lt;Map&lt;String,Enum_XYZ&gt;&gt;</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="request_http_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#request_http_java" style="color: inherit; text-decoration: inherit;">request_HTTP</a>
@@ -489,7 +489,7 @@ The Example_resource resource accepts the following [input](/docs/intro/concepts
         <span class="property-indicator"></span>
         <span class="property-type">{[key: string]: Enum_XYZ}[]</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="request_http_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#request_http_nodejs" style="color: inherit; text-decoration: inherit;">request_HTTP</a>
@@ -511,7 +511,7 @@ The Example_resource resource accepts the following [input](/docs/intro/concepts
         <span class="property-indicator"></span>
         <span class="property-type">Sequence[Mapping[str, Enum_XYZ]]</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="request__http_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#request__http_python" style="color: inherit; text-decoration: inherit;">request__<wbr>http</a>
@@ -533,7 +533,7 @@ The Example_resource resource accepts the following [input](/docs/intro/concepts
         <span class="property-indicator"></span>
         <span class="property-type">List&lt;Map&lt;&#34;A&#34; | &#34;B&#34; | &#34;C&#34; | &#34;D&#34;&gt;&gt;</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="request_http_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#request_http_yaml" style="color: inherit; text-decoration: inherit;">request_HTTP</a>
@@ -548,7 +548,7 @@ The Example_resource resource accepts the following [input](/docs/intro/concepts
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the Example_resource resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the Example_resource resource produces the following output properties:
 
 
 

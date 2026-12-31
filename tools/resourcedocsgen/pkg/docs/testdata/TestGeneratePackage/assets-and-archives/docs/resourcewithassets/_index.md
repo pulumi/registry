@@ -404,7 +404,7 @@ The ResourceWithAssets resource accepts the following [input](/docs/intro/concep
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="source_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#source_csharp" style="color: inherit; text-decoration: inherit;">Source</a>
@@ -434,7 +434,7 @@ The ResourceWithAssets resource accepts the following [input](/docs/intro/concep
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="source_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#source_go" style="color: inherit; text-decoration: inherit;">Source</a>
@@ -464,7 +464,7 @@ The ResourceWithAssets resource accepts the following [input](/docs/intro/concep
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="source_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#source_hcl" style="color: inherit; text-decoration: inherit;">source</a>
@@ -494,7 +494,7 @@ The ResourceWithAssets resource accepts the following [input](/docs/intro/concep
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="source_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#source_java" style="color: inherit; text-decoration: inherit;">source</a>
@@ -524,7 +524,7 @@ The ResourceWithAssets resource accepts the following [input](/docs/intro/concep
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="source_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#source_nodejs" style="color: inherit; text-decoration: inherit;">source</a>
@@ -554,7 +554,7 @@ The ResourceWithAssets resource accepts the following [input](/docs/intro/concep
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="source_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#source_python" style="color: inherit; text-decoration: inherit;">source</a>
@@ -584,7 +584,7 @@ The ResourceWithAssets resource accepts the following [input](/docs/intro/concep
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="source_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#source_yaml" style="color: inherit; text-decoration: inherit;">source</a>
@@ -615,7 +615,7 @@ The ResourceWithAssets resource accepts the following [input](/docs/intro/concep
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the ResourceWithAssets resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the ResourceWithAssets resource produces the following output properties:
 
 
 

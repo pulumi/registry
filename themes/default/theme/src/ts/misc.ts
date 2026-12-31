@@ -54,6 +54,11 @@ const propertyBadges = [
         markup: '<span class="property-indicator-secret">' + secretIconSvg + "</span>",
         tooltip: "This property's value is encrypted in state and masked in CLI and Console output.",
     },
+    {
+        className: "property-input-only",
+        markup: '<span class="property-indicator-input-only">input-only</span>',
+        tooltip: "This property is not available as an output.",
+    },
 ];
 
 function bindToggle(el: HTMLElement) {

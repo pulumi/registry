@@ -155,7 +155,11 @@ The {{ .Header.Title }} resource accepts the following [input](/docs/intro/conce
 <!-- Output properties -->
 ### Outputs
 
+{{ if .HasInputOnlyProps -}}
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the {{ .Header.Title }} resource produces the following output properties:
+{{- else -}}
 All [input](#inputs) properties are implicitly available as output properties. Additionally, the {{ .Header.Title }} resource produces the following output properties:
+{{- end }}
 
 {{ template "properties" .OutputProperties }}
 

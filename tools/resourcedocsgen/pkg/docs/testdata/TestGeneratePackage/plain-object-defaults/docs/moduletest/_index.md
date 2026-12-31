@@ -446,7 +446,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="mod1_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#mod1_csharp" style="color: inherit; text-decoration: inherit;">Mod1</a>
@@ -454,7 +454,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#typ">Pulumi.<wbr>Example.<wbr>Mod1.<wbr>Inputs.<wbr>Typ<wbr>Args</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="val_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#val_csharp" style="color: inherit; text-decoration: inherit;">Val</a>
@@ -468,7 +468,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="mod1_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#mod1_go" style="color: inherit; text-decoration: inherit;">Mod1</a>
@@ -476,7 +476,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#typ">Typ<wbr>Args</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="val_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#val_go" style="color: inherit; text-decoration: inherit;">Val</a>
@@ -490,7 +490,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="mod1_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#mod1_hcl" style="color: inherit; text-decoration: inherit;">mod1</a>
@@ -498,7 +498,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#typ">object</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="val_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#val_hcl" style="color: inherit; text-decoration: inherit;">val</a>
@@ -512,7 +512,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="mod1_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#mod1_java" style="color: inherit; text-decoration: inherit;">mod1</a>
@@ -520,7 +520,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#typ">Typ<wbr>Args</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="val_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#val_java" style="color: inherit; text-decoration: inherit;">val</a>
@@ -534,7 +534,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="mod1_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#mod1_nodejs" style="color: inherit; text-decoration: inherit;">mod1</a>
@@ -542,7 +542,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#typ">mod1Typ<wbr>Args</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="val_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#val_nodejs" style="color: inherit; text-decoration: inherit;">val</a>
@@ -556,7 +556,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="mod1_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#mod1_python" style="color: inherit; text-decoration: inherit;">mod1</a>
@@ -564,7 +564,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#typ">mod1.<wbr>Typ<wbr>Args</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="val_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#val_python" style="color: inherit; text-decoration: inherit;">val</a>
@@ -578,7 +578,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="mod1_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#mod1_yaml" style="color: inherit; text-decoration: inherit;">mod1</a>
@@ -586,7 +586,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#typ">Property Map</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="val_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#val_yaml" style="color: inherit; text-decoration: inherit;">val</a>
@@ -601,7 +601,7 @@ The ModuleTest resource accepts the following [input](/docs/intro/concepts/input
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the ModuleTest resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the ModuleTest resource produces the following output properties:
 
 
 

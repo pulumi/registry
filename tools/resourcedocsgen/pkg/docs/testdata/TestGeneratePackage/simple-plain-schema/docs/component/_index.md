@@ -680,7 +680,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#foo">List&lt;Foo&gt;</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bazmap_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bazmap_csharp" style="color: inherit; text-decoration: inherit;">Baz<wbr>Map</a>
@@ -766,7 +766,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#foo">[]Foo<wbr>Args</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bazmap_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bazmap_go" style="color: inherit; text-decoration: inherit;">Baz<wbr>Map</a>
@@ -852,7 +852,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#foo">list(object)</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="baz_map_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#baz_map_hcl" style="color: inherit; text-decoration: inherit;">baz_<wbr>map</a>
@@ -938,7 +938,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#foo">List&lt;Foo&gt;</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bazmap_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bazmap_java" style="color: inherit; text-decoration: inherit;">baz<wbr>Map</a>
@@ -1024,7 +1024,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#foo">Foo[]</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bazmap_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bazmap_nodejs" style="color: inherit; text-decoration: inherit;">baz<wbr>Map</a>
@@ -1110,7 +1110,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#foo">Sequence[Foo<wbr>Args]</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="baz_map_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#baz_map_python" style="color: inherit; text-decoration: inherit;">baz_<wbr>map</a>
@@ -1196,7 +1196,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#foo">List&lt;Property Map&gt;</a></span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="bazmap_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#bazmap_yaml" style="color: inherit; text-decoration: inherit;">baz<wbr>Map</a>
@@ -1235,7 +1235,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the Component resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the Component resource produces the following output properties:
 
 
 

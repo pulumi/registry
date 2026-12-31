@@ -279,6 +279,9 @@ type property struct {
 	IsInput            bool
 	IsReplaceOnChanges bool
 	IsSecret           bool
+	IsInputOnly        bool
+
+	schemaName string
 }
 
 // enum represents an enum.
@@ -383,6 +386,8 @@ type resourceDocArgs struct {
 	// OutputProperties is a map per language and a corresponding slice of output properties returned when a new instance
 	// of the resource is created.
 	OutputProperties map[language.Language][]property
+	// HasInputOnlyProps is true when at least one input property is not also an output property.
+	HasInputOnlyProps bool
 
 	// LookupParams is a map of the param string to be rendered per language for looking-up a resource.
 	LookupParams map[language.Language]string
@@ -1310,6 +1315,7 @@ func (mod *modContext) getPropertiesWithIDPrefixAndExclude(
 			IsSecret:           prop.Secret,
 			Link:               link,
 			Types:              propTypes,
+			schemaName:         prop.Name,
 		})
 	}
 
@@ -1770,20 +1776,24 @@ func (mod *modContext) getLookupParams(lang language.Language, r *schema.Resourc
 	}
 }
 
-// filterOutputProperties removes the input properties from the output properties list (since input props are implicitly
-// output props), returning only "output" props.
-func filterOutputProperties(inputProps []*schema.Property, props []*schema.Property) []*schema.Property {
+// filterOutputProperties removes the input properties from the output properties list, returning only "output" props.
+// It also returns the names of the input properties that are not output properties.
+func filterOutputProperties(
+	inputProps []*schema.Property, props []*schema.Property,
+) ([]*schema.Property, map[string]bool) {
 	var outputProps []*schema.Property
-	inputMap := make(map[string]bool, len(inputProps))
+	inputOnly := make(map[string]bool, len(inputProps))
 	for _, p := range inputProps {
-		inputMap[p.Name] = true
+		inputOnly[p.Name] = true
 	}
 	for _, p := range props {
-		if _, found := inputMap[p.Name]; !found {
+		if _, found := inputOnly[p.Name]; found {
+			delete(inputOnly, p.Name)
+		} else {
 			outputProps = append(outputProps, p)
 		}
 	}
-	return outputProps
+	return outputProps, inputOnly
 }
 
 func (mod *modContext) genResourceHeader(r *schema.Resource) header {
@@ -1833,10 +1843,10 @@ func (mod *modContext) genResource(r *schema.Resource) resourceDocArgs {
 	outputProps := make(map[language.Language][]property)
 	stateInputs := make(map[language.Language][]property)
 
-	var filteredOutputProps []*schema.Property
-	// Provider resources do not have output properties, so there won't be anything to filter.
-	if !r.IsProvider {
-		filteredOutputProps = filterOutputProperties(r.InputProperties, r.Properties)
+	filteredOutputProps, inputOnlyNames := filterOutputProperties(r.InputProperties, r.Properties)
+	// Provider pages list no output properties other than `id`.
+	if r.IsProvider {
+		filteredOutputProps = nil
 	}
 
 	// All custom resources have an implicit `id` output property, that we must inject into the docs.
@@ -1849,8 +1859,15 @@ func (mod *modContext) genResource(r *schema.Resource) resourceDocArgs {
 	}
 
 	selfRef := schema.DocRefForResource(r)
+	hasInputOnlyProps := false
 	for lang := range language.All() {
 		inputProps[lang] = mod.getProperties(selfRef, r.InputProperties, lang, true, false, r.IsProvider)
+		for i := range inputProps[lang] {
+			if inputOnlyNames[inputProps[lang][i].schemaName] {
+				inputProps[lang][i].IsInputOnly = true
+				hasInputOnlyProps = true
+			}
+		}
 		outputProps[lang] = mod.getProperties(selfRef, filteredOutputProps, lang, false, false, r.IsProvider)
 		if r.IsProvider {
 			continue
@@ -1971,6 +1988,7 @@ func (mod *modContext) genResource(r *schema.Resource) resourceDocArgs {
 
 		InputProperties:   inputProps,
 		OutputProperties:  outputProps,
+		HasInputOnlyProps: hasInputOnlyProps,
 		LookupParams:      lookupParams,
 		LookupParamsTyped: typedLookupParams,
 		StateInputs:       stateInputs,

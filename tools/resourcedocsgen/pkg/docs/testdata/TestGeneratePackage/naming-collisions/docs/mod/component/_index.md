@@ -355,7 +355,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="local_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#local_csharp" style="color: inherit; text-decoration: inherit;">Local</a>
@@ -363,7 +363,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type">Pulumi.<wbr>Example.<wbr>Mod.<wbr>Component2</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="main_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#main_csharp" style="color: inherit; text-decoration: inherit;">Main</a>
@@ -377,7 +377,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="local_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#local_go" style="color: inherit; text-decoration: inherit;">Local</a>
@@ -385,7 +385,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type">Component2</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="main_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#main_go" style="color: inherit; text-decoration: inherit;">Main</a>
@@ -399,7 +399,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="local_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#local_hcl" style="color: inherit; text-decoration: inherit;">local</a>
@@ -407,7 +407,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type">example_<wbr>mod_<wbr>component2</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="main_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#main_hcl" style="color: inherit; text-decoration: inherit;">main</a>
@@ -421,7 +421,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="local_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#local_java" style="color: inherit; text-decoration: inherit;">local</a>
@@ -429,7 +429,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type">Component2</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="main_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#main_java" style="color: inherit; text-decoration: inherit;">main</a>
@@ -443,7 +443,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="local_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#local_nodejs" style="color: inherit; text-decoration: inherit;">local</a>
@@ -451,7 +451,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type">Component2</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="main_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#main_nodejs" style="color: inherit; text-decoration: inherit;">main</a>
@@ -465,7 +465,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="local_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#local_python" style="color: inherit; text-decoration: inherit;">local</a>
@@ -473,7 +473,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type">Component2</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="main_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#main_python" style="color: inherit; text-decoration: inherit;">main</a>
@@ -487,7 +487,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-optional"
+<dl class="resources-properties"><dt class="property-optional property-input-only"
             title="Optional">
         <span id="local_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#local_yaml" style="color: inherit; text-decoration: inherit;">local</a>
@@ -495,7 +495,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
         <span class="property-indicator"></span>
         <span class="property-type">example::Component2</span>
     </dt>
-    <dd></dd><dt class="property-optional"
+    <dd></dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="main_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#main_yaml" style="color: inherit; text-decoration: inherit;">main</a>
@@ -510,7 +510,7 @@ The Component resource accepts the following [input](/docs/intro/concepts/inputs
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the Component resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the Component resource produces the following output properties:
 
 
 

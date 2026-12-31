@@ -373,7 +373,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
 
 <div>
 <pulumi-choosable type="language" values="csharp">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="varieties_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#varieties_csharp" style="color: inherit; text-decoration: inherit;">Varieties</a>
@@ -381,7 +381,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#rubbertreevariety">List&lt;Pulumi.<wbr>Plant.<wbr>Tree.<wbr>V1.<wbr>Rubber<wbr>Tree<wbr>Variety&gt;</a></span>
     </dt>
-    <dd>The varieties available</dd><dt class="property-optional"
+    <dd>The varieties available</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="sizes_csharp">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#sizes_csharp" style="color: inherit; text-decoration: inherit;">Sizes</a>
@@ -395,7 +395,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
 
 <div>
 <pulumi-choosable type="language" values="go">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="varieties_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#varieties_go" style="color: inherit; text-decoration: inherit;">Varieties</a>
@@ -403,7 +403,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#rubbertreevariety">[]Rubber<wbr>Tree<wbr>Variety</a></span>
     </dt>
-    <dd>The varieties available</dd><dt class="property-optional"
+    <dd>The varieties available</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="sizes_go">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#sizes_go" style="color: inherit; text-decoration: inherit;">Sizes</a>
@@ -417,7 +417,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
 
 <div>
 <pulumi-choosable type="language" values="hcl">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="varieties_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#varieties_hcl" style="color: inherit; text-decoration: inherit;">varieties</a>
@@ -425,7 +425,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#rubbertreevariety">list(&#34;Burgundy&#34; | &#34;Ruby&#34; | &#34;Tineke&#34;)</a></span>
     </dt>
-    <dd>The varieties available</dd><dt class="property-optional"
+    <dd>The varieties available</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="sizes_hcl">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#sizes_hcl" style="color: inherit; text-decoration: inherit;">sizes</a>
@@ -439,7 +439,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
 
 <div>
 <pulumi-choosable type="language" values="java">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="varieties_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#varieties_java" style="color: inherit; text-decoration: inherit;">varieties</a>
@@ -447,7 +447,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#rubbertreevariety">List&lt;Rubber<wbr>Tree<wbr>Variety&gt;</a></span>
     </dt>
-    <dd>The varieties available</dd><dt class="property-optional"
+    <dd>The varieties available</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="sizes_java">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#sizes_java" style="color: inherit; text-decoration: inherit;">sizes</a>
@@ -461,7 +461,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
 
 <div>
 <pulumi-choosable type="language" values="javascript,typescript">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="varieties_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#varieties_nodejs" style="color: inherit; text-decoration: inherit;">varieties</a>
@@ -469,7 +469,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#rubbertreevariety">Rubber<wbr>Tree<wbr>Variety[]</a></span>
     </dt>
-    <dd>The varieties available</dd><dt class="property-optional"
+    <dd>The varieties available</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="sizes_nodejs">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#sizes_nodejs" style="color: inherit; text-decoration: inherit;">sizes</a>
@@ -483,7 +483,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
 
 <div>
 <pulumi-choosable type="language" values="python">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="varieties_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#varieties_python" style="color: inherit; text-decoration: inherit;">varieties</a>
@@ -491,7 +491,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#rubbertreevariety">Sequence[Rubber<wbr>Tree<wbr>Variety]</a></span>
     </dt>
-    <dd>The varieties available</dd><dt class="property-optional"
+    <dd>The varieties available</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="sizes_python">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#sizes_python" style="color: inherit; text-decoration: inherit;">sizes</a>
@@ -505,7 +505,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
 
 <div>
 <pulumi-choosable type="language" values="yaml">
-<dl class="resources-properties"><dt class="property-required"
+<dl class="resources-properties"><dt class="property-required property-input-only"
             title="Required">
         <span id="varieties_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#varieties_yaml" style="color: inherit; text-decoration: inherit;">varieties</a>
@@ -513,7 +513,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
         <span class="property-indicator"></span>
         <span class="property-type"><a href="#rubbertreevariety">List&lt;&#34;Burgundy&#34; | &#34;Ruby&#34; | &#34;Tineke&#34;&gt;</a></span>
     </dt>
-    <dd>The varieties available</dd><dt class="property-optional"
+    <dd>The varieties available</dd><dt class="property-optional property-input-only"
             title="Optional">
         <span id="sizes_yaml">
 <a data-swiftype-name="resource-property" data-swiftype-type="text" href="#sizes_yaml" style="color: inherit; text-decoration: inherit;">sizes</a>
@@ -528,7 +528,7 @@ The Nursery resource accepts the following [input](/docs/intro/concepts/inputs-o
 
 ### Outputs
 
-All [input](#inputs) properties are implicitly available as output properties. Additionally, the Nursery resource produces the following output properties:
+[Input](#inputs) properties are generally also available as output properties, unless they are marked as input-only. Additionally, the Nursery resource produces the following output properties:
 
 
 

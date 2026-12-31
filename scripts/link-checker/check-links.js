@@ -199,6 +199,10 @@ async function onComplete(brokenLinks) {
     // link), not here. Broken links are already logged to the console as
     // they're found, in onLink.
     writeResults(internal, external);
+
+    // Exit explicitly. A server that never finishes its response keeps its socket open, and node
+    // waits on that socket forever.
+    process.exit(0);
 }
 
 // Writes the final broken-link results to RESULTS_FILE in the shape downstream

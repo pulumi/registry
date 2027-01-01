@@ -1,5 +1,5 @@
 {{ $package := .Scratch.Get "package" }}
-{{ $packageData := index site.Data.registry.packages $package }}
+{{ $packageData := index hugo.Data.registry.packages $package }}
 
 {{ if and $packageData $packageData.deprecated }}
     <div class="note note-warning">
@@ -12,7 +12,7 @@
                 This package is deprecated.
                 {{ with $packageData.deprecation_reason }}{{ . }}{{ end }}
                 {{ with $packageData.superseded_by }}
-                    {{ $replacement := index site.Data.registry.packages . }}
+                    {{ $replacement := index hugo.Data.registry.packages . }}
                     {{ if not $replacement }}
                         {{ errorf "package %q: superseded_by %q is not a registry package" $package . }}
                     {{ end }}

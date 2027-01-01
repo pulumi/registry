@@ -1,12 +1,12 @@
 {{- /* Returns the featured packages in display order. A package needs
        `featured: true` in its YAML to appear; $order only sets their order, since
-       ranging over site.Data sorts by file name. A featured package missing from
+       ranging over hugo.Data sorts by file name. A featured package missing from
        $order still appears, after the others. Four per row on wide screens. */ -}}
 {{- $order := slice
     "aws" "azure-native" "gcp" "kubernetes"
     "cloudflare" "terraform-provider" "pulumiservice" "delivery"
 -}}
-{{- $packages := site.Data.registry.packages -}}
+{{- $packages := hugo.Data.registry.packages -}}
 {{- $featured := slice -}}
 {{- range $order -}}
     {{- with index $packages . -}}

@@ -1,5 +1,5 @@
 {{- $pages := slice -}}
-{{- range (sort site.Data.registry.packages "title") -}}
+{{- range (sort hugo.Data.registry.packages "title") -}}
   {{- $path := printf "/registry/packages/%s/" .name -}}
   {{- $entry := dict "title" .title "path" $path "hasChildren" true -}}
   {{- $pages = $pages | append $entry -}}

@@ -16,7 +16,7 @@
            scripts/classify-external-logos.py and committed to
            data/registry/external_logo_treatment.yaml — a blanket rule would either
            hide the light marks (white-on-white) or box in the full-color ones. */ -}}
-    {{ with site.Data.registry.external_logo_treatment }}
+    {{ with hugo.Data.registry.external_logo_treatment }}
         {{ if in (default slice .chip) $name }}
             {{ $needsChip = true }}
         {{ end }}

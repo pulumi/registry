@@ -15,9 +15,9 @@ This schema represents a card group with a title and a list of items. Each item 
 
 ## Icon Color
 
-The icon color is determined based on the order of the item in the list. It uses the `site.Data.color.icon_colors` list to pick a color. The color list will be iterated through, and each item will be assigned a color based on its order in the list.
+The icon color is determined based on the order of the item in the list. It uses the `hugo.Data.color.icon_colors` list to pick a color. The color list will be iterated through, and each item will be assigned a color based on its order in the list.
 
-Note: Make sure to define the `site.Data.color.icon_colors` list in your Hugo configuration file or data file.
+Note: Make sure to define the `hugo.Data.color.icon_colors` list in your Hugo configuration file or data file.
 
 Example usage:
 card_group:
@@ -38,7 +38,7 @@ card_group:
     </div>
     {{ end }}
     <div class="flex flex-wrap justify-content items-stretch text-left my-4">
-    {{ $colorNames := site.Data.colors.icon_colors }}
+    {{ $colorNames := hugo.Data.colors.icon_colors }}
     {{ range $index, $item := .items }}
     {{ $colorIndex := mod $index (len $colorNames) }}
     {{ $iconColor := index $colorNames $colorIndex }}

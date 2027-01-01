@@ -26,7 +26,7 @@
                             All packages
                         </h2>
                         <ul>
-                            {{ range (sort site.Data.registry.packages "title")
+                            {{ range (sort hugo.Data.registry.packages "title")
                             }}
                             <li class="sidenav-topic">
                                 {{ $href := printf "/registry/packages/%s/"

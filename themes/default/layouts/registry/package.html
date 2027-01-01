@@ -55,7 +55,7 @@ $packageName := index $directories 2 }} {{ $packageHome := path.Join
                     {{ end }} {{ end }}
                 </div>
 
-                {{ $copyPromptPackageData := index site.Data.registry.packages
+                {{ $copyPromptPackageData := index hugo.Data.registry.packages
                 $packageName }} {{ with $copyPromptPackageData }} {{ partial
                 "registry/package/copy-llm-prompt.html" (dict "packageData" .
                 "rawPackageName" $packageName) }} {{ end }}

@@ -4,7 +4,7 @@
   styles have been removed.
 -->
 
-{{ $manifest := .Site.Data.asset_manifest }}
+{{ $manifest := hugo.Data.asset_manifest }}
 {{ if not $manifest }}
   {{ errorf "Asset manifest not found. Run 'make build-assets' before 'make serve'." }}
 {{ end }}

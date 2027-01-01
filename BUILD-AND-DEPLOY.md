@@ -456,7 +456,7 @@ Templates parse versioned package names to extract the base name and version slu
 {{ $basePackageName := cond $isVersioned (index (split $rawPackageName "@") 0) $rawPackageName }}
 ```
 
-The version selector dropdown appears on package pages when multiple versions exist, reading from `$.Site.Data.registry.package_versions`.
+The version selector dropdown appears on package pages when multiple versions exist, reading from `hugo.Data.registry.package_versions`.
 
 ### 4.7 Build Caching
 

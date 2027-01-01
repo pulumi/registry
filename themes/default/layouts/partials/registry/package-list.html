@@ -1,5 +1,5 @@
-{{ $allGetStarted := site.Data.registry.getstarted }} {{ $allPackages :=
-site.Data.registry.packages }} {{ $featuredPackages := partial
+{{ $allGetStarted := hugo.Data.registry.getstarted }} {{ $allPackages :=
+hugo.Data.registry.packages }} {{ $featuredPackages := partial
 "registry/featured-packages.html" . }}
 
 <div class="packages">

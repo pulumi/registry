@@ -16,7 +16,7 @@
 {{ with .card_group }}
 {{ $button_type_children := .button_options.children.type}}
 {{ $button_type_parents := .button_options.parents.type}}
-{{ $colorNames := site.Data.colors.icon_colors }}
+{{ $colorNames := hugo.Data.colors.icon_colors }}
 {{ range $parentIndex, $parent := .parents }}
 {{ $colorIndex := mod $parentIndex (len $colorNames) }}
 {{ $iconColor := index $colorNames $colorIndex }}

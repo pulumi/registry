@@ -694,6 +694,12 @@ class PullRequestFilesTests(unittest.TestCase):
              patch.object(github_api, "request", fake):
             self.assertEqual(len(github_api.pull_request_files(7)), 101)
 
+    def test_a_renamed_files_old_path_is_listed(self) -> None:
+        batch = [{"filename": "new.json", "previous_filename": ".github/old.yml"}, {"filename": "b"}]
+        with patch.object(github_api, "repo", lambda: "x/y"), \
+             patch.object(github_api, "request", lambda path: batch):
+            self.assertEqual(github_api.pull_request_files(7), ["new.json", ".github/old.yml", "b"])
+
 
 class CommandInvocationTests(unittest.TestCase):
     def test_a_bare_command_invokes(self) -> None:
@@ -867,11 +873,12 @@ class AllowlistGateTests(unittest.TestCase):
             cwd = os.getcwd()
             os.chdir(root)
             try:
-                args = argparse.Namespace(pr=7, changed_files="c.txt", out=".")
-                with patch.object(github_api, "pull_request_files", lambda pr: changed), \
+                args = argparse.Namespace(pr=7, head="c" * 12, changed_files="c.txt", out=".")
+                with patch.object(github_api, "pull_request_file_entries",
+                                  lambda pr: [{"filename": f} for f in changed]), \
                      patch.object(github_api, "repo", lambda: "x/y"), \
                      patch.object(github_api, "pull_request",
-                                  lambda pr: {"head": {"sha": "c" * 40}}), \
+                                  lambda pr: {"head": {"sha": "c" * 40}, "changed_files": len(changed)}), \
                      patch.object(github_api, "file_content_at", fetched):
                     code = cli.run_fetch_pr(args)
                 sheet = Path("000.factsheet.md")
@@ -891,6 +898,81 @@ class AllowlistGateTests(unittest.TestCase):
         self.assertEqual(written, [])
         self.assertIn("outside the community package allowlist", sheet)
         self.assertIn("push.yml", sheet)
+
+
+class FetchPullRequestGuardTests(unittest.TestCase):
+    def _fetch(self, entries: list[dict[str, Any]], heads: list[str], changed_files: int | None = None,
+               dispatched: str = "c" * 12) -> tuple[str, str]:
+        pulls = iter(heads)
+
+        def pull(pr: int) -> dict[str, Any]:
+            return {"head": {"sha": next(pulls)},
+                    "changed_files": len(entries) if changed_files is None else changed_files}
+
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            for path in package_list.ALLOWED_PATHS:
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+            cwd = os.getcwd()
+            os.chdir(root)
+            try:
+                with patch.object(github_api, "pull_request", pull), \
+                     patch.object(github_api, "pull_request_file_entries", lambda pr: entries), \
+                     patch.object(github_api, "repo", lambda: "x/y"), \
+                     patch.object(github_api, "file_content_at", lambda slug, path, ref: "{}"):
+                    cli.run_fetch_pr(argparse.Namespace(pr=7, head=dispatched,
+                                                        changed_files="c.txt", out="."))
+                sheet, verdict = Path("000.factsheet.md"), Path(comment_commands.VERDICT_FILE)
+                return (sheet.read_text() if sheet.exists() else "",
+                        verdict.read_text() if verdict.exists() else "")
+            finally:
+                os.chdir(cwd)
+
+    def test_a_rename_out_of_a_protected_path_is_rejected(self) -> None:
+        sheet, _ = self._fetch([{"filename": str(package_list.PATH),
+                              "previous_filename": ".github/workflows/push.yml"}], ["c" * 40] * 2)
+        self.assertIn("outside the community package allowlist", sheet)
+        self.assertIn("push.yml", sheet)
+
+    def test_a_short_file_listing_is_refused(self) -> None:
+        with self.assertRaisesRegex(RuntimeError, "changes 3001 files, but 1 were listed"):
+            self._fetch([{"filename": str(package_list.PATH)}], ["c" * 40] * 2, changed_files=3001)
+
+    def test_a_head_other_than_the_dispatched_one_is_reported_as_moved(self) -> None:
+        sheet, verdict = self._fetch([{"filename": str(package_list.PATH)}], ["d" * 40] * 2)
+        self.assertEqual(verdict, "moved")
+        self.assertIn("newer commit was pushed", sheet)
+
+    def test_an_empty_dispatched_head_is_refused(self) -> None:
+        with self.assertRaisesRegex(RuntimeError, "too short"):
+            self._fetch([{"filename": str(package_list.PATH)}], ["c" * 40] * 2, dispatched="")
+
+    def test_a_push_during_the_listing_is_reported_as_moved(self) -> None:
+        sheet, verdict = self._fetch([{"filename": str(package_list.PATH)}], ["c" * 40, "d" * 40])
+        self.assertEqual(verdict, "moved")
+
+    def test_a_push_that_changes_the_file_count_is_reported_as_moved(self) -> None:
+        sheet, verdict = self._fetch([{"filename": str(package_list.PATH)}], ["c" * 40, "d" * 40],
+                                     changed_files=2)
+        self.assertEqual(verdict, "moved")
+
+    def test_a_moved_verdict_stops_the_package_check(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            Path(scratch, comment_commands.VERDICT_FILE).write_text("moved")
+            Path(scratch, "c.txt").write_text("")
+            with patch.object(package_list, "added_entries",
+                              lambda *a: self.fail("the package was checked")):
+                code = cli._check(argparse.Namespace(diff="origin/master", out=scratch,
+                                                     changed_files=str(Path(scratch, "c.txt"))))
+            self.assertEqual(code, 0)
+            self.assertEqual(Path(scratch, comment_commands.VERDICT_FILE).read_text(), "moved")
+
+    def test_a_moved_verdict_says_how_the_newest_commit_gets_checked(self) -> None:
+        with patch.object(comment_commands, "_run_url", lambda: "u"):
+            notice = comment_commands._verdict_notice("moved", "c" * 12, "")
+        self.assertIn("A PR from a fork", notice)
+        self.assertIn("`/check`", notice)
+        self.assertNotIn("maintainer", notice)
 
 
 class CheckStepOrderTests(unittest.TestCase):
@@ -2650,13 +2732,15 @@ class FetchPrTests(unittest.TestCase):
             os.chdir(root)
             try:
                 with patch.object(github_api, "pull_request",
-                                  lambda pr: {"head": {"sha": "c" * 40}}), \
+                                  lambda pr: {"head": {"sha": "c" * 40},
+                                              "changed_files": len(package_list.ALLOWED_PATHS)}), \
                      patch.object(github_api, "repo", lambda: "x/y"), \
                      patch.object(github_api, "file_content_at",
                                   lambda slug, path, ref: contents[path]), \
-                     patch.object(github_api, "pull_request_files",
-                                  lambda pr: [str(p) for p in package_list.ALLOWED_PATHS]):
-                    cli.run_fetch_pr(argparse.Namespace(pr=7, changed_files="changed.txt", out="."))
+                     patch.object(github_api, "pull_request_file_entries",
+                                  lambda pr: [{"filename": str(p)} for p in package_list.ALLOWED_PATHS]):
+                    cli.run_fetch_pr(argparse.Namespace(pr=7, head="c" * 12,
+                                                        changed_files="changed.txt", out="."))
                 for name, body in contents.items():
                     self.assertEqual(Path(name).read_text(), body)
             finally:

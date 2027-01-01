@@ -50,8 +50,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ inputs.pr }}
+          HEAD: ${{ inputs.head }}
         run: |
-          python3 scripts/ci/community-package/cli.py fetch-pr --pr "$PR" \
+          python3 scripts/ci/community-package/cli.py fetch-pr --pr "$PR" --head "$HEAD" \
             --changed-files pr-changed-files.txt
 
       - name: Verify the added entry and write the fact-sheet

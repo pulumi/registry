@@ -165,15 +165,28 @@ def _minutes_since(timestamp: str) -> int:
     return int((datetime.now(timezone.utc) - moment).total_seconds() // 60)
 
 
-def pull_request_files(pr: int) -> list[str]:
-    names: list[str] = []
+def pull_request_file_entries(pr: int) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
     page = 1
     while True:
         batch = request(f"/repos/{repo()}/pulls/{pr}/files?per_page=100&page={page}")
-        names += [str(f["filename"]) for f in batch]
+        entries += [dict(f) for f in batch]
         if len(batch) < 100:
-            return names
+            return entries
         page += 1
+
+
+def file_paths(entries: list[dict[str, Any]]) -> list[str]:
+    paths: list[str] = []
+    for entry in entries:
+        paths.append(str(entry["filename"]))
+        if entry.get("previous_filename"):
+            paths.append(str(entry["previous_filename"]))
+    return paths
+
+
+def pull_request_files(pr: int) -> list[str]:
+    return file_paths(pull_request_file_entries(pr))
 
 
 def _short(sha: str) -> str:

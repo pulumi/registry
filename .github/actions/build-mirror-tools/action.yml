@@ -1,8 +1,8 @@
 name: Build registry-mirror tools
 description: >-
   Build the named registry-mirror-tools commands at the pinned commit and upload them as the
-  `registry-mirror-tools` artifact, for jobs that run the tools without access to the private
-  module. Needs `id-token: write` and a checkout.
+  `registry-mirror-tools` artifact, so jobs that hold credentials run the tools without building
+  them. Needs a checkout.
 
 inputs:
   tools:
@@ -17,21 +17,6 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Authenticate to Pulumi Cloud
-      id: pulumi-auth
-      uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
-      with:
-        organization: pulumi
-        requested-token-type: urn:pulumi:token-type:access_token:organization
-        export-environment-variables: false
-    - name: Fetch secrets from ESC
-      id: esc-secrets
-      uses: pulumi/esc-action@eec71a90d9989af7ff14bd700b83fc72fae36119 # v4.0.0
-      with:
-        pulumi-access-token: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
-        environment: pulumi/github-secrets/pulumi-registry
-        export-environment-variables: false
-
     - name: Install Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
@@ -43,9 +28,6 @@ runs:
       run: ./scripts/ci/install-mirror-tools.sh $TOOLS
       env:
         TOOLS: ${{ inputs.tools }}
-        GIT_CONFIG_COUNT: "1"
-        GIT_CONFIG_KEY_0: url.https://${{ steps.esc-secrets.outputs.PULUMI_BOT_TOKEN }}:x-oauth-basic@github.com/pulumi/registry-mirror-tools.insteadOf
-        GIT_CONFIG_VALUE_0: https://github.com/pulumi/registry-mirror-tools
 
     - name: Record checksums
       id: checksums

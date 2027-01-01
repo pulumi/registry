@@ -17,11 +17,11 @@ fi
 
 # Install registry-mirror-discover (pinned commit for stability).
 # Cache the built binary to avoid recompiling on every build.
-REGISTRY_MIRROR_TOOLS_COMMIT="6d4ee709a4b2aebc8ebd66872ef14a1e773da8c5"
+REGISTRY_MIRROR_TOOLS_COMMIT="2d0f85871ada1909f4fe70bdd691ed32269352ec"
 DISCOVER_BIN="$REPO_ROOT/bin/registry-mirror-discover"
 if [[ ! -x "$DISCOVER_BIN" ]]; then
     echo "Building registry-mirror-discover..."
-    GOBIN="$REPO_ROOT/bin" GOPRIVATE=github.com/pulumi go install "github.com/pulumi/registry-mirror-tools/cmd/registry-mirror-discover@${REGISTRY_MIRROR_TOOLS_COMMIT}"
+    GOBIN="$REPO_ROOT/bin" go install "github.com/pulumi/registry-mirror-tools/cmd/registry-mirror-discover@${REGISTRY_MIRROR_TOOLS_COMMIT}"
 fi
 
 # Allow overriding output directories (for local vs CI paths)

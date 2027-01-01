@@ -25,7 +25,6 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      id-token: write
     outputs:
       checksums: ${{ steps.build.outputs.checksums }}
     steps:

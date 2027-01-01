@@ -128,7 +128,7 @@ To exercise the path that CI runs, set `schema_file_url` in that `<package>.yaml
     make serve
     ```
 
-    `SKIP_VERSIONED_DOCS=1` skips the older-major-version snapshots, which need a Pulumi-internal tool that most contributors can't install. Leave it set unless you're specifically working on versioned docs.
+    `SKIP_VERSIONED_DOCS=1` skips the older-major-version snapshots, which take a while and build an extra Go tool. Leave it set unless you're specifically working on versioned docs.
 
 This workflow edits a tracked file, unlike the previous one. Revert it before committing anything else, unless you're opening the throwaway pull request described next:
 
@@ -163,8 +163,6 @@ Neither kind of pull request gets a preview from a fork, because the preview job
 **A page you added doesn't appear in the sidebar.** The sidebar only links a fixed set of paths. Long-form pages belong in `guides/`, and that directory needs an `_index.md` of its own before the sidebar shows the section at all. The paths the sidebar links are listed at the top of this document.
 
 **The API docs render, but the nav on the left is empty.** That nav is fetched in the browser from `/registry/packages/navs/<package>.json`, and it fails quietly when the file is missing. Confirm `static/registry/packages/navs/<package>.json` exists — that's what `--packageTreeJSONOutDir` writes.
-
-**`make api-docs/<package>` fails with `registry-mirror-discover ... Repository not found`.** The build tried to generate versioned docs, which uses a tool that lives in a Pulumi-internal repository. Re-run with `SKIP_VERSIONED_DOCS=1`.
 
 **The generator logs `Skipping (output is fresh)` and your changes don't appear.** The schema it downloaded is the one the pages were already built from. Check that your commit is pushed, and that `schema_file_url` names your branch rather than a release tag: a URL containing the package version is treated as immutable and isn't downloaded again. If you need to force a rebuild anyway, see [Forcing a rebuild](./previewing-registry-changes.md#forcing-a-rebuild).
 

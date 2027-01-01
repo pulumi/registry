@@ -37,7 +37,7 @@ make serve
 
 The `api-docs/<package>` target reads `themes/default/data/registry/packages/<package>.yaml`, downloads the schema that file points at, and writes the pages to `content/registry/packages/<package>/api-docs` and the nav tree to `static/registry/packages/navs/<package>.json`. Hugo serves this repository's root `content/` and `static/` directories alongside the theme's, which is why generated pages appear on the local site; both are git-ignored, so nothing you generate can end up in a commit. Your package is then at `http://localhost:1313/registry/packages/<package>/`.
 
-`SKIP_VERSIONED_DOCS=1` skips generating the older-major-version snapshots, which needs a Pulumi-internal tool that most contributors can't install. Leave it set unless you're specifically working on versioned docs.
+`SKIP_VERSIONED_DOCS=1` skips generating the older-major-version snapshots, which takes a while and builds an extra Go tool. Leave it set unless you're specifically working on versioned docs.
 
 Generation takes a while for large packages, so generate one small package plus one large one rather than the whole registry — `make build` rebuilds everything, but it needs 32 GB of RAM and a lot of patience. `random` and `aws` are a reasonable pair.
 
@@ -65,8 +65,6 @@ This is the only practical way to check a change against the whole registry rath
 Pull requests from forks don't get a preview automatically, because the preview job only runs for branches pushed to this repository. If you're contributing from a fork, preview locally, or ask a Pulumi maintainer to build you one by commenting `/preview` on the pull request.
 
 ## Troubleshooting
-
-**`make api-docs/<package>` fails with `registry-mirror-discover ... Repository not found`.** The build tried to generate versioned docs, which uses a tool that lives in a Pulumi-internal repository. Re-run with `SKIP_VERSIONED_DOCS=1`.
 
 **The generator logs `Skipping (output is fresh)` and your changes don't appear.** Its output cache thinks the pages are current. See [Forcing a rebuild](#forcing-a-rebuild).
 

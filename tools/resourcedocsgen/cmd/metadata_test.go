@@ -92,8 +92,9 @@ func TestMetadataNativeProvider(t *testing.T) {
 				util.AssertDirsEqual(t, metadataDir, metadata,
 					// We fix the time stamp, since we expect URL based lookups to have stable time stamps.
 					util.AssertOptionsPreCompareTransform("updated_on: -?[0-9]{5,}", "updated_on: *********"),
+					util.AssertOptionsPreCompareTransform("source_commit: [0-9a-f]{40}\n", ""),
 					//nolint:lll
-					util.AssertOptionsPreCompareTransform("https://raw.githubusercontent.com/pulumi/pulumi-command/v1.0.0/provider/cmd/pulumi-resource-command", server.URL),
+					util.AssertOptionsPreCompareTransform("https://raw.githubusercontent.com/pulumi/pulumi-command/[0-9a-f]{40}/provider/cmd/pulumi-resource-command", server.URL),
 				)
 				util.AssertDirsEqual(t, packageDocsDir, packageDocs)
 			},
@@ -521,8 +522,9 @@ func TestMetadataRejectsInvalidInput(t *testing.T) {
 				"--version", "v1.0.0",
 			},
 			client: stubDoer{
-				"https://api.github.com/repos/example/pulumi-example/tags":                    `[]`,
-				"https://raw.githubusercontent.com/example/pulumi-example/v1.0.0/schema.json": `{"name": "Example"}`,
+				"https://api.github.com/repos/example/pulumi-example/tags": `[]`,
+				exampleCommitURL:               exampleSHA,
+				exampleRawURL + "/schema.json": `{"name": "Example"}`,
 			},
 			wantErr: "package name",
 		},
@@ -557,3 +559,54 @@ func TestMetadataRejectsInvalidInput(t *testing.T) {
 		})
 	}
 }
+
+type acceptRecorder struct {
+	stubDoer
+	accept *string
+}
+
+func (r acceptRecorder) Do(req *http.Request) (*http.Response, error) {
+	*r.accept = req.Header.Get("Accept")
+	return r.stubDoer.Do(req)
+}
+
+func TestResolveCommitSHA(t *testing.T) {
+	t.Parallel()
+
+	repo := repoSlug{owner: "pulumi", name: "pulumi-random"}
+	commitURL := "https://api.github.com/repos/pulumi/pulumi-random/commits/v4.16.7"
+
+	t.Run("resolves a tag to its commit", func(t *testing.T) {
+		t.Parallel()
+		got, err := resolveCommitSHA(stubDoer{commitURL: exampleSHA + "\n"}, repo, "v4.16.7")
+		require.NoError(t, err)
+		assert.Equal(t, exampleSHA, got)
+	})
+
+	t.Run("asks for the plain SHA", func(t *testing.T) {
+		t.Parallel()
+		var accept string
+		doer := acceptRecorder{stubDoer{commitURL: exampleSHA}, &accept}
+		_, err := resolveCommitSHA(doer, repo, "v4.16.7")
+		require.NoError(t, err)
+		assert.Equal(t, "application/vnd.github.sha", accept)
+	})
+
+	t.Run("fails when the ref does not exist", func(t *testing.T) {
+		t.Parallel()
+		_, err := resolveCommitSHA(stubDoer{}, repo, "v4.16.7")
+		require.ErrorContains(t, err, "resolving v4.16.7")
+	})
+
+	t.Run("fails on a malformed SHA", func(t *testing.T) {
+		t.Parallel()
+		_, err := resolveCommitSHA(stubDoer{commitURL: "v4.16.7"}, repo, "v4.16.7")
+		require.ErrorContains(t, err, "unexpected commit SHA")
+	})
+}
+
+const (
+	exampleSHA       = "0123456789abcdef0123456789abcdef01234567"
+	exampleCommitURL = "https://api.github.com/repos/example/pulumi-example/commits/v1.0.0"
+	exampleRawURL    = "https://raw.githubusercontent.com/example/pulumi-example/" + exampleSHA
+)

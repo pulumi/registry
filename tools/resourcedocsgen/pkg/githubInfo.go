@@ -27,6 +27,11 @@ type HTTPDoer interface {
 }
 
 func GetGitHubAPI(client HTTPDoer, path string) (*http.Response, error) {
+	return GetGitHubAPIAccepting(client, path, "")
+}
+
+// GetGitHubAPIAccepting is [GetGitHubAPI] with an Accept header, when accept is non-empty.
+func GetGitHubAPIAccepting(client HTTPDoer, path, accept string) (*http.Response, error) {
 	token := os.Getenv("GITHUB_TOKEN")
 	url := "https://api.github.com" + path
 
@@ -37,6 +42,10 @@ func GetGitHubAPI(client HTTPDoer, path string) (*http.Response, error) {
 
 	req.Header = http.Header{
 		"Content-Type": {"application/json"},
+	}
+
+	if accept != "" {
+		req.Header.Set("Accept", accept)
 	}
 
 	if token != "" {

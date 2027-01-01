@@ -132,8 +132,8 @@ jobs:
         run: echo "$PROVIDER_VERSION"
       - name: Read package name at the release version
         # The read above resolves the name at HEAD, because the release
-        # version isn't known yet at that point. Re-read it here pinned
-        # to the exact ref the metadata command downloads — the release tag — so
+        # version isn't known yet at that point. Re-read it here at the
+        # release tag, the ref the metadata command resolves to a commit, so
         # a provider that renamed its schema between its latest release and HEAD
         # can't trigger a spurious providerName/schema-name mismatch. Falls back
         # to the HEAD-derived name.

@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-alicloud/v4.0.1/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-alicloud/v4.0.2/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-alicloud/blob/v4.0.1/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-alicloud/blob/v4.0.2/docs/_index.md
 title: Alibaba Cloud Provider
 meta_desc: Provides an overview on how to configure the Pulumi Alibaba Cloud provider.
 layout: package
@@ -15,7 +14,7 @@ The Alibaba Cloud provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/alicloud`](https://www.npmjs.com/package/@pulumi/alicloud)
 * Python: [`pulumi-alicloud`](https://pypi.org/project/pulumi-alicloud/)
 * Go: [`github.com/pulumi/pulumi-alicloud/sdk/v4/go/alicloud`](https://github.com/pulumi/pulumi-alicloud)
-* .NET: [`Pulumi.Alicloud`](https://www.nuget.org/packages/Pulumi.Alicloud)
+* .NET: [`Pulumi.AliCloud`](https://www.nuget.org/packages/Pulumi.AliCloud)
 * Java: [`com.pulumi/alicloud`](https://central.sonatype.com/artifact/com.pulumi/alicloud)
 
 ## Overview
@@ -33,22 +32,14 @@ with the proper credentials before it can be used.
 Use the navigation on the left to read about the available resources.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    alicloud:accessKey:
-        value: 'TODO: var.access_key'
-    alicloud:region:
-        value: 'TODO: var.region'
-    alicloud:secretKey:
-        value: 'TODO: var.secret_key'
-
+```bash
+pulumi config set alicloud:accessKey <access_key>
+pulumi config set alicloud:secretKey <secret_key>
+pulumi config set alicloud:region <region>
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as alicloud from "@pulumi/alicloud";
@@ -106,20 +97,6 @@ const instance = new alicloud.ecs.Instance("instance", {
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    alicloud:accessKey:
-        value: 'TODO: var.access_key'
-    alicloud:region:
-        value: 'TODO: var.region'
-    alicloud:secretKey:
-        value: 'TODO: var.secret_key'
-
-```
-
 ```python
 import pulumi
 import pulumi_alicloud as alicloud
@@ -172,20 +149,6 @@ instance = alicloud.ecs.Instance("instance",
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    alicloud:accessKey:
-        value: 'TODO: var.access_key'
-    alicloud:region:
-        value: 'TODO: var.region'
-    alicloud:secretKey:
-        value: 'TODO: var.secret_key'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -236,10 +199,7 @@ return await Deployment.RunAsync(() =>
     var instance = new AliCloud.Ecs.Instance("instance", new()
     {
         AvailabilityZone = @default.Apply(@default => @default.Apply(getZonesResult => getZonesResult.Zones[0]?.Id)),
-        SecurityGroups = new[]
-        {
-            @group,
-        }.Select(__item => __item.Id).ToList(),
+        SecurityGroups = @group.Select(__item => __item.Id).ToList(),
         InstanceType = "ecs.n4.large",
         SystemDiskCategory = "cloud_essd",
         SystemDiskName = name,
@@ -268,20 +228,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    alicloud:accessKey:
-        value: 'TODO: var.access_key'
-    alicloud:region:
-        value: 'TODO: var.region'
-    alicloud:secretKey:
-        value: 'TODO: var.secret_key'
-
-```
-
 ```go
 package main
 
@@ -293,132 +239,106 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi/config"
 )
+
 func main() {
-pulumi.Run(func(ctx *pulumi.Context) error {
-cfg := config.New(ctx, "")
-name := "terraform-example";
-if param := cfg.Get("name"); param != ""{
-name = param
-}
-_default, err := alicloud.GetZones(ctx, &alicloud.GetZonesArgs{
-AvailableDiskCategory: pulumi.StringRef("cloud_essd"),
-AvailableResourceCreation: pulumi.StringRef("VSwitch"),
-}, nil);
-if err != nil {
-return err
-}
-// Create a new ECS instance for VPC
-vpc2, err := vpc.NewNetwork(ctx, "vpc", &vpc.NetworkArgs{
-VpcName: pulumi.String(name),
-CidrBlock: pulumi.String("172.16.0.0/16"),
-})
-if err != nil {
-return err
-}
-vswitch, err := vpc.NewSwitch(ctx, "vswitch", &vpc.SwitchArgs{
-VpcId: vpc2.ID(),
-CidrBlock: pulumi.String("172.16.0.0/24"),
-ZoneId: pulumi.String(_default.Zones[0].Id),
-VswitchName: pulumi.String(name),
-})
-if err != nil {
-return err
-}
-// Create a new Security in a VPC
-group, err := ecs.NewSecurityGroup(ctx, "group", &ecs.SecurityGroupArgs{
-Name: pulumi.String(name),
-Description: pulumi.String("foo"),
-VpcId: vpc2.ID(),
-})
-if err != nil {
-return err
-}
-// Create a kms to encrypt the disk
-key, err := kms.NewKey(ctx, "key", &kms.KeyArgs{
-Description: pulumi.String("Hello KMS"),
-PendingWindowInDays: pulumi.Int(7),
-Status: pulumi.String("Enabled"),
-})
-if err != nil {
-return err
-}
-var splat0 pulumi.IDArray
-for _, val0 := range %!v(PANIC=Format method: fatal: An assertion has failed: tok: ) {
-splat0 = append(splat0, val0.ID())
-}
-_, err = ecs.NewInstance(ctx, "instance", &ecs.InstanceArgs{
-AvailabilityZone: pulumi.String(_default.Zones[0].Id),
-SecurityGroups: toPulumiIDArray(splat0),
-InstanceType: pulumi.String("ecs.n4.large"),
-SystemDiskCategory: pulumi.String("cloud_essd"),
-SystemDiskName: pulumi.String(name),
-SystemDiskDescription: pulumi.String("system_disk_description"),
-ImageId: pulumi.String("ubuntu_22_04_x64_20G_alibase_20260828.vhd"),
-InstanceName: pulumi.String(name),
-VswitchId: vswitch.ID(),
-InternetMaxBandwidthOut: pulumi.Int(10),
-DataDisks: ecs.InstanceDataDiskArray{
-&ecs.InstanceDataDiskArgs{
-Name: pulumi.String("data-disk"),
-Size: pulumi.Int(20),
-Category: pulumi.String("cloud_essd"),
-Description: pulumi.String("disk-description"),
-Encrypted: pulumi.Bool(true),
-KmsKeyId: key.ID(),
-},
-},
-})
-if err != nil {
-return err
-}
-return nil
-})
+	pulumi.Run(func(ctx *pulumi.Context) error {
+		cfg := config.New(ctx, "")
+		name := "terraform-example"
+		if param := cfg.Get("name"); param != "" {
+			name = param
+		}
+		_default, err := alicloud.GetZones(ctx, &alicloud.GetZonesArgs{
+			AvailableDiskCategory:     pulumi.StringRef("cloud_essd"),
+			AvailableResourceCreation: pulumi.StringRef("VSwitch"),
+		}, nil)
+		if err != nil {
+			return err
+		}
+		// Create a new ECS instance for VPC
+		vpc2, err := vpc.NewNetwork(ctx, "vpc", &vpc.NetworkArgs{
+			VpcName:   pulumi.String(name),
+			CidrBlock: pulumi.String("172.16.0.0/16"),
+		})
+		if err != nil {
+			return err
+		}
+		vswitch, err := vpc.NewSwitch(ctx, "vswitch", &vpc.SwitchArgs{
+			VpcId:       vpc2.ID(),
+			CidrBlock:   pulumi.String("172.16.0.0/24"),
+			ZoneId:      pulumi.String(_default.Zones[0].Id),
+			VswitchName: pulumi.String(name),
+		})
+		if err != nil {
+			return err
+		}
+		// Create a new Security in a VPC
+		group, err := ecs.NewSecurityGroup(ctx, "group", &ecs.SecurityGroupArgs{
+			Name:        pulumi.String(name),
+			Description: pulumi.String("foo"),
+			VpcId:       vpc2.ID(),
+		})
+		if err != nil {
+			return err
+		}
+		// Create a kms to encrypt the disk
+		key, err := kms.NewKey(ctx, "key", &kms.KeyArgs{
+			Description:         pulumi.String("Hello KMS"),
+			PendingWindowInDays: pulumi.Int(7),
+			Status:              pulumi.String("Enabled"),
+		})
+		if err != nil {
+			return err
+		}
+		splat0 := pulumi.IDArray{}
+		{
+			val0 := group
+			splat0 = append(splat0, val0.ID())
+		}
+		_, err = ecs.NewInstance(ctx, "instance", &ecs.InstanceArgs{
+			AvailabilityZone:        pulumi.String(_default.Zones[0].Id),
+			SecurityGroups:          toPulumiIDArray(splat0),
+			InstanceType:            pulumi.String("ecs.n4.large"),
+			SystemDiskCategory:      pulumi.String("cloud_essd"),
+			SystemDiskName:          pulumi.String(name),
+			SystemDiskDescription:   pulumi.String("system_disk_description"),
+			ImageId:                 pulumi.String("ubuntu_22_04_x64_20G_alibase_20260828.vhd"),
+			InstanceName:            pulumi.String(name),
+			VswitchId:               vswitch.ID(),
+			InternetMaxBandwidthOut: pulumi.Int(10),
+			DataDisks: ecs.InstanceDataDiskArray{
+				&ecs.InstanceDataDiskArgs{
+					Name:        pulumi.String("data-disk"),
+					Size:        pulumi.Int(20),
+					Category:    pulumi.String("cloud_essd"),
+					Description: pulumi.String("disk-description"),
+					Encrypted:   pulumi.Bool(true),
+					KmsKeyId:    key.ID(),
+				},
+			},
+		})
+		if err != nil {
+			return err
+		}
+		return nil
+	})
 }
 func toPulumiIDArray(arr []pulumi.ID) pulumi.IDArray {
-var pulumiArr pulumi.IDArray
-for _, v := range arr {
-pulumiArr = append(pulumiArr, pulumi.ID(v))
-}
-return pulumiArr
+	var pulumiArr pulumi.IDArray
+	for _, v := range arr {
+		pulumiArr = append(pulumiArr, pulumi.ID(v))
+	}
+	return pulumiArr
 }
 ```
 
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    alicloud:accessKey:
-        value: 'TODO: var.access_key'
-    alicloud:region:
-        value: 'TODO: var.region'
-    alicloud:secretKey:
-        value: 'TODO: var.secret_key'
-
-```
-
-```yaml
 Example currently unavailable in this language
 ```
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    alicloud:accessKey:
-        value: 'TODO: var.access_key'
-    alicloud:region:
-        value: 'TODO: var.region'
-    alicloud:secretKey:
-        value: 'TODO: var.secret_key'
-
-```
-
 ```java
 package generated_program;
 
@@ -611,18 +531,10 @@ alicloud provider configuration:
 
 Usage:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    alicloud:accessKey:
-        value: 'TODO: var.access_key'
-    alicloud:region:
-        value: 'TODO: var.region'
-    alicloud:secretKey:
-        value: 'TODO: var.secret_key'
-
+```bash
+pulumi config set alicloud:accessKey <access_key>
+pulumi config set alicloud:secretKey <secret_key>
+pulumi config set alicloud:region <region>
 ```
 ### Environment variables
 
@@ -630,13 +542,6 @@ You can provide your credentials via `ALIBABA_CLOUD_ACCESS_KEY_ID`, `ALIBABA_CLO
 `ALIBABA_CLOUD_SECURITY_TOKEN` environment variables. The Region can be set using the `ALIBABA_CLOUD_REGION` environment variables.
 
 Usage:
-
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-
-```
 
 ```shell
 $ export ALIBABA_CLOUD_ACCESS_KEY_ID="<Your-Access-Key-ID>"
@@ -654,18 +559,10 @@ This method also supports a `profile` configuration and matching `ALIBABA_CLOUD_
 
 Usage:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    alicloud:profile:
-        value: customprofile
-    alicloud:region:
-        value: cn-hangzhou
-    alicloud:sharedCredentialsFile:
-        value: /Users/tf_user/.aliyun/creds
-
+```bash
+pulumi config set alicloud:region cn-hangzhou
+pulumi config set alicloud:sharedCredentialsFile /Users/tf_user/.aliyun/creds
+pulumi config set alicloud:profile customprofile
 ```
 ### ECS Instance Role
 
@@ -683,16 +580,9 @@ The ECS Instance Role can be set using the `ALIBABA_CLOUD_ECS_METADATA` environm
 
 Usage:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    alicloud:ecsRoleName:
-        value: pulumi-provider-alicloud
-    alicloud:region:
-        value: 'TODO: var.region'
-
+```bash
+pulumi config set alicloud:ecsRoleName pulumi-provider-alicloud
+pulumi config set alicloud:region <region>
 ```
 ### Assuming A RAM Role
 
@@ -702,16 +592,13 @@ and the role session name using the `ALIBABA_CLOUD_ROLE_SESSION_NAME` environmen
 
 Usage:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    alicloud:accessKey:
-        value: <One-AccessKeyId-With-AssumeRole-Policy>
-    alicloud:secretKey:
-        value: <One-AccessKeySecret-With-AssumeRole-Policy>
-
+```bash
+pulumi config set alicloud:accessKey '<One-AccessKeyId-With-AssumeRole-Policy>'
+pulumi config set alicloud:secretKey '<One-AccessKeySecret-With-AssumeRole-Policy>'
+pulumi config set --path 'alicloud:assumeRole.roleArn' acs:ram::ACCOUNT_ID:role/ROLE_NAME
+pulumi config set --path 'alicloud:assumeRole.policy' 'Policy Content'
+pulumi config set --path 'alicloud:assumeRole.sessionName' 'A Role Session Name'
+pulumi config set --path 'alicloud:assumeRole.sessionExpiration' 999
 ```
 ### Assuming A RAM Role With OIDC
 
@@ -722,11 +609,11 @@ the Alibaba Cloud Provider will attempt to assume this role using the supplied c
 
 Usage:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-
+```bash
+pulumi config set --path 'alicloud:assumeRoleWithOidc.oidcProviderArn' acs:ram::ACCOUNT_ID:oidc-provider/ROLE_NAME
+pulumi config set --path 'alicloud:assumeRoleWithOidc.roleArn' acs:ram::ACCOUNT_ID:role/ROLE_NAME
+pulumi config set --path 'alicloud:assumeRoleWithOidc.oidcTokenFile' /Users/tf_user/secrets/rrsa-tokens/token
+pulumi config set --path 'alicloud:assumeRoleWithOidc.roleSessionName' 'A Role Session Name'
 ```
 ### Sidecar Credentials
 
@@ -737,16 +624,9 @@ The Sidecar Credentials is available since v1.141.0.
 
 Usage:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    alicloud:credentialsUri:
-        value: <Your-Credential-URI>
-    alicloud:region:
-        value: cn-hangzhou
-
+```bash
+pulumi config set alicloud:region cn-hangzhou
+pulumi config set alicloud:credentialsUri '<Your-Credential-URI>'
 ```
 ### Using an External Credentials Process
 
@@ -755,18 +635,10 @@ The profile is configured in a shared configuration file. For information on how
 
 Usage:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    alicloud:profile:
-        value: ExternalProfile
-    alicloud:region:
-        value: cn-hangzhou
-    alicloud:sharedCredentialsFile:
-        value: ~/.aliyun/config.json
-
+```bash
+pulumi config set alicloud:region cn-hangzhou
+pulumi config set alicloud:sharedCredentialsFile '~/.aliyun/config.json'
+pulumi config set alicloud:profile ExternalProfile
 ```
 ### Custom Product Sign Version
 
@@ -774,14 +646,10 @@ Some Alibaba Cloud products support more than one API signature version. The pro
 
 Usage:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    alicloud:region:
-        value: cn-hangzhou
-
+```bash
+pulumi config set alicloud:region cn-hangzhou
+pulumi config set --path 'alicloud:signVersion.oss' v4
+pulumi config set --path 'alicloud:signVersion.sls' v4
 ```
 ### Network Proxy
 
@@ -924,11 +792,8 @@ The `signVersion` configuration block overrides the signature version used by th
 
 The `features` configuration block groups the arguments that change how a resource behaves, as opposed to which account, region or endpoint the provider talks to. Every argument in it is optional, so leaving the block out keeps the provider's default behaviour. The arguments of this block have no environment variable equivalent, and can only be set in the provider configuration.
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-
+```bash
+pulumi config set --path 'alicloud:features.ecsInstance.replaceOnImageUpdate' true
 ```
 
 The following configuration inputs are supported:

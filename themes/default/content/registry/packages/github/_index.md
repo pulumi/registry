@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-github/v6.15.1/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-github/v6.15.2/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-github/blob/v6.15.1/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-github/blob/v6.15.2/docs/_index.md
 title: Github Provider
 meta_desc: Provides an overview on how to configure the Pulumi Github provider.
 layout: package
@@ -25,18 +24,12 @@ The GitHub Pulumi provider is used to interact with GitHub resources either as a
 > You **must** add a `requiredProviders` block to every module that will create resources with this provider. If you do not explicitly require `integrations/github` in a submodule, your Pulumi code run may break in hard-to-troubleshoot ways.
 ## Example Usage
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    github:owner:
-        value: integrations
-
+```bash
+pulumi config set github:owner integrations
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as github from "@pulumi/github";
@@ -48,16 +41,6 @@ const example = github.getRepository({
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    github:owner:
-        value: integrations
-
-```
-
 ```python
 import pulumi
 import pulumi_github as github
@@ -67,16 +50,6 @@ example = github.get_repository(name="terraform-provider-github")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    github:owner:
-        value: integrations
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -96,16 +69,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    github:owner:
-        value: integrations
-
-```
-
 ```go
 package main
 
@@ -130,16 +93,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    github:owner:
-        value: integrations
-
-```
-
-```yaml
 variables:
   example:
     fn::invoke:
@@ -150,16 +103,6 @@ variables:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    github:owner:
-        value: integrations
-
-```
-
 ```java
 package generated_program;
 
@@ -230,14 +173,8 @@ The GitHub provider offers multiple ways to authenticate with GitHub API. It use
 
 To authenticate using OAuth tokens, ensure that the `token` argument or the `GITHUB_TOKEN` environment variable is set.
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    github:token:
-        value: 'TODO: var.token'
-
+```bash
+pulumi config set --secret github:token <token>
 ```
 ### GitHub App Installation
 
@@ -245,17 +182,14 @@ To authenticate using a GitHub App installation, ensure that arguments in the `a
 
 Some API operations may not be available when using a GitHub App installation configuration. For more information, refer to the list of [supported endpoints](https://docs.github.com/en/rest/overview/endpoints-available-for-github-apps).
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    github:owner:
-        value: 'TODO: var.github_organization'
-
+```bash
+pulumi config set github:owner <github_organization>
+pulumi config set --path 'github:appAuth.id' <app_id>
+pulumi config set --path 'github:appAuth.installationId' <app_installation_id>
+pulumi config set --secret --path 'github:appAuth.pemFile' <app_pem_file>
 ```
 
-> When using environment variables, an empty `appAuth` block is required to allow provider configurations from environment variables to be specified. See: <https://github.com/pulumi/pulumi-plugin-sdk/issues/142>
+> When using environment variables, an empty `appAuth` block is required to allow provider configurations from environment variables to be specified. See: <https://github.com/hashicorp/terraform-plugin-sdk/issues/142>
 #### .env
 
 ```shell
@@ -265,14 +199,8 @@ export GITHUB_APP_PEM_FILE="..." # Required: Contents of the PEM file for the Gi
 ```
 #### main.tf
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    github:owner:
-        value: 'TODO: var.github_organization'
-
+```bash
+pulumi config set github:owner <github_organization>
 ```
 ### GitHub CLI Authentication
 
@@ -283,14 +211,8 @@ When using the GitHub CLI authentication fallback, you can optionally specify th
 export GH_PATH="/path/to/gh" # Optional: Specify the path to the GitHub CLI executable if not in system PATH
 ```
 #### main.tf
-
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-
-```
 ## Configuration Reference
+### Optional
 
 - `appAuth` (Block List, Max: 1) Authenticate using a GitHub App. (see below for nested schema)
 - `baseUrl` (String) The base URL for the GitHub API; this defaults to the GitHub API URL. If you are using GitHub Enterprise Server (GHES) or GitHub Enterprise Cloud with Data Residency (GHEC-DR), this is required. This can also be set by the `GITHUB_BASE_URL` environment variable.

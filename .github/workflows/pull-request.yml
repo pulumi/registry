@@ -174,7 +174,7 @@ jobs:
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.15.0"
+          node-version: "26.15.1"
           cache: 'yarn'
 
       - name: Yarn Install
@@ -196,7 +196,7 @@ jobs:
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.15.0"
+          node-version: "26.15.1"
           cache: 'yarn'
 
       - name: Yarn Install
@@ -246,7 +246,7 @@ jobs:
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.15.0"
+          node-version: "26.15.1"
 
       - name: Run tests
         run: make test-infra
@@ -277,7 +277,7 @@ jobs:
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.15.0"
+          node-version: "26.15.1"
           cache: 'yarn'
           cache-dependency-path: |
             yarn.lock
@@ -420,7 +420,7 @@ jobs:
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.15.0"
+          node-version: "26.15.1"
           cache: 'yarn'
           cache-dependency-path: |
             yarn.lock
@@ -546,7 +546,7 @@ jobs:
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.15.0"
+          node-version: "26.15.1"
 
       - name: Install s5cmd for fast S3 uploads
         run: |
@@ -612,7 +612,7 @@ jobs:
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.15.0"
+          node-version: "26.15.1"
           cache: 'yarn'
 
       - name: Turn off dependency install scripts

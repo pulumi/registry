@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-vsphere/v4.19.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-vsphere/v4.19.1/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-vsphere/blob/v4.19.0/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-vsphere/blob/v4.19.1/docs/_index.md
 title: Vsphere Provider
 meta_desc: Provides an overview on how to configure the Pulumi Vsphere provider.
 layout: package
@@ -15,12 +14,13 @@ The Vsphere provider is available as a package in all Pulumi languages:
 * JavaScript/TypeScript: [`@pulumi/vsphere`](https://www.npmjs.com/package/@pulumi/vsphere)
 * Python: [`pulumi-vsphere`](https://pypi.org/project/pulumi-vsphere/)
 * Go: [`github.com/pulumi/pulumi-vsphere/sdk/v4/go/vsphere`](https://github.com/pulumi/pulumi-vsphere)
-* .NET: [`Pulumi.Vsphere`](https://www.nuget.org/packages/Pulumi.Vsphere)
+* .NET: [`Pulumi.VSphere`](https://www.nuget.org/packages/Pulumi.VSphere)
 * Java: [`com.pulumi/vsphere`](https://central.sonatype.com/artifact/com.pulumi/vsphere)
 
 ## Overview
 
-<img src="https://raw.githubusercontent.com/vmware/pulumi-provider-vsphere/main/docs/images/icon-color.svg" alt="VMware vSphere" width="150">
+<img src="https://raw.githubusercontent.com/vmware/terraform-provider-vsphere/main/docs/images/icon-color.svg" alt="VMware vSphere" width="150">
+
 This provider gives Pulumi the ability to work with VMware vSphere. This
 provider can be used to manage many aspects of a vSphere environment, including
 virtual machines, standard and distributed switches, datastores, content
@@ -43,33 +43,23 @@ hypervisor.
 
 The following abridged example demonstrates basic usage of the provider to
 provision a virtual machine using the
-[`vsphere.VirtualMachine`](https://www.terraform.io/docs/providers/vsphere/r/virtual_machine.html) resource.
+[`vsphere.VirtualMachine`](https://www.pulumi.com/registry/packages/vsphere/api-docs/virtualmachine/) resource.
 The datacenter, datastore, resource pool, and network are discovered using the
-[`vsphere.Datacenter`](https://www.terraform.io/docs/providers/vsphere/d/datacenter.html),
-[`vsphere.getDatastore`](https://www.terraform.io/docs/providers/vsphere/d/datastore.html),
-[`vsphere.ResourcePool`](https://www.terraform.io/docs/providers/vsphere/d/resource_pool.html), and
-[`vsphere.getNetwork`](https://www.terraform.io/docs/providers/vsphere/d/network.html) functions respectively.
+[`vsphere.getDatacenter`](https://www.pulumi.com/registry/packages/vsphere/api-docs/getdatacenter/),
+[`vsphere.getDatastore`](https://www.pulumi.com/registry/packages/vsphere/api-docs/getdatastore/),
+[`vsphere.getResourcePool`](https://www.pulumi.com/registry/packages/vsphere/api-docs/getresourcepool/), and
+[`vsphere.getNetwork`](https://www.pulumi.com/registry/packages/vsphere/api-docs/getnetwork/) functions respectively.
+
+```bash
+pulumi config set vsphere:user <vsphere_user>
+pulumi config set vsphere:password <vsphere_password>
+pulumi config set vsphere:vsphereServer <vsphere_server>
+pulumi config set vsphere:allowUnverifiedSsl true
+pulumi config set vsphere:apiTimeout 10
+```
 
 {{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
 {{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    vsphere:allowUnverifiedSsl:
-        value: true
-    vsphere:apiTimeout:
-        value: 10
-    vsphere:password:
-        value: 'TODO: var.vsphere_password'
-    vsphere:user:
-        value: 'TODO: var.vsphere_user'
-    vsphere:vsphereServer:
-        value: 'TODO: var.vsphere_server'
-
-```
-
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 import * as vsphere from "@pulumi/vsphere";
@@ -108,24 +98,6 @@ const vm = new vsphere.VirtualMachine("vm", {
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    vsphere:allowUnverifiedSsl:
-        value: true
-    vsphere:apiTimeout:
-        value: 10
-    vsphere:password:
-        value: 'TODO: var.vsphere_password'
-    vsphere:user:
-        value: 'TODO: var.vsphere_user'
-    vsphere:vsphereServer:
-        value: 'TODO: var.vsphere_server'
-
-```
-
 ```python
 import pulumi
 import pulumi_vsphere as vsphere
@@ -155,24 +127,6 @@ vm = vsphere.VirtualMachine("vm",
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    vsphere:allowUnverifiedSsl:
-        value: true
-    vsphere:apiTimeout:
-        value: 10
-    vsphere:password:
-        value: 'TODO: var.vsphere_password'
-    vsphere:user:
-        value: 'TODO: var.vsphere_user'
-    vsphere:vsphereServer:
-        value: 'TODO: var.vsphere_server'
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -235,24 +189,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    vsphere:allowUnverifiedSsl:
-        value: true
-    vsphere:apiTimeout:
-        value: 10
-    vsphere:password:
-        value: 'TODO: var.vsphere_password'
-    vsphere:user:
-        value: 'TODO: var.vsphere_user'
-    vsphere:vsphereServer:
-        value: 'TODO: var.vsphere_server'
-
-```
-
 ```go
 package main
 
@@ -320,24 +256,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    vsphere:allowUnverifiedSsl:
-        value: true
-    vsphere:apiTimeout:
-        value: 10
-    vsphere:password:
-        value: 'TODO: var.vsphere_password'
-    vsphere:user:
-        value: 'TODO: var.vsphere_user'
-    vsphere:vsphereServer:
-        value: 'TODO: var.vsphere_server'
-
-```
-
-```yaml
 resources:
   vm:
     type: vsphere:VirtualMachine
@@ -381,24 +299,6 @@ variables:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    vsphere:allowUnverifiedSsl:
-        value: true
-    vsphere:apiTimeout:
-        value: 10
-    vsphere:password:
-        value: 'TODO: var.vsphere_password'
-    vsphere:user:
-        value: 'TODO: var.vsphere_user'
-    vsphere:vsphereServer:
-        value: 'TODO: var.vsphere_server'
-
-```
-
 ```java
 package generated_program;
 
@@ -593,7 +493,7 @@ There are a some notable exceptions to keep in mind when setting up a restricted
 provisioning user:
 ### Tags
 
-The provider will always attempt to read [tags](https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/vsphere-tags-and-attributes.html) from a
+The provider will always attempt to read [tags](https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/8-0/vcenter-and-host-management-8-0/vsphere-tags-and-attributes.html) from a
 resource, even if you do not have any tags defined. Ensure that your user has
 access to read tags.
 ### Events
@@ -624,11 +524,11 @@ minimizing the issues that can arise from the flexibility in how an individual
 object's name or inventory path can be supplied.
 
 There are several functions (such as
-[`vsphere.Datacenter`](https://www.terraform.io/docs/providers/vsphere/d/datacenter.html),
-[`vsphere.Host`](https://www.terraform.io/docs/providers/vsphere/d/host.html),
-[`vsphere.ResourcePool`](https://www.terraform.io/docs/providers/vsphere/d/resource_pool.html),
-[`vsphere.getDatastore`](https://www.terraform.io/docs/providers/vsphere/d/datastore.html), and
-[`vsphere.getNetwork`](https://www.terraform.io/docs/providers/vsphere/d/network.html)) that assist with searching for a
+[`vsphere.getDatacenter`](https://www.pulumi.com/registry/packages/vsphere/api-docs/getdatacenter/),
+[`vsphere.getHost`](https://www.pulumi.com/registry/packages/vsphere/api-docs/gethost/),
+[`vsphere.getResourcePool`](https://www.pulumi.com/registry/packages/vsphere/api-docs/getresourcepool/),
+[`vsphere.getDatastore`](https://www.pulumi.com/registry/packages/vsphere/api-docs/getdatastore/), and
+[`vsphere.getNetwork`](https://www.pulumi.com/registry/packages/vsphere/api-docs/getnetwork/)) that assist with searching for a
 specific resource. For usage details on a specific function, look for a
 link in the provider documentation. In addition, most vSphere
 resources in Pulumi supply the managed object ID (or UUID, when it makes

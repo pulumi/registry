@@ -1,8 +1,7 @@
 ---
-# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-snowflake/v2.23.0/docs/_index.md
+# WARNING: this file was fetched from https://raw.githubusercontent.com/pulumi/pulumi-snowflake/v2.24.0/docs/_index.md
 # Do not edit by hand unless you're certain you know what you are doing!
-edit_url: https://github.com/pulumi/pulumi-snowflake/blob/v2.23.0/docs/_index.md
-# *** WARNING: This file was auto-generated. Do not edit by hand unless you're certain you know what you are doing! ***
+edit_url: https://github.com/pulumi/pulumi-snowflake/blob/v2.24.0/docs/_index.md
 title: Snowflake Provider
 meta_desc: Provides an overview on how to configure the Pulumi Snowflake provider.
 layout: package
@@ -22,6 +21,8 @@ The Snowflake provider is available as a package in all Pulumi languages:
 
 > **Disclaimer** The project is in GA version, but some features are in preview. Such resources and functions are considered preview features in the provider, regardless of their state in Snowflake. We do not guarantee their stability. They will be reworked and marked as a stable feature in future releases. Breaking changes in these features are expected, even without bumping the major version. They are disabled by default. To use them, add the relevant feature name to `previewFeaturesEnabled` field in the provider configuration. The list of preview features is available below. Please always refer to the Getting Help section in our Github repo to best determine how to get help for your questions. You can also use `experimentalFeaturesEnabled` to opt into experiments that alter the provider's behavior; those opt-in experiments are still considered preview, even when applied to stable resources. Experiments that are enabled by default are no longer preview: they are the provider's current default behavior, with an opt-out via `experimentalFeaturesDisabled`.
 
+> **Note** If Snowflake Trust Center reports a finding for the provider (for example, `Go-<driver version>-terraform-provider-snowflake`), check the Trust Center findings guide to learn how to read and act on it.
+
 > **Sensitive values** Important: Do not include credentials, personal identifiers, or other regulated or sensitive information (e.g., GDPR, HIPAA, PCI-DSS data) in non-sensitive fields. Snowflake marks specific fields as sensitive—such as passwords, private keys, and tokens, meaning these fields will not appear in logs. Each sensitive field is properly marked in the documentation. All other fields are treated as non-sensitive by default. Some of them, like task's configuration, may contain sensitive information but are not marked as sensitive - you are responsible for safeguarding these fields according to your organization's security standards and regulatory requirements. Snowflake will not be liable for any exposure of data placed in non-sensitive fields. Read more in the Sensitive values limitations section.
 
 This is a pulumi provider plugin for managing [Snowflake](https://www.snowflake.com/) accounts.
@@ -30,267 +31,28 @@ Coverage is focused on part of Snowflake related to access control.
 
 This is an example configuration of the provider. More examples are provided below.
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    snowflake:accountName:
-        value: '...'
-    snowflake:host:
-        value: '...'
-    snowflake:organizationName:
-        value: '...'
-    snowflake:params:
-        value:
-            query_tag: '...'
-    snowflake:password:
-        value: '...'
-    snowflake:role:
-        value: '...'
-    snowflake:user:
-        value: '...'
-    snowflake:warehouse:
-        value: '...'
-
+```bash
+pulumi config set snowflake:organizationName ...
+pulumi config set snowflake:accountName ...
+pulumi config set snowflake:user ...
+pulumi config set --secret snowflake:password ...
+pulumi config set snowflake:role ...
+pulumi config set snowflake:host ...
+pulumi config set snowflake:warehouse ...
+pulumi config set --path 'snowflake:params.query_tag' ...
 ```
 
-```typescript
-import * as pulumi from "@pulumi/pulumi";
-
+```bash
+pulumi config set snowflake:organizationName ...
+pulumi config set snowflake:accountName ...
+pulumi config set snowflake:user ...
+pulumi config set snowflake:authenticator SNOWFLAKE_JWT
+pulumi config set --secret snowflake:privateKey '-----BEGIN ENCRYPTED PRIVATE KEY-----...'
+pulumi config set --secret snowflake:privateKeyPassphrase passphrase
 ```
 
-{{% /choosable %}}
-{{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    snowflake:accountName:
-        value: '...'
-    snowflake:host:
-        value: '...'
-    snowflake:organizationName:
-        value: '...'
-    snowflake:params:
-        value:
-            query_tag: '...'
-    snowflake:password:
-        value: '...'
-    snowflake:role:
-        value: '...'
-    snowflake:user:
-        value: '...'
-    snowflake:warehouse:
-        value: '...'
-
-```
-
-```python
-import pulumi
-
-```
-
-{{% /choosable %}}
-{{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    snowflake:accountName:
-        value: '...'
-    snowflake:host:
-        value: '...'
-    snowflake:organizationName:
-        value: '...'
-    snowflake:params:
-        value:
-            query_tag: '...'
-    snowflake:password:
-        value: '...'
-    snowflake:role:
-        value: '...'
-    snowflake:user:
-        value: '...'
-    snowflake:warehouse:
-        value: '...'
-
-```
-
-```csharp
-using System.Collections.Generic;
-using System.Linq;
-using Pulumi;
-
-return await Deployment.RunAsync(() =>
-{
-});
-
-```
-
-{{% /choosable %}}
-{{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    snowflake:accountName:
-        value: '...'
-    snowflake:host:
-        value: '...'
-    snowflake:organizationName:
-        value: '...'
-    snowflake:params:
-        value:
-            query_tag: '...'
-    snowflake:password:
-        value: '...'
-    snowflake:role:
-        value: '...'
-    snowflake:user:
-        value: '...'
-    snowflake:warehouse:
-        value: '...'
-
-```
-
-```go
-package main
-
-import (
-	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-)
-
-func main() {
-	pulumi.Run(func(ctx *pulumi.Context) error {
-		return nil
-	})
-}
-```
-
-{{% /choosable %}}
-{{% choosable language yaml %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    snowflake:accountName:
-        value: '...'
-    snowflake:host:
-        value: '...'
-    snowflake:organizationName:
-        value: '...'
-    snowflake:params:
-        value:
-            query_tag: '...'
-    snowflake:password:
-        value: '...'
-    snowflake:role:
-        value: '...'
-    snowflake:user:
-        value: '...'
-    snowflake:warehouse:
-        value: '...'
-
-```
-
-```yaml
-{}
-```
-
-{{% /choosable %}}
-{{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    snowflake:accountName:
-        value: '...'
-    snowflake:host:
-        value: '...'
-    snowflake:organizationName:
-        value: '...'
-    snowflake:params:
-        value:
-            query_tag: '...'
-    snowflake:password:
-        value: '...'
-    snowflake:role:
-        value: '...'
-    snowflake:user:
-        value: '...'
-    snowflake:warehouse:
-        value: '...'
-
-```
-
-```java
-package generated_program;
-
-import com.pulumi.Context;
-import com.pulumi.Pulumi;
-import com.pulumi.core.Output;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Map;
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-
-public class App {
-    public static void main(String[] args) {
-        Pulumi.run(App::stack);
-    }
-
-    public static void stack(Context ctx) {
-    }
-}
-```
-
-{{% /choosable %}}
-{{% choosable language hcl %}}
-```hcl
-Example currently unavailable in this language
-```
-
-{{% /choosable %}}
-{{< /chooser >}}
-
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    snowflake:accountName:
-        value: '...'
-    snowflake:authenticator:
-        value: SNOWFLAKE_JWT
-    snowflake:organizationName:
-        value: '...'
-    snowflake:privateKey:
-        value: '-----BEGIN ENCRYPTED PRIVATE KEY-----...'
-    snowflake:privateKeyPassphrase:
-        value: passphrase
-    snowflake:user:
-        value: '...'
-
-```
-
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    snowflake:profile:
-        value: securityadmin
-
+```bash
+pulumi config set snowflake:profile securityadmin
 ```
 ## Configuration Reference
 
@@ -300,6 +62,7 @@ config:
 
 > **Note** If a field has a default value, it is shown next to the type in the schema. Most of the values in provider schema can be sourced from environment value (check field descriptions), but If a specified environment variable is not found, then the driver's default value is used instead.
 ## Configuration Reference
+### Optional
 
 - `account` (String) Specifies the Snowflake account identifier. Can be provided in the `org-name` format (e.g. `"myorg-myaccount"`) or as an account locator (e.g. `"xy12345"`). Use as a fallback when `accountName` and `organizationName` are not set. If both `accountName` and `organizationName` are set, they take precedence. Requires the `PROVIDER_CONFIGURATION_ACCOUNT_FALLBACK` experiment to be enabled. Can also be sourced from the `SNOWFLAKE_ACCOUNT` environment variable; without the experiment, the variable's value is ignored with a warning instead of resulting in an error.
 - `accountName` (String) Specifies your Snowflake account name assigned by Snowflake. For information about account identifiers, see the [Snowflake documentation](https://docs.snowflake.com/en/user-guide/admin-account-identifier#account-name). Required unless using `profile`. Can also be sourced from the `SNOWFLAKE_ACCOUNT_NAME` environment variable.
@@ -320,8 +83,8 @@ config:
 - `disableTelemetry` (Boolean, Deprecated) This field is deprecated. It will be removed in the next major release. Use `params` to set `CLIENT_TELEMETRY_ENABLED` session parameter instead. Setting this field adds `CLIENT_TELEMETRY_ENABLED` with value `false` to `params`. Disables telemetry in the driver. Can also be sourced from the `DISABLE_TELEMETRY` environment variable.
 - `driverTracing` (String) Specifies the logging level to be used by the driver. Valid options are (case-insensitive): `TRACE` | `DEBUG` | `INFO` | `WARN` | `ERROR` | `FATAL` | `OFF`. The following values are deprecated and will be removed in v3: `WARNING` (uses `WARN` instead), `PRINT` (uses `INFO` instead), `PANIC` (uses `FATAL` instead). Can also be sourced from the `SNOWFLAKE_DRIVER_TRACING` environment variable.
 - `enableSingleUseRefreshTokens` (Boolean) Enables single use refresh tokens for Snowflake IdP. Can also be sourced from the `SNOWFLAKE_ENABLE_SINGLE_USE_REFRESH_TOKENS` environment variable.
-- `experimentalFeaturesDisabled` (Set of String) A list of experimental features to disable. Use this to opt out of experiments that are enabled by default (current default behavior, not preview features). This field can not be set with environmental variables. Check more details in the experimental features section. Experiments you can disable are: `WAREHOUSE_SHOW_IMPROVED_PERFORMANCE` | `GRANTS_STRICT_PRIVILEGE_MANAGEMENT` | `PARAMETERS_IGNORE_VALUE_CHANGES_IF_NOT_ON_OBJECT_LEVEL` | `USER_ENABLE_DEFAULT_WORKLOAD_IDENTITY` | `GRANTS_IMPORT_VALIDATION` | `GRANTS_SAFE_DESTROY` | `TAG_ASSOCIATION_SAFE_DESTROY` | `GRANT_ACCOUNT_ROLE_SAFE_PUBLIC_ROLE` | `INHERITED_GRANTS`. Promoted and discontinued experiment names are still accepted as no-ops. Opt-in experiment names are accepted with a warning: opt-in experiments are disabled unless listed in `experimentalFeaturesEnabled`, so they don't need to be listed here.
-- `experimentalFeaturesEnabled` (Set of String) A list of opt-in experimental features to enable. Opt-in experiments are not yet stable; enabling one is still considered a preview feature, even when applied to a stable resource. Experiments that are already enabled by default are not preview — listing them here is redundant. These switches offer experiments altering the provider behavior. This field can not be set with environmental variables. Check more details in the experimental features section. Opt-in experiments you can enable are: `PARAMETERS_REDUCED_OUTPUT` | `TAGS_ALLOW_EMPTY_ALLOWED_VALUES` | `IMPORT_BOOLEAN_DEFAULT` | `IMPORT_PERMISSIVE_MODE` | `GRANT_ACCOUNT_ROLE_SHOW_CACHING` | `ACCOUNT_ROLE_SHOW_CACHING` | `GRANTS_SHOW_CACHING` | `HIERARCHY_RENAMES` | `OBJECT_PARAMETER_UNSET_ON_DELETE` | `OBJECT_PARAMETER_PARSE_ON_SET` | `AUTHENTICATOR_EXPLICIT_ONLY` | `PROVIDER_CONFIGURATION_ACCOUNT_FALLBACK` | `ACCOUNT_PARAMETER_CATALOG_WRITE_PATH` | `WRITE_ONLY_ATTRIBUTES`. Names of experiments that are enabled by default, promoted, or discontinued are still accepted (listing them is redundant or a no-op; see the experimental features section).
+- `experimentalFeaturesDisabled` (Set of String) A list of experimental features to disable. Use this to opt out of experiments that are enabled by default (current default behavior, not preview features). This field can not be set with environmental variables. Check more details in the experimental features section. Experiments you can disable are: `OBJECT_PARAMETER_PARSE_ON_SET` | `ACCOUNT_PARAMETER_CATALOG_WRITE_PATH`. Promoted and discontinued experiment names are still accepted as no-ops. Opt-in experiment names are accepted with a warning: opt-in experiments are disabled unless listed in `experimentalFeaturesEnabled`, so they don't need to be listed here.
+- `experimentalFeaturesEnabled` (Set of String) A list of opt-in experimental features to enable. Opt-in experiments are not yet stable; enabling one is still considered a preview feature, even when applied to a stable resource. Experiments that are already enabled by default are not preview — listing them here is redundant. These switches offer experiments altering the provider behavior. This field can not be set with environmental variables. Check more details in the experimental features section. Opt-in experiments you can enable are: `PARAMETERS_REDUCED_OUTPUT` | `TAGS_ALLOW_EMPTY_ALLOWED_VALUES` | `IMPORT_BOOLEAN_DEFAULT` | `IMPORT_PERMISSIVE_MODE` | `GRANT_ACCOUNT_ROLE_SHOW_CACHING` | `ACCOUNT_ROLE_SHOW_CACHING` | `GRANTS_SHOW_CACHING` | `HIERARCHY_RENAMES` | `OBJECT_PARAMETER_UNSET_ON_DELETE` | `AUTHENTICATOR_EXPLICIT_ONLY` | `PROVIDER_CONFIGURATION_ACCOUNT_FALLBACK` | `WRITE_ONLY_ATTRIBUTES` | `FAILOVER_GROUP_READ_ONLY_AUTO_SWITCH`. Names of experiments that are enabled by default, promoted, or discontinued are still accepted (listing them is redundant or a no-op; see the experimental features section).
 - `externalBrowserTimeout` (Number) The timeout in seconds for the external browser to complete the authentication. Can also be sourced from the `SNOWFLAKE_EXTERNAL_BROWSER_TIMEOUT` environment variable.
 - `host` (String) Specifies a custom host value used by the driver for privatelink connections. Can also be sourced from the `SNOWFLAKE_HOST` environment variable.
 - `includeRetryReason` (String) Should retried request contain retry reason. Can also be sourced from the `SNOWFLAKE_INCLUDE_RETRY_REASON` environment variable.
@@ -348,7 +111,7 @@ config:
 - `passcodeInPassword` (Boolean) False by default. Set to true if the MFA passcode is embedded to the configured password. Can also be sourced from the `SNOWFLAKE_PASSCODE_IN_PASSWORD` environment variable.
 - `password` (String, Sensitive) Password for user + password or [token](https://docs.snowflake.com/en/user-guide/programmatic-access-tokens#generating-a-programmatic-access-token) for [PAT auth](https://docs.snowflake.com/en/user-guide/programmatic-access-tokens). Cannot be used with `privateKey` and `privateKeyPassphrase`. Can also be sourced from the `SNOWFLAKE_PASSWORD` environment variable.
 - `port` (Number) Specifies a custom port value used by the driver for privatelink connections. Can also be sourced from the `SNOWFLAKE_PORT` environment variable.
-- `previewFeaturesEnabled` (Set of String) A list of preview features that are handled by the provider. See preview features list. Preview features may have breaking changes in future releases, even without raising the major version. This field can not be set with environmental variables. Preview features that can be enabled are: <code>snowflake_account_password_policy_attachment_resource</code> | <code>snowflake_alert_resource</code> | <code>snowflake_alerts_datasource</code> | <code>snowflake_api_integration_resource</code> | <code>snowflake_backup_policies_datasource</code> | <code>snowflake_backup_policy_resource</code> | <code>snowflake_code_bundle_resource</code> | <code>snowflake_code_bundles_datasource</code> | <code>snowflake_cortex_search_service_resource</code> | <code>snowflake_cortex_search_services_datasource</code> | <code>snowflake_current_account_datasource</code> | <code>snowflake_database_datasource</code> | <code>snowflake_database_role_datasource</code> | <code>snowflake_dynamic_table_resource</code> | <code>snowflake_dynamic_tables_datasource</code> | <code>snowflake_external_access_integration_resource</code> | <code>snowflake_external_access_integrations_datasource</code> | <code>snowflake_external_function_resource</code> | <code>snowflake_external_functions_datasource</code> | <code>snowflake_external_table_resource</code> | <code>snowflake_external_tables_datasource</code> | <code>snowflake_failover_group_resource</code> | <code>snowflake_failover_groups_datasource</code> | <code>snowflake_file_format_resource</code> | <code>snowflake_function_java_resource</code> | <code>snowflake_function_javascript_resource</code> | <code>snowflake_function_python_resource</code> | <code>snowflake_function_scala_resource</code> | <code>snowflake_function_sql_resource</code> | <code>snowflake_functions_datasource</code> | <code>snowflake_hybrid_table_resource</code> | <code>snowflake_hybrid_tables_datasource</code> | <code>snowflake_iceberg_table_resource</code> | <code>snowflake_iceberg_table_from_aws_glue_resource</code> | <code>snowflake_iceberg_table_from_delta_files_resource</code> | <code>snowflake_iceberg_table_from_files_resource</code> | <code>snowflake_iceberg_table_from_rest_resource</code> | <code>snowflake_iceberg_tables_datasource</code> | <code>snowflake_intelligence_cortex_agent_attachment_resource</code> | <code>snowflake_job_service_resource</code> | <code>snowflake_managed_account_resource</code> | <code>snowflake_materialized_view_resource</code> | <code>snowflake_materialized_views_datasource</code> | <code>snowflake_network_policy_attachment_resource</code> | <code>snowflake_notebook_resource</code> | <code>snowflake_notebooks_datasource</code> | <code>snowflake_email_notification_integration_resource</code> | <code>snowflake_notification_integration_resource</code> | <code>snowflake_object_parameter_resource</code> | <code>snowflake_pipe_resource</code> | <code>snowflake_pipes_datasource</code> | <code>snowflake_postgres_instance_resource</code> | <code>snowflake_postgres_mirror_resource</code> | <code>snowflake_postgres_mirrors_datasource</code> | <code>snowflake_current_role_datasource</code> | <code>snowflake_semantic_view_resource</code> | <code>snowflake_semantic_views_datasource</code> | <code>snowflake_sequence_resource</code> | <code>snowflake_sequences_datasource</code> | <code>snowflake_share_resource</code> | <code>snowflake_shares_datasource</code> | <code>snowflake_parameters_datasource</code> | <code>snowflake_procedure_java_resource</code> | <code>snowflake_procedure_javascript_resource</code> | <code>snowflake_procedure_python_resource</code> | <code>snowflake_procedure_scala_resource</code> | <code>snowflake_procedure_sql_resource</code> | <code>snowflake_procedures_datasource</code> | <code>snowflake_projection_policies_datasource</code> | <code>snowflake_projection_policy_resource</code> | <code>snowflake_replication_group_resource</code> | <code>snowflake_replication_group_secondary_resource</code> | <code>snowflake_replication_groups_datasource</code> | <code>snowflake_stage_resource</code> | <code>snowflake_stages_datasource</code> | <code>snowflake_storage_integration_resource</code> | <code>snowflake_system_generate_scim_access_token_datasource</code> | <code>snowflake_system_get_aws_sns_iam_policy_datasource</code> | <code>snowflake_system_get_privatelink_config_datasource</code> | <code>snowflake_system_get_snowflake_platform_info_datasource</code> | <code>snowflake_table_column_masking_policy_application_resource</code> | <code>snowflake_table_constraint_resource</code> | <code>snowflake_table_resource</code> | <code>snowflake_tables_datasource</code> | <code>snowflake_user_password_policy_attachment_resource</code> | <code>snowflake_user_public_keys_resource</code>. Promoted features that are stable and are enabled by default are: <code>snowflake_account_authentication_policy_attachment_resource</code> | <code>snowflake_account_session_policy_attachment_resource</code> | <code>snowflake_api_integration_amazon_api_gateway_resource</code> | <code>snowflake_api_integration_azure_api_management_resource</code> | <code>snowflake_api_integration_external_mcp_dynamic_client_resource</code> | <code>snowflake_api_integration_external_mcp_oauth2_resource</code> | <code>snowflake_api_integration_git_repository_github_app_resource</code> | <code>snowflake_api_integration_git_repository_oauth2_resource</code> | <code>snowflake_api_integration_git_repository_private_link_resource</code> | <code>snowflake_api_integration_git_repository_token_resource</code> | <code>snowflake_api_integration_google_cloud_api_gateway_resource</code> | <code>snowflake_api_integrations_datasource</code> | <code>snowflake_authentication_policies_datasource</code> | <code>snowflake_authentication_policy_resource</code> | <code>snowflake_catalog_integration_aws_glue_resource</code> | <code>snowflake_catalog_integration_iceberg_rest_resource</code> | <code>snowflake_catalog_integration_object_storage_resource</code> | <code>snowflake_catalog_integration_open_catalog_resource</code> | <code>snowflake_catalog_integrations_datasource</code> | <code>snowflake_compute_pool_resource</code> | <code>snowflake_compute_pools_datasource</code> | <code>snowflake_cortex_agent_resource</code> | <code>snowflake_cortex_agents_datasource</code> | <code>snowflake_current_account_resource</code> | <code>snowflake_current_organization_account_resource</code> | <code>snowflake_stage_external_azure_resource</code> | <code>snowflake_stage_external_gcs_resource</code> | <code>snowflake_stage_external_s3_compatible_resource</code> | <code>snowflake_stage_external_s3_resource</code> | <code>snowflake_external_volume_resource</code> | <code>snowflake_external_volumes_datasource</code> | <code>snowflake_file_format_avro_resource</code> | <code>snowflake_file_format_csv_resource</code> | <code>snowflake_file_format_json_resource</code> | <code>snowflake_file_format_orc_resource</code> | <code>snowflake_file_format_parquet_resource</code> | <code>snowflake_file_format_xml_resource</code> | <code>snowflake_file_formats_datasource</code> | <code>snowflake_git_repositories_datasource</code> | <code>snowflake_git_repository_resource</code> | <code>snowflake_image_repositories_datasource</code> | <code>snowflake_image_repository_resource</code> | <code>snowflake_stage_internal_resource</code> | <code>snowflake_listing_resource</code> | <code>snowflake_listings_datasource</code> | <code>snowflake_mcp_server_resource</code> | <code>snowflake_mcp_servers_datasource</code> | <code>snowflake_network_rule_resource</code> | <code>snowflake_network_rules_datasource</code> | <code>snowflake_openflow_connector_definitions_datasource</code> | <code>snowflake_openflow_connector_resource</code> | <code>snowflake_openflow_connectors_datasource</code> | <code>snowflake_openflow_deployment_byoc_resource</code> | <code>snowflake_openflow_deployment_snowflake_managed_resource</code> | <code>snowflake_openflow_deployments_datasource</code> | <code>snowflake_openflow_runtime_resource</code> | <code>snowflake_openflow_runtimes_datasource</code> | <code>snowflake_password_policies_datasource</code> | <code>snowflake_password_policy_resource</code> | <code>snowflake_service_resource</code> | <code>snowflake_services_datasource</code> | <code>snowflake_session_policies_datasource</code> | <code>snowflake_session_policy_resource</code> | <code>snowflake_storage_integration_aws_resource</code> | <code>snowflake_storage_integration_azure_resource</code> | <code>snowflake_storage_integration_gcs_resource</code> | <code>snowflake_storage_integrations_datasource</code> | <code>snowflake_storage_lifecycle_policies_datasource</code> | <code>snowflake_storage_lifecycle_policy_resource</code> | <code>snowflake_table_storage_lifecycle_policy_attachment_resource</code> | <code>snowflake_user_authentication_policy_attachment_resource</code> | <code>snowflake_user_programmatic_access_token_resource</code> | <code>snowflake_user_programmatic_access_tokens_datasource</code> | <code>snowflake_user_session_policy_attachment_resource</code> | <code>snowflake_warehouse_adaptive_resource</code> | <code>snowflake_warehouse_interactive_resource</code>. Promoted features can be safely removed from this field. They will be removed in the next major version.
+- `previewFeaturesEnabled` (Set of String) A list of preview features that are handled by the provider. See preview features list. Preview features may have breaking changes in future releases, even without raising the major version. This field can not be set with environmental variables. Preview features that can be enabled are: <code>snowflake_account_password_policy_attachment_resource</code> | <code>snowflake_aggregation_policies_datasource</code> | <code>snowflake_aggregation_policy_resource</code> | <code>snowflake_alert_resource</code> | <code>snowflake_alerts_datasource</code> | <code>snowflake_api_integration_resource</code> | <code>snowflake_backup_policies_datasource</code> | <code>snowflake_backup_policy_resource</code> | <code>snowflake_backup_set_resource</code> | <code>snowflake_backup_sets_datasource</code> | <code>snowflake_code_bundle_resource</code> | <code>snowflake_code_bundles_datasource</code> | <code>snowflake_cortex_search_service_resource</code> | <code>snowflake_cortex_search_services_datasource</code> | <code>snowflake_current_account_datasource</code> | <code>snowflake_data_movement_policies_datasource</code> | <code>snowflake_data_movement_policy_resource</code> | <code>snowflake_data_movement_rule_resource</code> | <code>snowflake_data_movement_rules_datasource</code> | <code>snowflake_database_datasource</code> | <code>snowflake_database_role_datasource</code> | <code>snowflake_dbt_project_resource</code> | <code>snowflake_dbt_projects_datasource</code> | <code>snowflake_dcm_project_resource</code> | <code>snowflake_dcm_projects_datasource</code> | <code>snowflake_dynamic_table_resource</code> | <code>snowflake_dynamic_tables_datasource</code> | <code>snowflake_external_access_integration_resource</code> | <code>snowflake_external_access_integrations_datasource</code> | <code>snowflake_external_function_resource</code> | <code>snowflake_external_functions_datasource</code> | <code>snowflake_external_table_resource</code> | <code>snowflake_external_tables_datasource</code> | <code>snowflake_failover_group_resource</code> | <code>snowflake_failover_group_secondary_resource</code> | <code>snowflake_failover_groups_datasource</code> | <code>snowflake_file_format_resource</code> | <code>snowflake_function_java_resource</code> | <code>snowflake_function_javascript_resource</code> | <code>snowflake_function_python_resource</code> | <code>snowflake_function_scala_resource</code> | <code>snowflake_function_sql_resource</code> | <code>snowflake_functions_datasource</code> | <code>snowflake_hybrid_table_resource</code> | <code>snowflake_hybrid_tables_datasource</code> | <code>snowflake_iceberg_table_resource</code> | <code>snowflake_iceberg_table_from_aws_glue_resource</code> | <code>snowflake_iceberg_table_from_delta_files_resource</code> | <code>snowflake_iceberg_table_from_files_resource</code> | <code>snowflake_iceberg_table_from_rest_resource</code> | <code>snowflake_iceberg_tables_datasource</code> | <code>snowflake_intelligence_cortex_agent_attachment_resource</code> | <code>snowflake_job_service_resource</code> | <code>snowflake_join_policies_datasource</code> | <code>snowflake_join_policy_resource</code> | <code>snowflake_maintenance_policies_datasource</code> | <code>snowflake_maintenance_policy_resource</code> | <code>snowflake_managed_account_resource</code> | <code>snowflake_materialized_view_resource</code> | <code>snowflake_materialized_views_datasource</code> | <code>snowflake_network_policy_attachment_resource</code> | <code>snowflake_notebook_resource</code> | <code>snowflake_notebooks_datasource</code> | <code>snowflake_email_notification_integration_resource</code> | <code>snowflake_notification_integration_resource</code> | <code>snowflake_notification_integration_email_resource</code> | <code>snowflake_notification_integration_inbound_azure_storage_queue_resource</code> | <code>snowflake_notification_integration_inbound_gcp_pubsub_resource</code> | <code>snowflake_notification_integration_inbound_multi_queue_resource</code> | <code>snowflake_notification_integration_outbound_aws_sns_resource</code> | <code>snowflake_notification_integration_outbound_azure_event_grid_resource</code> | <code>snowflake_notification_integration_outbound_gcp_pubsub_resource</code> | <code>snowflake_notification_integration_webhook_resource</code> | <code>snowflake_notification_integrations_datasource</code> | <code>snowflake_object_parameter_resource</code> | <code>snowflake_pipe_resource</code> | <code>snowflake_pipes_datasource</code> | <code>snowflake_postgres_instance_resource</code> | <code>snowflake_postgres_mirror_resource</code> | <code>snowflake_postgres_mirrors_datasource</code> | <code>snowflake_current_role_datasource</code> | <code>snowflake_semantic_view_resource</code> | <code>snowflake_semantic_views_datasource</code> | <code>snowflake_sequence_resource</code> | <code>snowflake_sequences_datasource</code> | <code>snowflake_share_resource</code> | <code>snowflake_shares_datasource</code> | <code>snowflake_parameters_datasource</code> | <code>snowflake_privacy_policies_datasource</code> | <code>snowflake_privacy_policy_resource</code> | <code>snowflake_procedure_java_resource</code> | <code>snowflake_procedure_javascript_resource</code> | <code>snowflake_procedure_python_resource</code> | <code>snowflake_procedure_scala_resource</code> | <code>snowflake_procedure_sql_resource</code> | <code>snowflake_procedures_datasource</code> | <code>snowflake_projection_policies_datasource</code> | <code>snowflake_projection_policy_resource</code> | <code>snowflake_replication_group_resource</code> | <code>snowflake_replication_group_secondary_resource</code> | <code>snowflake_replication_groups_datasource</code> | <code>snowflake_stage_resource</code> | <code>snowflake_stages_datasource</code> | <code>snowflake_storage_integration_resource</code> | <code>snowflake_system_generate_scim_access_token_datasource</code> | <code>snowflake_system_get_aws_sns_iam_policy_datasource</code> | <code>snowflake_system_get_privatelink_config_datasource</code> | <code>snowflake_system_get_snowflake_egress_ip_ranges_datasource</code> | <code>snowflake_system_get_snowflake_platform_info_datasource</code> | <code>snowflake_table_column_masking_policy_application_resource</code> | <code>snowflake_table_constraint_resource</code> | <code>snowflake_table_resource</code> | <code>snowflake_tables_datasource</code> | <code>snowflake_user_password_policy_attachment_resource</code> | <code>snowflake_user_public_keys_resource</code>. Promoted features that are stable and are enabled by default are: <code>snowflake_account_authentication_policy_attachment_resource</code> | <code>snowflake_account_session_policy_attachment_resource</code> | <code>snowflake_api_integration_amazon_api_gateway_resource</code> | <code>snowflake_api_integration_azure_api_management_resource</code> | <code>snowflake_api_integration_external_mcp_dynamic_client_resource</code> | <code>snowflake_api_integration_external_mcp_oauth2_resource</code> | <code>snowflake_api_integration_git_repository_github_app_resource</code> | <code>snowflake_api_integration_git_repository_oauth2_resource</code> | <code>snowflake_api_integration_git_repository_private_link_resource</code> | <code>snowflake_api_integration_git_repository_token_resource</code> | <code>snowflake_api_integration_google_cloud_api_gateway_resource</code> | <code>snowflake_api_integrations_datasource</code> | <code>snowflake_authentication_policies_datasource</code> | <code>snowflake_authentication_policy_resource</code> | <code>snowflake_catalog_integration_aws_glue_resource</code> | <code>snowflake_catalog_integration_iceberg_rest_resource</code> | <code>snowflake_catalog_integration_object_storage_resource</code> | <code>snowflake_catalog_integration_open_catalog_resource</code> | <code>snowflake_catalog_integrations_datasource</code> | <code>snowflake_compute_pool_resource</code> | <code>snowflake_compute_pools_datasource</code> | <code>snowflake_cortex_agent_resource</code> | <code>snowflake_cortex_agents_datasource</code> | <code>snowflake_current_account_resource</code> | <code>snowflake_current_organization_account_resource</code> | <code>snowflake_stage_external_azure_resource</code> | <code>snowflake_stage_external_gcs_resource</code> | <code>snowflake_stage_external_s3_compatible_resource</code> | <code>snowflake_stage_external_s3_resource</code> | <code>snowflake_external_volume_resource</code> | <code>snowflake_external_volumes_datasource</code> | <code>snowflake_file_format_avro_resource</code> | <code>snowflake_file_format_csv_resource</code> | <code>snowflake_file_format_json_resource</code> | <code>snowflake_file_format_orc_resource</code> | <code>snowflake_file_format_parquet_resource</code> | <code>snowflake_file_format_xml_resource</code> | <code>snowflake_file_formats_datasource</code> | <code>snowflake_git_repositories_datasource</code> | <code>snowflake_git_repository_resource</code> | <code>snowflake_image_repositories_datasource</code> | <code>snowflake_image_repository_resource</code> | <code>snowflake_stage_internal_resource</code> | <code>snowflake_listing_resource</code> | <code>snowflake_listings_datasource</code> | <code>snowflake_mcp_server_resource</code> | <code>snowflake_mcp_servers_datasource</code> | <code>snowflake_network_rule_resource</code> | <code>snowflake_network_rules_datasource</code> | <code>snowflake_openflow_connector_definitions_datasource</code> | <code>snowflake_openflow_connector_resource</code> | <code>snowflake_openflow_connectors_datasource</code> | <code>snowflake_openflow_deployment_byoc_resource</code> | <code>snowflake_openflow_deployment_snowflake_managed_resource</code> | <code>snowflake_openflow_deployments_datasource</code> | <code>snowflake_openflow_runtime_resource</code> | <code>snowflake_openflow_runtimes_datasource</code> | <code>snowflake_password_policies_datasource</code> | <code>snowflake_password_policy_resource</code> | <code>snowflake_service_resource</code> | <code>snowflake_services_datasource</code> | <code>snowflake_session_policies_datasource</code> | <code>snowflake_session_policy_resource</code> | <code>snowflake_storage_integration_aws_resource</code> | <code>snowflake_storage_integration_azure_resource</code> | <code>snowflake_storage_integration_gcs_resource</code> | <code>snowflake_storage_integrations_datasource</code> | <code>snowflake_storage_lifecycle_policies_datasource</code> | <code>snowflake_storage_lifecycle_policy_resource</code> | <code>snowflake_table_storage_lifecycle_policy_attachment_resource</code> | <code>snowflake_user_authentication_policy_attachment_resource</code> | <code>snowflake_user_programmatic_access_token_resource</code> | <code>snowflake_user_programmatic_access_tokens_datasource</code> | <code>snowflake_user_session_policy_attachment_resource</code> | <code>snowflake_warehouse_adaptive_resource</code> | <code>snowflake_warehouse_interactive_resource</code>. Promoted features can be safely removed from this field. They will be removed in the next major version.
 - `privateKey` (String, Sensitive) Private Key for username+private-key auth. Must be PEM-encoded with literal newlines (escaped `\n` sequences are not supported). See the authentication methods guide. Cannot be used with `password`. Can also be sourced from the `SNOWFLAKE_PRIVATE_KEY` environment variable.
 - `privateKeyPassphrase` (String, Sensitive) Supports the encryption ciphers aes-128-cbc, aes-128-gcm, aes-192-cbc, aes-192-gcm, aes-256-cbc, aes-256-gcm, and des-ede3-cbc. Can also be sourced from the `SNOWFLAKE_PRIVATE_KEY_PASSPHRASE` environment variable.
 - `profile` (String) Sets the profile to read from ~/.snowflake/config file. Can also be sourced from the `SNOWFLAKE_PROFILE` environment variable.
@@ -518,20 +281,11 @@ One of the methods of configuring the provider is in the Pulumi module. Read mor
 
 Example content of the Pulumi file configuration:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    snowflake:accountName:
-        value: '...'
-    snowflake:organizationName:
-        value: '...'
-    snowflake:password:
-        value: '...'
-    snowflake:username:
-        value: '...'
-
+```bash
+pulumi config set snowflake:organizationName ...
+pulumi config set snowflake:accountName ...
+pulumi config set snowflake:username ...
+pulumi config set --secret snowflake:password ...
 ```
 ### Environmental variables
 The second method is to use environmental variables. This is mainly used to provide sensitive values.
@@ -550,14 +304,8 @@ Read [TOML](https://toml.io/en/) specification for more details on the syntax.
 
 Example content of the Pulumi file configuration:
 
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime:
-config:
-    snowflake:profile:
-        value: default
-
+```bash
+pulumi config set snowflake:profile default
 ```
 
 Example content of the TOML file configuration is listed below. Note that this example follows a new TOML format, for the legacy format see examples section.
@@ -590,7 +338,7 @@ Provider uses an established hierarchy of sources. The current behavior is that 
 2. Check if it is present in the environment variables. If yes, use this value. If not, go to step 3.
 3. Check if it is present in the TOML config file (specifically, use the profile name configured in one of the steps above). If yes, use this value. If not, the value is considered empty.
 
-> **Note** Currently `privateKey` and `privateKeyPassphrase` are coupled and must be set in one source (both on Pulumi side or both in TOML config, see <https://github.com/snowflakedb/pulumi-provider-snowflake/issues/3332)>. This will be fixed in the future.
+> **Note** Currently `privateKey` and `privateKeyPassphrase` are coupled and must be set in one source (both on Pulumi side or both in TOML config, see <https://github.com/snowflakedb/terraform-provider-snowflake/issues/3332>). This will be fixed in the future.
 
 > **Note** Currently both legacy and new formats are supported. The new format can be enabled with setting `useLegacyTomlFile = false` in the provider configuration. We encourage using the new format for now, as it will be a default one in v2 version of the provider. The differences between these formats are:
 - The keys in the provider contain an underscore (`_`) as a separator, but the TOML schema has fields without any separator.
@@ -725,127 +473,66 @@ param_key = 'param_value'
 
 An example pulumi configuration file equivalent:
 
-{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
-{{% choosable language typescript %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: nodejs
-config:
-    snowflake:accountName:
-        value: account_name
-    snowflake:authenticator:
-        value: snowflake
-    snowflake:certRevocationCheckMode:
-        value: ADVISORY
-    snowflake:clientIp:
-        value: 1.2.3.4
-    snowflake:clientRequestMfaToken:
-        value: true
-    snowflake:clientStoreTemporaryCredential:
-        value: true
-    snowflake:clientTimeout:
-        value: 40
-    snowflake:crlAllowCertificatesWithoutCrlUrl:
-        value: true
-    snowflake:crlHttpClientTimeout:
-        value: 30
-    snowflake:crlInMemoryCacheDisabled:
-        value: false
-    snowflake:crlOnDiskCacheDisabled:
-        value: true
-    snowflake:disableConsoleLogin:
-        value: true
-    snowflake:disableOcspChecks:
-        value: true
-    snowflake:disableQueryContextCache:
-        value: true
-    snowflake:disableSamlUrlCheck:
-        value: true
-    snowflake:disableTelemetry:
-        value: true
-    snowflake:driverTracing:
-        value: info
-    snowflake:enableSingleUseRefreshTokens:
-        value: true
-    snowflake:externalBrowserTimeout:
-        value: 60
-    snowflake:includeRetryReason:
-        value: true
-    snowflake:insecureMode:
-        value: true
-    snowflake:jwtClientTimeout:
-        value: 50
-    snowflake:jwtExpireTimeout:
-        value: 30
-    snowflake:keepSessionAlive:
-        value: true
-    snowflake:logQueryParameters:
-        value: false
-    snowflake:logQueryText:
-        value: false
-    snowflake:loginTimeout:
-        value: 10
-    snowflake:maxRetryCount:
-        value: 3
-    snowflake:noProxy:
-        value: localhost,snowflake.computing.com
-    snowflake:oauthAuthorizationUrl:
-        value: 'TODO: var.oauth_authorization_url'
-    snowflake:oauthClientId:
-        value: 'TODO: var.oauth_client_id'
-    snowflake:oauthClientSecret:
-        value: 'TODO: var.oauth_client_secret'
-    snowflake:oauthRedirectUri:
-        value: 'TODO: var.oauth_redirect_uri'
-    snowflake:oauthScope:
-        value: session:role:PUBLIC
-    snowflake:oauthTokenRequestUrl:
-        value: 'TODO: var.oauth_token_request_url'
-    snowflake:ocspFailOpen:
-        value: true
-    snowflake:oktaUrl:
-        value: https://example.com
-    snowflake:organizationName:
-        value: organization_name
-    snowflake:params:
-        value:
-            param_key: param_value
-    snowflake:password:
-        value: password
-    snowflake:port:
-        value: "443"
-    snowflake:protocol:
-        value: https
-    snowflake:proxyHost:
-        value: proxy.example.com
-    snowflake:proxyPassword:
-        value: 'TODO: var.proxy_password'
-    snowflake:proxyPort:
-        value: 443
-    snowflake:proxyProtocol:
-        value: https
-    snowflake:proxyUser:
-        value: username
-    snowflake:requestTimeout:
-        value: 20
-    snowflake:role:
-        value: ACCOUNTADMIN
-    snowflake:tmpDirectoryPath:
-        value: /tmp/terraform-provider/
-    snowflake:user:
-        value: user
-    snowflake:validateDefaultParameters:
-        value: true
-    snowflake:warehouse:
-        value: SNOWFLAKE
-    snowflake:workloadIdentityEntraResource:
-        value: workload_identity_entra_resource
-    snowflake:workloadIdentityProvider:
-        value: azure
-
+```bash
+pulumi config set snowflake:organizationName organization_name
+pulumi config set snowflake:accountName account_name
+pulumi config set snowflake:user user
+pulumi config set --secret snowflake:password password
+pulumi config set snowflake:warehouse SNOWFLAKE
+pulumi config set snowflake:protocol https
+pulumi config set snowflake:port 443
+pulumi config set snowflake:role ACCOUNTADMIN
+pulumi config set snowflake:validateDefaultParameters true
+pulumi config set snowflake:clientIp 1.2.3.4
+pulumi config set snowflake:authenticator snowflake
+pulumi config set snowflake:oktaUrl https://example.com
+pulumi config set snowflake:loginTimeout 10
+pulumi config set snowflake:requestTimeout 20
+pulumi config set snowflake:jwtExpireTimeout 30
+pulumi config set snowflake:clientTimeout 40
+pulumi config set snowflake:jwtClientTimeout 50
+pulumi config set snowflake:externalBrowserTimeout 60
+pulumi config set snowflake:insecureMode true
+pulumi config set snowflake:ocspFailOpen true
+pulumi config set snowflake:keepSessionAlive true
+pulumi config set snowflake:disableTelemetry true
+pulumi config set snowflake:clientRequestMfaToken true
+pulumi config set snowflake:clientStoreTemporaryCredential true
+pulumi config set snowflake:disableQueryContextCache true
+pulumi config set snowflake:includeRetryReason true
+pulumi config set snowflake:maxRetryCount 3
+pulumi config set snowflake:driverTracing info
+pulumi config set snowflake:tmpDirectoryPath /tmp/pulumi-provider/
+pulumi config set snowflake:disableConsoleLogin true
+pulumi config set --secret snowflake:oauthClientId <oauth_client_id>
+pulumi config set --secret snowflake:oauthClientSecret <oauth_client_secret>
+pulumi config set --secret snowflake:oauthTokenRequestUrl <oauth_token_request_url>
+pulumi config set --secret snowflake:oauthAuthorizationUrl <oauth_authorization_url>
+pulumi config set --secret snowflake:oauthRedirectUri <oauth_redirect_uri>
+pulumi config set snowflake:oauthScope session:role:PUBLIC
+pulumi config set snowflake:workloadIdentityProvider azure
+pulumi config set snowflake:workloadIdentityEntraResource workload_identity_entra_resource
+pulumi config set snowflake:enableSingleUseRefreshTokens true
+pulumi config set snowflake:logQueryText false
+pulumi config set snowflake:logQueryParameters false
+pulumi config set snowflake:proxyHost proxy.example.com
+pulumi config set snowflake:proxyPort 443
+pulumi config set snowflake:proxyUser username
+pulumi config set --secret snowflake:proxyPassword <proxy_password>
+pulumi config set snowflake:proxyProtocol https
+pulumi config set snowflake:noProxy localhost,snowflake.computing.com
+pulumi config set snowflake:disableOcspChecks true
+pulumi config set snowflake:certRevocationCheckMode ADVISORY
+pulumi config set snowflake:crlAllowCertificatesWithoutCrlUrl true
+pulumi config set snowflake:crlInMemoryCacheDisabled false
+pulumi config set snowflake:crlOnDiskCacheDisabled true
+pulumi config set snowflake:crlHttpClientTimeout 30
+pulumi config set snowflake:disableSamlUrlCheck true
+pulumi config set --path 'snowflake:params.param_key' param_value
 ```
 
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 ```typescript
 import * as pulumi from "@pulumi/pulumi";
 
@@ -860,125 +547,6 @@ const oauthRedirectUri = config.require("oauthRedirectUri");
 
 {{% /choosable %}}
 {{% choosable language python %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: python
-config:
-    snowflake:accountName:
-        value: account_name
-    snowflake:authenticator:
-        value: snowflake
-    snowflake:certRevocationCheckMode:
-        value: ADVISORY
-    snowflake:clientIp:
-        value: 1.2.3.4
-    snowflake:clientRequestMfaToken:
-        value: true
-    snowflake:clientStoreTemporaryCredential:
-        value: true
-    snowflake:clientTimeout:
-        value: 40
-    snowflake:crlAllowCertificatesWithoutCrlUrl:
-        value: true
-    snowflake:crlHttpClientTimeout:
-        value: 30
-    snowflake:crlInMemoryCacheDisabled:
-        value: false
-    snowflake:crlOnDiskCacheDisabled:
-        value: true
-    snowflake:disableConsoleLogin:
-        value: true
-    snowflake:disableOcspChecks:
-        value: true
-    snowflake:disableQueryContextCache:
-        value: true
-    snowflake:disableSamlUrlCheck:
-        value: true
-    snowflake:disableTelemetry:
-        value: true
-    snowflake:driverTracing:
-        value: info
-    snowflake:enableSingleUseRefreshTokens:
-        value: true
-    snowflake:externalBrowserTimeout:
-        value: 60
-    snowflake:includeRetryReason:
-        value: true
-    snowflake:insecureMode:
-        value: true
-    snowflake:jwtClientTimeout:
-        value: 50
-    snowflake:jwtExpireTimeout:
-        value: 30
-    snowflake:keepSessionAlive:
-        value: true
-    snowflake:logQueryParameters:
-        value: false
-    snowflake:logQueryText:
-        value: false
-    snowflake:loginTimeout:
-        value: 10
-    snowflake:maxRetryCount:
-        value: 3
-    snowflake:noProxy:
-        value: localhost,snowflake.computing.com
-    snowflake:oauthAuthorizationUrl:
-        value: 'TODO: var.oauth_authorization_url'
-    snowflake:oauthClientId:
-        value: 'TODO: var.oauth_client_id'
-    snowflake:oauthClientSecret:
-        value: 'TODO: var.oauth_client_secret'
-    snowflake:oauthRedirectUri:
-        value: 'TODO: var.oauth_redirect_uri'
-    snowflake:oauthScope:
-        value: session:role:PUBLIC
-    snowflake:oauthTokenRequestUrl:
-        value: 'TODO: var.oauth_token_request_url'
-    snowflake:ocspFailOpen:
-        value: true
-    snowflake:oktaUrl:
-        value: https://example.com
-    snowflake:organizationName:
-        value: organization_name
-    snowflake:params:
-        value:
-            param_key: param_value
-    snowflake:password:
-        value: password
-    snowflake:port:
-        value: "443"
-    snowflake:protocol:
-        value: https
-    snowflake:proxyHost:
-        value: proxy.example.com
-    snowflake:proxyPassword:
-        value: 'TODO: var.proxy_password'
-    snowflake:proxyPort:
-        value: 443
-    snowflake:proxyProtocol:
-        value: https
-    snowflake:proxyUser:
-        value: username
-    snowflake:requestTimeout:
-        value: 20
-    snowflake:role:
-        value: ACCOUNTADMIN
-    snowflake:tmpDirectoryPath:
-        value: /tmp/terraform-provider/
-    snowflake:user:
-        value: user
-    snowflake:validateDefaultParameters:
-        value: true
-    snowflake:warehouse:
-        value: SNOWFLAKE
-    snowflake:workloadIdentityEntraResource:
-        value: workload_identity_entra_resource
-    snowflake:workloadIdentityProvider:
-        value: azure
-
-```
-
 ```python
 import pulumi
 
@@ -993,125 +561,6 @@ oauth_redirect_uri = config.require("oauthRedirectUri")
 
 {{% /choosable %}}
 {{% choosable language csharp %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: dotnet
-config:
-    snowflake:accountName:
-        value: account_name
-    snowflake:authenticator:
-        value: snowflake
-    snowflake:certRevocationCheckMode:
-        value: ADVISORY
-    snowflake:clientIp:
-        value: 1.2.3.4
-    snowflake:clientRequestMfaToken:
-        value: true
-    snowflake:clientStoreTemporaryCredential:
-        value: true
-    snowflake:clientTimeout:
-        value: 40
-    snowflake:crlAllowCertificatesWithoutCrlUrl:
-        value: true
-    snowflake:crlHttpClientTimeout:
-        value: 30
-    snowflake:crlInMemoryCacheDisabled:
-        value: false
-    snowflake:crlOnDiskCacheDisabled:
-        value: true
-    snowflake:disableConsoleLogin:
-        value: true
-    snowflake:disableOcspChecks:
-        value: true
-    snowflake:disableQueryContextCache:
-        value: true
-    snowflake:disableSamlUrlCheck:
-        value: true
-    snowflake:disableTelemetry:
-        value: true
-    snowflake:driverTracing:
-        value: info
-    snowflake:enableSingleUseRefreshTokens:
-        value: true
-    snowflake:externalBrowserTimeout:
-        value: 60
-    snowflake:includeRetryReason:
-        value: true
-    snowflake:insecureMode:
-        value: true
-    snowflake:jwtClientTimeout:
-        value: 50
-    snowflake:jwtExpireTimeout:
-        value: 30
-    snowflake:keepSessionAlive:
-        value: true
-    snowflake:logQueryParameters:
-        value: false
-    snowflake:logQueryText:
-        value: false
-    snowflake:loginTimeout:
-        value: 10
-    snowflake:maxRetryCount:
-        value: 3
-    snowflake:noProxy:
-        value: localhost,snowflake.computing.com
-    snowflake:oauthAuthorizationUrl:
-        value: 'TODO: var.oauth_authorization_url'
-    snowflake:oauthClientId:
-        value: 'TODO: var.oauth_client_id'
-    snowflake:oauthClientSecret:
-        value: 'TODO: var.oauth_client_secret'
-    snowflake:oauthRedirectUri:
-        value: 'TODO: var.oauth_redirect_uri'
-    snowflake:oauthScope:
-        value: session:role:PUBLIC
-    snowflake:oauthTokenRequestUrl:
-        value: 'TODO: var.oauth_token_request_url'
-    snowflake:ocspFailOpen:
-        value: true
-    snowflake:oktaUrl:
-        value: https://example.com
-    snowflake:organizationName:
-        value: organization_name
-    snowflake:params:
-        value:
-            param_key: param_value
-    snowflake:password:
-        value: password
-    snowflake:port:
-        value: "443"
-    snowflake:protocol:
-        value: https
-    snowflake:proxyHost:
-        value: proxy.example.com
-    snowflake:proxyPassword:
-        value: 'TODO: var.proxy_password'
-    snowflake:proxyPort:
-        value: 443
-    snowflake:proxyProtocol:
-        value: https
-    snowflake:proxyUser:
-        value: username
-    snowflake:requestTimeout:
-        value: 20
-    snowflake:role:
-        value: ACCOUNTADMIN
-    snowflake:tmpDirectoryPath:
-        value: /tmp/terraform-provider/
-    snowflake:user:
-        value: user
-    snowflake:validateDefaultParameters:
-        value: true
-    snowflake:warehouse:
-        value: SNOWFLAKE
-    snowflake:workloadIdentityEntraResource:
-        value: workload_identity_entra_resource
-    snowflake:workloadIdentityProvider:
-        value: azure
-
-```
-
 ```csharp
 using System.Collections.Generic;
 using System.Linq;
@@ -1132,125 +581,6 @@ return await Deployment.RunAsync(() =>
 
 {{% /choosable %}}
 {{% choosable language go %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: go
-config:
-    snowflake:accountName:
-        value: account_name
-    snowflake:authenticator:
-        value: snowflake
-    snowflake:certRevocationCheckMode:
-        value: ADVISORY
-    snowflake:clientIp:
-        value: 1.2.3.4
-    snowflake:clientRequestMfaToken:
-        value: true
-    snowflake:clientStoreTemporaryCredential:
-        value: true
-    snowflake:clientTimeout:
-        value: 40
-    snowflake:crlAllowCertificatesWithoutCrlUrl:
-        value: true
-    snowflake:crlHttpClientTimeout:
-        value: 30
-    snowflake:crlInMemoryCacheDisabled:
-        value: false
-    snowflake:crlOnDiskCacheDisabled:
-        value: true
-    snowflake:disableConsoleLogin:
-        value: true
-    snowflake:disableOcspChecks:
-        value: true
-    snowflake:disableQueryContextCache:
-        value: true
-    snowflake:disableSamlUrlCheck:
-        value: true
-    snowflake:disableTelemetry:
-        value: true
-    snowflake:driverTracing:
-        value: info
-    snowflake:enableSingleUseRefreshTokens:
-        value: true
-    snowflake:externalBrowserTimeout:
-        value: 60
-    snowflake:includeRetryReason:
-        value: true
-    snowflake:insecureMode:
-        value: true
-    snowflake:jwtClientTimeout:
-        value: 50
-    snowflake:jwtExpireTimeout:
-        value: 30
-    snowflake:keepSessionAlive:
-        value: true
-    snowflake:logQueryParameters:
-        value: false
-    snowflake:logQueryText:
-        value: false
-    snowflake:loginTimeout:
-        value: 10
-    snowflake:maxRetryCount:
-        value: 3
-    snowflake:noProxy:
-        value: localhost,snowflake.computing.com
-    snowflake:oauthAuthorizationUrl:
-        value: 'TODO: var.oauth_authorization_url'
-    snowflake:oauthClientId:
-        value: 'TODO: var.oauth_client_id'
-    snowflake:oauthClientSecret:
-        value: 'TODO: var.oauth_client_secret'
-    snowflake:oauthRedirectUri:
-        value: 'TODO: var.oauth_redirect_uri'
-    snowflake:oauthScope:
-        value: session:role:PUBLIC
-    snowflake:oauthTokenRequestUrl:
-        value: 'TODO: var.oauth_token_request_url'
-    snowflake:ocspFailOpen:
-        value: true
-    snowflake:oktaUrl:
-        value: https://example.com
-    snowflake:organizationName:
-        value: organization_name
-    snowflake:params:
-        value:
-            param_key: param_value
-    snowflake:password:
-        value: password
-    snowflake:port:
-        value: "443"
-    snowflake:protocol:
-        value: https
-    snowflake:proxyHost:
-        value: proxy.example.com
-    snowflake:proxyPassword:
-        value: 'TODO: var.proxy_password'
-    snowflake:proxyPort:
-        value: 443
-    snowflake:proxyProtocol:
-        value: https
-    snowflake:proxyUser:
-        value: username
-    snowflake:requestTimeout:
-        value: 20
-    snowflake:role:
-        value: ACCOUNTADMIN
-    snowflake:tmpDirectoryPath:
-        value: /tmp/terraform-provider/
-    snowflake:user:
-        value: user
-    snowflake:validateDefaultParameters:
-        value: true
-    snowflake:warehouse:
-        value: SNOWFLAKE
-    snowflake:workloadIdentityEntraResource:
-        value: workload_identity_entra_resource
-    snowflake:workloadIdentityProvider:
-        value: azure
-
-```
-
 ```go
 package main
 
@@ -1276,125 +606,6 @@ func main() {
 {{% /choosable %}}
 {{% choosable language yaml %}}
 ```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: yaml
-config:
-    snowflake:accountName:
-        value: account_name
-    snowflake:authenticator:
-        value: snowflake
-    snowflake:certRevocationCheckMode:
-        value: ADVISORY
-    snowflake:clientIp:
-        value: 1.2.3.4
-    snowflake:clientRequestMfaToken:
-        value: true
-    snowflake:clientStoreTemporaryCredential:
-        value: true
-    snowflake:clientTimeout:
-        value: 40
-    snowflake:crlAllowCertificatesWithoutCrlUrl:
-        value: true
-    snowflake:crlHttpClientTimeout:
-        value: 30
-    snowflake:crlInMemoryCacheDisabled:
-        value: false
-    snowflake:crlOnDiskCacheDisabled:
-        value: true
-    snowflake:disableConsoleLogin:
-        value: true
-    snowflake:disableOcspChecks:
-        value: true
-    snowflake:disableQueryContextCache:
-        value: true
-    snowflake:disableSamlUrlCheck:
-        value: true
-    snowflake:disableTelemetry:
-        value: true
-    snowflake:driverTracing:
-        value: info
-    snowflake:enableSingleUseRefreshTokens:
-        value: true
-    snowflake:externalBrowserTimeout:
-        value: 60
-    snowflake:includeRetryReason:
-        value: true
-    snowflake:insecureMode:
-        value: true
-    snowflake:jwtClientTimeout:
-        value: 50
-    snowflake:jwtExpireTimeout:
-        value: 30
-    snowflake:keepSessionAlive:
-        value: true
-    snowflake:logQueryParameters:
-        value: false
-    snowflake:logQueryText:
-        value: false
-    snowflake:loginTimeout:
-        value: 10
-    snowflake:maxRetryCount:
-        value: 3
-    snowflake:noProxy:
-        value: localhost,snowflake.computing.com
-    snowflake:oauthAuthorizationUrl:
-        value: 'TODO: var.oauth_authorization_url'
-    snowflake:oauthClientId:
-        value: 'TODO: var.oauth_client_id'
-    snowflake:oauthClientSecret:
-        value: 'TODO: var.oauth_client_secret'
-    snowflake:oauthRedirectUri:
-        value: 'TODO: var.oauth_redirect_uri'
-    snowflake:oauthScope:
-        value: session:role:PUBLIC
-    snowflake:oauthTokenRequestUrl:
-        value: 'TODO: var.oauth_token_request_url'
-    snowflake:ocspFailOpen:
-        value: true
-    snowflake:oktaUrl:
-        value: https://example.com
-    snowflake:organizationName:
-        value: organization_name
-    snowflake:params:
-        value:
-            param_key: param_value
-    snowflake:password:
-        value: password
-    snowflake:port:
-        value: "443"
-    snowflake:protocol:
-        value: https
-    snowflake:proxyHost:
-        value: proxy.example.com
-    snowflake:proxyPassword:
-        value: 'TODO: var.proxy_password'
-    snowflake:proxyPort:
-        value: 443
-    snowflake:proxyProtocol:
-        value: https
-    snowflake:proxyUser:
-        value: username
-    snowflake:requestTimeout:
-        value: 20
-    snowflake:role:
-        value: ACCOUNTADMIN
-    snowflake:tmpDirectoryPath:
-        value: /tmp/terraform-provider/
-    snowflake:user:
-        value: user
-    snowflake:validateDefaultParameters:
-        value: true
-    snowflake:warehouse:
-        value: SNOWFLAKE
-    snowflake:workloadIdentityEntraResource:
-        value: workload_identity_entra_resource
-    snowflake:workloadIdentityProvider:
-        value: azure
-
-```
-
-```yaml
 configuration:
   # Password for the proxy.
   proxyPassword:
@@ -1418,125 +629,6 @@ configuration:
 
 {{% /choosable %}}
 {{% choosable language java %}}
-```yaml
-# Pulumi.yaml provider configuration file
-name: configuration-example
-runtime: java
-config:
-    snowflake:accountName:
-        value: account_name
-    snowflake:authenticator:
-        value: snowflake
-    snowflake:certRevocationCheckMode:
-        value: ADVISORY
-    snowflake:clientIp:
-        value: 1.2.3.4
-    snowflake:clientRequestMfaToken:
-        value: true
-    snowflake:clientStoreTemporaryCredential:
-        value: true
-    snowflake:clientTimeout:
-        value: 40
-    snowflake:crlAllowCertificatesWithoutCrlUrl:
-        value: true
-    snowflake:crlHttpClientTimeout:
-        value: 30
-    snowflake:crlInMemoryCacheDisabled:
-        value: false
-    snowflake:crlOnDiskCacheDisabled:
-        value: true
-    snowflake:disableConsoleLogin:
-        value: true
-    snowflake:disableOcspChecks:
-        value: true
-    snowflake:disableQueryContextCache:
-        value: true
-    snowflake:disableSamlUrlCheck:
-        value: true
-    snowflake:disableTelemetry:
-        value: true
-    snowflake:driverTracing:
-        value: info
-    snowflake:enableSingleUseRefreshTokens:
-        value: true
-    snowflake:externalBrowserTimeout:
-        value: 60
-    snowflake:includeRetryReason:
-        value: true
-    snowflake:insecureMode:
-        value: true
-    snowflake:jwtClientTimeout:
-        value: 50
-    snowflake:jwtExpireTimeout:
-        value: 30
-    snowflake:keepSessionAlive:
-        value: true
-    snowflake:logQueryParameters:
-        value: false
-    snowflake:logQueryText:
-        value: false
-    snowflake:loginTimeout:
-        value: 10
-    snowflake:maxRetryCount:
-        value: 3
-    snowflake:noProxy:
-        value: localhost,snowflake.computing.com
-    snowflake:oauthAuthorizationUrl:
-        value: 'TODO: var.oauth_authorization_url'
-    snowflake:oauthClientId:
-        value: 'TODO: var.oauth_client_id'
-    snowflake:oauthClientSecret:
-        value: 'TODO: var.oauth_client_secret'
-    snowflake:oauthRedirectUri:
-        value: 'TODO: var.oauth_redirect_uri'
-    snowflake:oauthScope:
-        value: session:role:PUBLIC
-    snowflake:oauthTokenRequestUrl:
-        value: 'TODO: var.oauth_token_request_url'
-    snowflake:ocspFailOpen:
-        value: true
-    snowflake:oktaUrl:
-        value: https://example.com
-    snowflake:organizationName:
-        value: organization_name
-    snowflake:params:
-        value:
-            param_key: param_value
-    snowflake:password:
-        value: password
-    snowflake:port:
-        value: "443"
-    snowflake:protocol:
-        value: https
-    snowflake:proxyHost:
-        value: proxy.example.com
-    snowflake:proxyPassword:
-        value: 'TODO: var.proxy_password'
-    snowflake:proxyPort:
-        value: 443
-    snowflake:proxyProtocol:
-        value: https
-    snowflake:proxyUser:
-        value: username
-    snowflake:requestTimeout:
-        value: 20
-    snowflake:role:
-        value: ACCOUNTADMIN
-    snowflake:tmpDirectoryPath:
-        value: /tmp/terraform-provider/
-    snowflake:user:
-        value: user
-    snowflake:validateDefaultParameters:
-        value: true
-    snowflake:warehouse:
-        value: SNOWFLAKE
-    snowflake:workloadIdentityEntraResource:
-        value: workload_identity_entra_resource
-    snowflake:workloadIdentityProvider:
-        value: azure
-
-```
-
 ```java
 package generated_program;
 
@@ -2219,17 +1311,24 @@ To use them, add the relevant feature name to the `previewFeaturesEnabled` field
 ### Currently preview resources
 
 - snowflake.AccountPasswordPolicyAttachment
+- snowflake.AggregationPolicy
 - snowflake.Alert
 - snowflake.ApiIntegration
 - snowflake.BackupPolicy
+- snowflake.BackupSet
 - snowflake.CodeBundle
 - snowflake.CortexSearchService
+- snowflake.DataMovementPolicy
+- snowflake.DataMovementRule
+- snowflake.DbtProject
+- snowflake.DcmProject
 - snowflake.DynamicTable
 - snowflake.EmailNotificationIntegration
 - snowflake.ExternalAccessIntegration
 - snowflake.ExternalFunction
 - snowflake.ExternalTable
 - snowflake.FailoverGroup
+- snowflake.FailoverGroupSecondary
 - snowflake.FileFormat
 - snowflake.FunctionJava
 - snowflake.FunctionJavascript
@@ -2244,15 +1343,26 @@ To use them, add the relevant feature name to the `previewFeaturesEnabled` field
 - snowflake.IcebergTableFromRest
 - snowflake.IntelligenceCortexAgentAttachment
 - snowflake.JobService
+- snowflake.JoinPolicy
+- snowflake.MaintenancePolicy
 - snowflake.ManagedAccount
 - snowflake.MaterializedView
 - snowflake.NetworkPolicyAttachment
 - snowflake.Notebook
 - snowflake.NotificationIntegration
+- snowflake.NotificationIntegrationEmail
+- snowflake.NotificationIntegrationInboundAzureStorageQueue
+- snowflake.NotificationIntegrationInboundGcpPubsub
+- snowflake.NotificationIntegrationInboundMultiQueue
+- snowflake.NotificationIntegrationOutboundAwsSns
+- snowflake.NotificationIntegrationOutboundAzureEventGrid
+- snowflake.NotificationIntegrationOutboundGcpPubsub
+- snowflake.NotificationIntegrationWebhook
 - snowflake.ObjectParameter
 - snowflake.Pipe
 - snowflake.PostgresInstance
 - snowflake.PostgresMirror
+- snowflake.PrivacyPolicy
 - snowflake.ProcedureJava
 - snowflake.ProcedureJavascript
 - snowflake.ProcedurePython
@@ -2275,14 +1385,20 @@ To use them, add the relevant feature name to the `previewFeaturesEnabled` field
 <!-- Section of preview functions -->
 ### Currently preview functions
 
+- snowflake.getAggregationPolicies
 - snowflake.getAlerts
 - snowflake.getBackupPolicies
+- snowflake.getBackupSets
 - snowflake.getCodeBundles
 - snowflake.getCortexSearchServices
 - snowflake.CurrentAccount
 - snowflake.getCurrentRole
+- snowflake.getDataMovementPolicies
+- snowflake.getDataMovementRules
 - snowflake.Database
 - snowflake.DatabaseRole
+- snowflake.getDbtProjects
+- snowflake.getDcmProjects
 - snowflake.getDynamicTables
 - snowflake.getExternalAccessIntegrations
 - snowflake.getExternalFunctions
@@ -2291,11 +1407,15 @@ To use them, add the relevant feature name to the `previewFeaturesEnabled` field
 - snowflake.getFunctions
 - snowflake.getHybridTables
 - snowflake.getIcebergTables
+- snowflake.getJoinPolicies
+- snowflake.getMaintenancePolicies
 - snowflake.getMaterializedViews
 - snowflake.getNotebooks
+- snowflake.getNotificationIntegrations
 - snowflake.getParameters
 - snowflake.getPipes
 - snowflake.getPostgresMirrors
+- snowflake.getPrivacyPolicies
 - snowflake.getProcedures
 - snowflake.getProjectionPolicies
 - snowflake.getReplicationGroups
@@ -2306,6 +1426,7 @@ To use them, add the relevant feature name to the `previewFeaturesEnabled` field
 - snowflake.getSystemGenerateScimAccessToken
 - snowflake.getSystemGetAwsSnsIamPolicy
 - snowflake.getSystemGetPrivateLinkConfig
+- snowflake.getSystemGetSnowflakeEgressIpRanges
 - snowflake.getSystemGetSnowflakePlatformInfo
 - snowflake.getTables
 
@@ -2313,7 +1434,9 @@ To use them, add the relevant feature name to the `previewFeaturesEnabled` field
 ### Currently deprecated resources
 
 - snowflake.ApiIntegration - use snowflake_api_integration_amazon_api_gateway, snowflake_api_integration_azure_api_management, snowflake_api_integration_google_cloud_api_gateway, snowflake_api_integration_git_repository_github_app, snowflake_api_integration_git_repository_oauth2, snowflake_api_integration_git_repository_token, snowflake_api_integration_git_repository_private_link, snowflake_api_integration_external_mcp_oauth2, snowflake.ApiIntegrationExternalMcpDynamicClient instead
+- snowflake.EmailNotificationIntegration - use snowflake.NotificationIntegrationEmail instead
 - snowflake.FileFormat - use snowflake_file_format_csv, snowflake_file_format_json, snowflake_file_format_avro, snowflake_file_format_orc, snowflake_file_format_parquet, snowflake.FileFormatXml instead
+- snowflake.NotificationIntegration - use snowflake_notification_integration_outbound_aws_sns, snowflake_notification_integration_outbound_gcp_pubsub, snowflake_notification_integration_inbound_gcp_pubsub, snowflake.NotificationIntegrationInboundAzureStorageQueue instead
 - snowflake.Stage - use snowflake_stage_internal, snowflake_stage_external_s3, snowflake_stage_external_s3_compatible, snowflake_stage_external_gcs, snowflake.StageExternalAzure instead
 - snowflake.StorageIntegration - use snowflake_storage_integration_aws, snowflake_storage_integration_azure, snowflake.StorageIntegrationGcs instead
 
@@ -2360,7 +1483,7 @@ Changes import behavior for boolean fields using the special `"default"` value.
 
 When enabled, boolean fields using the special `"default"` value are set to `"default"` during import instead of the actual Snowflake value (e.g., `"false"`). This prevents unavoidable diffs on every plan after import.
 
-Note: this is supported on all stage resources (`snowflake.StageExternalS3`, `snowflake.StageExternalAzure`, `snowflake.StageExternalGcs`, `snowflake.StageExternalS3Compatible`, and `snowflake.StageInternal`), stream resources (`snowflake.StreamOnTable` and `snowflake.StreamOnView`), and storage integration resources (`snowflake.StorageIntegrationAws` and `snowflake.StorageIntegrationAzure`).
+Note: this is supported on stream resources (`snowflake.StreamOnTable` and `snowflake.StreamOnView`), and storage integration resources (`snowflake.StorageIntegrationAws` and `snowflake.StorageIntegrationAzure`).
 #### IMPORT_PERMISSIVE_MODE
 Switches imports to the permissive mode.
 
@@ -2368,7 +1491,7 @@ By default, imports use the enforcing mode: the plan after import shows a change
 
 When enabled, the provider accepts the values the object already has for the attributes that the configuration omits, so the plan after import shows no change for them. This applies only to the import itself: external changes made after the import are detected as usual.
 
-Note: this is currently supported on the `snowflake.AuthenticationPolicy`, `snowflake.BackupPolicy`, `snowflakeBackupSet`, `snowflake.CatalogIntegrationAwsGlue`, `snowflake.CatalogIntegrationIcebergRest`, `snowflake.CatalogIntegrationObjectStorage`, `snowflake.CatalogIntegrationOpenCatalog`, `snowflake.ComputePool`, `snowflake.ExternalVolume`, `snowflake.Pipe`, `snowflake.PostgresMirror`, `snowflake.Share`, `snowflake.Warehouse`, `snowflake.WarehouseAdaptive`, and `snowflake.WarehouseInteractive` resources.
+Note: this is currently supported on the `snowflake.AuthenticationPolicy`, `snowflake.BackupPolicy`, `snowflake.BackupSet`, `snowflake.CatalogIntegrationAwsGlue`, `snowflake.CatalogIntegrationIcebergRest`, `snowflake.CatalogIntegrationObjectStorage`, `snowflake.CatalogIntegrationOpenCatalog`, `snowflake.ComputePool`, `snowflake.DbtProject`, `snowflake.ExternalVolume`, `snowflake.NotificationIntegrationEmail`, `snowflake.NotificationIntegrationInboundAzureStorageQueue`, `snowflake.OpenflowDeploymentSnowflakeManaged`, `snowflake.Pipe`, `snowflake.PostgresMirror`, `snowflake.Share`, `snowflake.StageExternalAzure`, `snowflake.StageExternalGcs`, `snowflake.StageExternalS3`, `snowflake.StageExternalS3Compatible`, `snowflake.StageInternal`, `snowflake.Table`, `snowflake.Warehouse`, `snowflake.WarehouseAdaptive`, and `snowflake.WarehouseInteractive` resources.
 #### GRANT_ACCOUNT_ROLE_SHOW_CACHING
 Enables per-plan in-memory caching of `SHOW GRANTS OF ROLE` results for the `snowflake.GrantAccountRole` resource.
 
@@ -2404,9 +1527,9 @@ Intended for large configurations (thousands of grant resources) where plan and 
 #### HIERARCHY_RENAMES
 When enabled, allows in-place handling of hierarchy renames and moves for supported resources.
 
-Currently supported by: `snowflake.AuthenticationPolicy`, `snowflake.BackupPolicy`, `snowflakeBackupSet`, `snowflake.HybridTable`, `snowflake.ProjectionPolicy`, `snowflake.Schema`, `snowflake.Table`.
+Currently supported by: `snowflake.AuthenticationPolicy`, `snowflake.BackupPolicy`, `snowflake.BackupSet`, `snowflake.FileFormatAvro`, `snowflake.FileFormatCsv`, `snowflake.FileFormatJson`, `snowflake.FileFormatOrc`, `snowflake.FileFormatParquet`, `snowflake.FileFormatXml`, `snowflake.HybridTable`, `snowflake.OpenflowRuntime`, `snowflake.PasswordPolicy`, `snowflake.ProjectionPolicy`, `snowflake.RowAccessPolicy`, `snowflake.Schema`, `snowflake.SemanticView`, `snowflake.SessionPolicy`, `snowflake.StageExternalAzure`, `snowflake.StageExternalGcs`, `snowflake.StageExternalS3`, `snowflake.StageExternalS3Compatible`, `snowflake.StageInternal`, `snowflake.StorageLifecyclePolicy`, `snowflake.Streamlit`, `snowflake.Table`, `snowflake.Tag`, `snowflake.View`.
 
-Without this experiment, changing the `database` field on `snowflake.Schema` or the `database`/`schema` fields on the other supported resources forces resource recreation. With this experiment, the provider detects whether the parent was renamed or the object should be moved, and handles it without recreation.
+Without this experiment, changing the `database` field on `snowflake.Schema` or the `database`/`schema` fields on the other supported resources may force resource recreation. With this experiment, the provider detects whether the parent was renamed or the object should be moved, and handles it without recreation.
 
 For more information, see the object renaming guide.
 #### OBJECT_PARAMETER_UNSET_ON_DELETE
@@ -2415,16 +1538,6 @@ Changes the delete behavior of the `snowflake.ObjectParameter` resource to use `
 Without this experiment, deleting the resource fetches the parameter's default value and explicitly sets it back, which is fragile and doesn't truly remove the object-level override.
 
 When enabled, the parameter is properly unset, allowing the inherited value from the higher hierarchy level to take effect.
-#### OBJECT_PARAMETER_PARSE_ON_SET
-Changes how `snowflake.ObjectParameter` handles the `value` field for covered parameters.
-
-Without this experiment, `value` is sent as a raw SQL token. You supply any quoting, and a value that does not match the parameter is not checked by the provider.
-
-With this experiment, covered parameters are parsed with the same rules as the typed SDK fields. A value that does not match the parameter fails in the provider. String values are quoted by the provider, so a configuration such as `DEFAULT_DDL_COLLATION = "en-ci-upper"` is stored as written. Identifier parameters stay a bare name in configuration. Numeric and boolean values need no quoting either way.
-
-Covered today: account-level (`onAccount = true`) parameters and Database, Schema, Warehouse, User, Task, Service, Hybrid Table, and Iceberg Table. Account-level parameters already parse values this way. A parameter or object type that is not covered yet keeps the previous behavior, including Function and Procedure, because this resource does not capture argument types. An enum value the catalog does not recognize is logged and also keeps the previous behavior.
-
-See the migration guide for a detailed view: <https://github.com/snowflakedb/pulumi-provider-snowflake/blob/dev/MIGRATION_GUIDE.md#opt-in-experiment-parse-snowflake_object_parameter-values-on-set>.
 #### AUTHENTICATOR_EXPLICIT_ONLY
 Removes implicit authenticator derivation from other provider configuration fields.
 
@@ -2437,114 +1550,61 @@ Re-introduces the `account` field as a fallback for `organizationName` and `acco
 When enabled, you can set `account` instead of setting `organizationName` and `accountName` separately. The field accepts both the `org-name` format (e.g. `"myorg-myaccount"`) and an account locator (e.g. `"xy12345"`). If both `organizationName` and `accountName` are set, they take precedence over `account`. The `SNOWFLAKE_ACCOUNT` environment variable is used as the `account` value only when this experiment is enabled.
 
 Without this experiment, setting the `account` field in the provider configuration or in a TOML profile results in an error directing you to enable this experiment. A value coming from the `SNOWFLAKE_ACCOUNT` environment variable is ignored with a warning instead, because this experiment will be enabled by default in v3 and the variable will be taken into account from that version on.
-#### ACCOUNT_PARAMETER_CATALOG_WRITE_PATH
-Changes how `snowflake.AccountParameter` builds the SQL it sends for the `value` field of string-typed and identifier-typed parameters.
-
-String-typed parameter values no longer need to be manually wrapped in single quotes within `value` — quoting is now handled internally. Identifier-typed parameters (e.g. referencing a network policy by name) require no `value` change, but are now sent as a quoted identifier instead of a single-quoted string literal.
-
-This experiment is also the first step toward forward-compatible parameter support (new Snowflake parameters usable without a provider upgrade); for now it only changes how existing parameters are written. See the migration guide for a detailed, before/after view of the configuration changes: <https://github.com/snowflakedb/pulumi-provider-snowflake/blob/dev/MIGRATION_GUIDE.md#opt-in-experiment-internal-quoting-for-snowflake_account_parameter>.
 #### WRITE_ONLY_ATTRIBUTES
 Enables write-only attributes. Their values are never saved in the pulumi preview or state, so they can be set from an ephemeral resource. They require Pulumi 1.11 or later.
 
 Currently supported by: `rsaPublicKeyWo` and `rsaPublicKey2Wo`, with their `rsaPublicKeyWoVersion` and `rsaPublicKey2WoVersion` version counters, on `snowflake.User`, `snowflake.ServiceUser`, and `snowflake.LegacyServiceUser`.
 
 Without this experiment, using a write-only attribute that is behind it results in an error.
+#### FAILOVER_GROUP_READ_ONLY_AUTO_SWITCH
+Lets the `snowflake.FailoverGroup` resource change the membership of a failover group that stays in the read-only mode.
+
+Snowflake rejects changes to `objectTypes`, `allowedDatabases`, `allowedExternalVolumes`, `allowedShares` and `allowedIntegrationTypes` while a failover group is read-only. Without this experiment, the plan fails when `readOnly` stays `true` and one of these attributes changes.
+
+When enabled, the plan passes. The provider leaves the read-only mode before the change and enters it again afterwards, in the same apply.
 ### Experiments enabled by default
 
 The following experiments are enabled by default. They are the provider's current default behavior and are no longer preview features. You can opt out by listing them in `experimentalFeaturesDisabled`. They will be promoted (and the opt-out removed) in the listed versions.
 
 To share feedback please reach out to us through your Snowflake account manager.
-#### WAREHOUSE_SHOW_IMPROVED_PERFORMANCE
-It's meant to improve the performance for accounts with many warehouses.
+#### OBJECT_PARAMETER_PARSE_ON_SET
+Changes how `snowflake.ObjectParameter` handles the `value` field for covered parameters.
 
-When enabled, it uses a slightly different SHOW query to read warehouse details (`SHOW WAREHOUSES LIKE '<identifier>' STARTS WITH '<identifier>' LIMIT 1`).
+With this experiment, covered parameters are parsed with the same rules as the typed SDK fields. A value that does not match the parameter fails in the provider. String values are quoted by the provider, so a configuration such as `DEFAULT_DDL_COLLATION = "en-ci-upper"` is stored as written. Identifier parameters stay a bare name in configuration. Numeric and boolean values need no quoting either way.
 
-Currently supported by: `snowflake.Warehouse`, `snowflake.WarehouseAdaptive`, `snowflake.WarehouseInteractive`.
+Covered today: account-level (`onAccount = true`) parameters and Database, Schema, Warehouse, User, Task, Service, Hybrid Table, and Iceberg Table. A parameter or object type that is not covered yet keeps the previous behavior, including Function and Procedure, because this resource does not capture argument types. An enum value the catalog does not recognize is logged and also keeps the previous behavior. This experiment also decides if `snowflake.ObjectParameter` is forward-compatible: with the experiment enabled, the `valueType` field sends a parameter or an object type that is not covered yet, rendering `value` by that type. It is behind this experiment, because the rules for the value (the provider quotes it by the parameter type) follow the behavior of this experiment. Without the experiment, `valueType` is not used.
 
-This feature is enabled by default on the Snowflake side.
+Without this experiment, `value` is sent as a raw SQL token for parameters set on objects, and account-level parameters use the v2.22.x legacy write path. You supply any quoting, and a value that does not match the parameter is not checked by the provider.
 
-This experiment is enabled by default. Opt out by listing it in `experimentalFeaturesDisabled`.
-
-It will be promoted in v2.23.0 or v2.24.0.
-#### GRANTS_STRICT_PRIVILEGE_MANAGEMENT
-The new `strictPrivilegeManagement` flag was added to the `snowflake.GrantPrivilegesToAccountRole` resource.
-
-It has similar behavior to the `enableMultipleGrants` flag present in the old grant resources, and it makes the resource able to detect external changes for privileges other than those present in the configuration which can make the `snowflake.GrantPrivilegesToAccountRole` resource a central point of knowledge privilege management for a given object and role.
-
-Read more in our strict privilege management guide.
-
-This feature works independently of the `GRANTS_IMPORT_VALIDATION` flag.
+See the migration guide for a detailed view: <https://github.com/snowflakedb/terraform-provider-snowflake/blob/main/MIGRATION_GUIDE.md#new-feature-account_parameter_catalog_write_path-and-object_parameter_parse_on_set-enabled-by-default>.
 
 This experiment is enabled by default. Opt out by listing it in `experimentalFeaturesDisabled`.
 
-It will be promoted in v2.23.0 or v2.24.0.
-#### PARAMETERS_IGNORE_VALUE_CHANGES_IF_NOT_ON_OBJECT_LEVEL
-Currently, not setting the parameter value on the object level can unnecessarily react to external changes to this parameter's value on the higher levels (e.g. not setting `dataRetentionTimeInDays` on `snowflake.Schema` can result in non-empty plan when the parameter value changes on the database/account level).
+It will be promoted in v2.25.0 or v2.26.0.
+#### ACCOUNT_PARAMETER_CATALOG_WRITE_PATH
+Changes how `snowflake.AccountParameter` builds the SQL it sends for the `value` field of string-typed and identifier-typed parameters.
 
-When enabled, the provider ignores changes to the parameter value happening on the higher hierarchy levels.
+With this experiment, string-typed parameter values must not be manually wrapped in single quotes within `value`, because quoting is handled by the provider. Identifier-typed parameters (e.g. referencing a network policy by name) are sent as a quoted identifier, so `value` must match the name stored in Snowflake.
 
-This experiment is enabled by default. Opt out by listing it in `experimentalFeaturesDisabled`.
+Without this experiment, the v2.22.x legacy write path is used: some string-typed values must be wrapped in single quotes manually, identifier-typed values are sent as a single-quoted string literal or as written, and the parameters that the legacy write path does not support (e.g. the parameters added in v2.22.0, like `DISABLE_UI_DOWNLOAD_BUTTON`) fail with an error.
 
-It will be promoted in v2.23.0 or v2.24.0.
-#### USER_ENABLE_DEFAULT_WORKLOAD_IDENTITY
-The `defaultWorkloadIdentity` field on the `snowflake.LegacyServiceUser` and `snowflake.ServiceUser` resources manages workload identity federation (WIF).
-
-When the field is omitted, a workload identity configured outside Pulumi is unset on the next apply.
-
-Read more in our migration guide.
+This experiment also decides if `snowflake.AccountParameter` is forward-compatible (new Snowflake parameters usable without a provider upgrade). With the experiment enabled, the `valueType` field sends a parameter that the provider does not support yet, rendering `value` by that type. It is behind this experiment, because the rules for the value (the provider quotes it by the parameter type) follow the behavior of this experiment. Without the experiment, `valueType` is not used. See the migration guide for a detailed, before/after view of the configuration changes: <https://github.com/snowflakedb/terraform-provider-snowflake/blob/main/MIGRATION_GUIDE.md#new-feature-account_parameter_catalog_write_path-and-object_parameter_parse_on_set-enabled-by-default>.
 
 This experiment is enabled by default. Opt out by listing it in `experimentalFeaturesDisabled`.
 
-It will be promoted in v2.24.0 or v2.25.0.
-#### GRANTS_IMPORT_VALIDATION
-Enables import validation for the `snowflake.GrantPrivilegesToAccountRole` resource.
+It will be promoted in v2.25.0 or v2.26.0.
+### Promoted experiments
 
-When enabled, importing a grant resource with a fixed set of privileges (`privileges` field) will validate that the specified privileges actually exist in Snowflake with the correct `withGrantOption` setting, and error immediately if they don't match.
+The following experiments are now default provider behavior.
+Setting them in `experimentalFeaturesEnabled` or `experimentalFeaturesDisabled` will have no effect on the provider's behavior.
+They will be removed from the allowed-value lists in the next major release of the provider.
 
-This feature works independently of the `GRANTS_STRICT_PRIVILEGE_MANAGEMENT` flag.
-
-This experiment is enabled by default. Opt out by listing it in `experimentalFeaturesDisabled`.
-
-It will be promoted in v2.23.0 or v2.24.0.
-#### GRANTS_SAFE_DESTROY
-When enabled, grant destroy operations silently succeed when the underlying Snowflake object (or its dependencies) no longer exists.
-
-Currently supported by: `snowflake.GrantPrivilegesToAccountRole`, `snowflake.GrantPrivilegesToDatabaseRole`, `snowflake.GrantPrivilegesToShare`, `snowflake.GrantAccountRole`, `snowflake.GrantDatabaseRole`, `snowflake.GrantApplicationRole`, `snowflake.GrantOwnership`.
-
-This prevents errors when, for example, a warehouse or role is deleted externally and the corresponding grant resource is later removed from the Pulumi configuration.
-
-Without this experiment, destroying such resources fails with `does not exist or not authorized`.
-
-This experiment is enabled by default. Opt out by listing it in `experimentalFeaturesDisabled`.
-
-It will be promoted in v2.23.0 or v2.24.0.
-#### TAG_ASSOCIATION_SAFE_DESTROY
-When enabled, tag association destroy operations silently succeed when the tagged object (or its parent hierarchy) no longer exists.
-
-Currently supported by: `snowflake.TagAssociation`.
-
-This prevents errors when, for example, a table or schema is deleted externally and the corresponding tag association resource is later removed from the Pulumi configuration.
-
-Without this experiment, destroying such resources fails with `does not exist or not authorized`.
-
-This experiment is enabled by default. Opt out by listing it in `experimentalFeaturesDisabled`.
-
-It will be promoted in v2.23.0 or v2.24.0.
-#### GRANT_ACCOUNT_ROLE_SAFE_PUBLIC_ROLE
-When enabled, `snowflake.GrantAccountRole` treats granting the PUBLIC role as a silent no-op instead of producing an error.
-
-Snowflake implicitly grants PUBLIC to every role and user (see [Snowflake documentation](https://docs.snowflake.com/en/user-guide/security-access-control-overview#system-defined-roles)), so an explicit `GRANT ROLE PUBLIC` is always a no-op at the SQL level. However, the provider's Read function cannot find the explicit grant via `SHOW GRANTS` and clears the state, causing an inconsistent-result error.
-
-With this experiment, Create, Read, and Delete all treat PUBLIC role grants as permanent fixtures that require no actual SQL.
-
-This experiment is enabled by default. Opt out by listing it in `experimentalFeaturesDisabled`.
-
-It will be promoted in v2.23.0 or v2.24.0.
-#### INHERITED_GRANTS
-Enables the `inherited` block in the `onAccountObject`, `onSchema`, and `onSchemaObject` blocks of the `snowflake.GrantPrivilegesToAccountRole` resource, and in the `onSchema` and `onSchemaObject` blocks of the `snowflake.GrantPrivilegesToDatabaseRole` resource.
-
-Without this experiment, using an `inherited` block results in an error.
-
-This experiment is enabled by default. Opt out by listing it in `experimentalFeaturesDisabled`.
-
-It will be promoted in v2.23.0 or v2.24.0.
+- `WAREHOUSE_SHOW_IMPROVED_PERFORMANCE`
+- `GRANTS_STRICT_PRIVILEGE_MANAGEMENT`
+- `PARAMETERS_IGNORE_VALUE_CHANGES_IF_NOT_ON_OBJECT_LEVEL`
+- `USER_ENABLE_DEFAULT_WORKLOAD_IDENTITY`
+- `GRANTS_IMPORT_VALIDATION`
+- `GRANTS_SAFE_DESTROY`
+- `TAG_ASSOCIATION_SAFE_DESTROY`
+- `GRANT_ACCOUNT_ROLE_SAFE_PUBLIC_ROLE`
+- `INHERITED_GRANTS`

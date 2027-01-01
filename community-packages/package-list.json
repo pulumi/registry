@@ -415,6 +415,10 @@
     {
       "repoSlug": "noderings/pulumi-noderings",
       "schemaFile": "provider/cmd/pulumi-resource-noderings/schema.json"
+    },
+    {
+      "repoSlug": "moutansos/pulumi-seaweedfs",
+      "schemaFile": "schema.json"
     }
   ]
 }

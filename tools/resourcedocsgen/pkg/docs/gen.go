@@ -2112,6 +2112,9 @@ func (r *moduleConflictResolver) getSafeName(name string, item interface{}) stri
 	return ""
 }
 
+// ErrDuplicateFile is returned when two parts of a schema generate the same docs page.
+var ErrDuplicateFile = errors.New("duplicate docs file")
+
 func (mod *modContext) gen(fs codegen.Fs) error {
 	slog.Debug("genIndex", "module", mod.mod)
 
@@ -2138,7 +2141,10 @@ func (mod *modContext) gen(fs codegen.Fs) error {
 			return err
 		}
 		p := path.Join(modName, dirName, "_index.md")
-		fs.Add(p, buff.Bytes())
+		if _, exists := fs[p]; exists {
+			return fmt.Errorf("%w: %q", ErrDuplicateFile, p)
+		}
+		fs[p] = buff.Bytes()
 		return nil
 	}
 
